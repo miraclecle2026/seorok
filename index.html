@@ -2372,7 +2372,7 @@
     };
     modalBox.querySelector('#mAddManual').onclick = () => openManualBookModal('reading');
     modalBox.querySelector('#mMergeImport').onclick = () => openMergeImportModal();
-    modalBox.querySelector('#mFillCovers').onclick = () => { closeModal(); const miss = books.filter(b => !b.cover); if (!miss.length) { showToast('모든 책에 이미 표지가 있어요!'); return; } autoFetchCoversForBooks(miss); };
+    modalBox.querySelector('#mFillCovers').onclick = () => { closeModal(); const miss = books.filter(b => !b.cover || !String(b.cover).startsWith('data:image/')); if (!miss.length) { showToast('모든 책에 이미 표지가 있어요!'); return; } autoFetchCoversForBooks(miss); };
     modalBox.querySelector('#mExport').onclick = () => {
       const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob); const a = document.createElement('a');
@@ -2506,7 +2506,7 @@
     try {
       for (let i = 0; i < total; i++) {
         const b = targets[i];
-        if (!b || b.cover) continue;
+        if (!b || (b.cover && String(b.cover).startsWith('data:image/'))) continue;
         showToast(`표지 불러오는 중... (${i + 1}/${total}) ${b.title}`);
         try {
           const cleanAuthor = String(b.author || '').split(/[·,/]/)[0].trim();
@@ -2604,7 +2604,7 @@
         });
         const importedTitles = new Set(pendingMergeBooks.map(nb => normTitle(nb.title)));
         saveBooks(); closeModal(); renderAll();
-        const needCovers = books.filter(b => !b.cover && importedTitles.has(normTitle(b.title)));
+        const needCovers = books.filter(b => (!b.cover || !String(b.cover).startsWith('data:image/')) && importedTitles.has(normTitle(b.title)));
         showToast(`새 책 ${added}권 추가${merged ? ` · ${merged}권 병합` : ''}했어요!`);
         if (needCovers.length) { autoFetchCoversForBooks(needCovers); }
       };
