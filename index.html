@@ -797,7 +797,6 @@
     display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; scrollbar-width: none;
     padding: 20px 4px 0; border-bottom: 1.5px solid var(--line); min-height: 316px;
   }
-  .year-shelf-row::before { content: ''; flex: 1 0 0px; }
   .year-shelf-row::-webkit-scrollbar { display: none; }
   .year-shelf-row .spine-title { font-size: 16px; max-height: 212px; }
   .year-shelf-row .spine-author { font-size: 12px; max-height: 75px; }
@@ -2171,7 +2170,7 @@
       const favShowcaseHTML = '';
 
       const shelvesHTML = years.map(y => {
-        const arr = byYear[y];
+        const arr = byYear[y].slice().sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
         const hl = shelfHighlight[y] || '';
         const yrPages = arr.reduce((s, b) => s + (b.pages || 0), 0);
         const mCnt = {};
