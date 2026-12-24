@@ -2566,7 +2566,7 @@
         <button type="button" class="action-row" id="mTheme"><span>화면 테마</span><span style="color:var(--text-muted);">${isDark ? '다크' : '라이트'}</span></button>
         <button type="button" class="action-row" id="mAddManual"><span>직접 책 추가</span></button>
         <button type="button" class="action-row" id="mMergeImport"><span>다른 앱 기록 가져오기</span><span style="color:var(--text-muted);font-size:11.5px;">JSON·CSV·TSV</span></button>
-        <button type="button" class="action-row" id="mFillCovers"><span>빈 표지·책등 자동 채우기</span><span style="color:var(--text-muted);font-size:11.5px;">YES24</span></button>
+        <button type="button" class="action-row" id="mFillCovers"><span>빈 표지·책등 자동 채우기</span><span style="color:var(--text-muted);font-size:11.5px;">YES24·알라딘</span></button>
         <button type="button" class="action-row" id="mExport"><span>백업 파일 저장 (.json)</span></button>
         <button type="button" class="action-row" id="mImport"><span>백업 불러오기 (.json)</span></button>
         <button type="button" class="action-row danger" id="mReset"><span>기록 전체 초기화</span></button>
@@ -2580,7 +2580,33 @@
     };
     modalBox.querySelector('#mAddManual').onclick = () => openManualBookModal('reading');
     modalBox.querySelector('#mMergeImport').onclick = () => openMergeImportModal();
-    modalBox.querySelector('#mFillCovers').onclick = () => { closeModal(); const miss = books.filter(b => !b.cover || !String(b.cover).startsWith('data:image/')); if (!miss.length) { showToast('모든 책에 이미 표지가 있어요!'); return; } autoFetchCoversForBooks(miss); };
+    modalBox.querySelector('#mFillCovers').onclick = async () => {
+      closeModal();
+      const isWhiteDataImg = (du) => new Promise(res => {
+        if (!du || !String(du).startsWith('data:image/')) return res(true);
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+            const ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0, 24, 24);
+            const d = ctx.getImageData(0, 0, 24, 24).data;
+            let w = 0;
+            for (let i = 0; i < d.length; i += 4) if (d[i] > 235 && d[i+1] > 235 && d[i+2] > 235) w++;
+            res(w / (24 * 24) >= 0.90);
+          } catch (_) { res(false); }
+        };
+        im.onerror = () => res(true);
+        im.src = du;
+      });
+      const miss = [];
+      for (const b of books) {
+        const noCov = !b.cover || !String(b.cover).startsWith('data:image/');
+        const badSp = await isWhiteDataImg(b.spineH);
+        if (noCov || badSp) miss.push(b);
+      }
+      if (!miss.length) { showToast('모든 책에 표지·책등이 이미 있어요!'); return; }
+      autoFetchCoversForBooks(miss, true);
+    };
     modalBox.querySelector('#mExport').onclick = () => {
       const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob); const a = document.createElement('a');
@@ -2819,7 +2845,7 @@
           if (!dr.ok) continue;
           const det = await dr.json();
           if (det.coverData) { b.cover = det.coverData; filled++; }
-          if (det.spineData) b.spine = det.spineData;
+          if (det.spineData && (forceSpine || !b.spine)) b.spine = det.spineData;
           if (det.spineHData) b.spineH = det.spineHData;
           if (det.dominantColor) b.color = det.dominantColor;
           if (!b.pages && det.pages) b.pages = Number(det.pages) || 0;
