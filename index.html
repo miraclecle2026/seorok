@@ -1579,7 +1579,7 @@
     if (towerView === 'tower') {
       const list = books
         .filter(b => b.status === 'done' && String(b.date || '').startsWith(String(towerYear)))
-        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       const totalPages = list.reduce((acc, b) => acc + (b.pages || 0), 0);
       document.getElementById('towerCount').textContent = `${list.length} / ${annualGoal} (${Math.round((list.length / Math.max(1, annualGoal)) * 100)}%)`;
       document.getElementById('towerPages').textContent = `${totalPages.toLocaleString()}쪽`;
