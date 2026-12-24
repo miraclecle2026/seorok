@@ -1665,7 +1665,8 @@
       };
       const renderCard = ({ book, q }) => {
         const base = (book.color && /^#[0-9a-fA-F]{6}$/.test(book.color)) ? book.color : '#E8DEC8';
-        const safeBase = (base.toLowerCase() === '#ffffff' || isLightHex(base)) ? '#D5D4CE' : base;
+        const extracted = (typeof barColorFor === 'function') ? barColorFor(book) : '';
+        const safeBase = (extracted && /^#[0-9a-fA-F]{6}$/.test(extracted)) ? extracted : base;
         const bgTop = hexToRgba(tintHex(safeBase, 0.68), 0.80);
         const bgBot = hexToRgba(tintHex(safeBase, 0.56), 0.84);
         const bd = hexToRgba(tintHex(safeBase, 0.42), 0.65);
