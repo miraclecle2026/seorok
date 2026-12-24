@@ -569,6 +569,11 @@
   }
   .cal-day.other .cal-day-num { color: var(--line-mid); }
   .cal-day.today .cal-day-num { background: var(--text); color: var(--accent-inv); font-weight: 700; }
+  .cal-day.is-hol .cal-day-num { color: #C83737; font-weight: 600; }
+  .cal-day.is-hol.today .cal-day-num { background: #C83737; color: #FFFFFF; }
+  .cal-day.is-hol.other .cal-day-num { color: rgba(200,55,55,0.42); }
+  .cal-hol-lbl { font-size: 7.5px; line-height: 1.05; color: #C83737; font-weight: 500; letter-spacing: -0.04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; margin: -1px 0 2px; }
+  .cal-day.other .cal-hol-lbl { color: rgba(200,55,55,0.42); }
   .cal-covers { display: flex; flex-direction: column; gap: 3px; align-items: center; }
   .cal-cover {
     width: 38px; height: 54px; border-radius: 2px; overflow: hidden;
@@ -1697,6 +1702,35 @@
     return '#6E6C66';
   }
 
+  const KR_HOLIDAYS = {
+    // 2025
+    '2025-01-01': '신정', '2025-01-28': '설날', '2025-01-29': '설날', '2025-01-30': '설날',
+    '2025-03-01': '삼일절', '2025-03-03': '대체휴일',
+    '2025-05-05': '어린이날', '2025-05-06': '대체휴일', '2025-06-06': '현충일',
+    '2025-08-15': '광복절',
+    '2025-10-03': '개천절', '2025-10-05': '추석', '2025-10-06': '추석', '2025-10-07': '추석', '2025-10-08': '대체휴일', '2025-10-09': '한글날',
+    '2025-12-25': '성탄절',
+    // 2026 (노동절 신설 · 제헌절 복원 · 지방선거 포함)
+    '2026-01-01': '신정', '2026-02-16': '설날', '2026-02-17': '설날', '2026-02-18': '설날',
+    '2026-03-01': '삼일절', '2026-03-02': '대체휴일',
+    '2026-05-01': '노동절', '2026-05-05': '어린이날', '2026-05-24': '부처님오신날', '2026-05-25': '대체휴일',
+    '2026-06-03': '지방선거', '2026-06-06': '현충일',
+    '2026-07-17': '제헌절', '2026-08-15': '광복절', '2026-08-17': '대체휴일',
+    '2026-09-24': '추석', '2026-09-25': '추석', '2026-09-26': '추석',
+    '2026-10-03': '개천절', '2026-10-05': '대체휴일', '2026-10-09': '한글날',
+    '2026-12-25': '성탄절',
+    // 2027
+    '2027-01-01': '신정', '2027-02-06': '설날', '2027-02-07': '설날', '2027-02-08': '설날', '2027-02-09': '대체휴일',
+    '2027-03-01': '삼일절',
+    '2027-05-01': '노동절', '2027-05-03': '대체휴일', '2027-05-05': '어린이날', '2027-05-13': '부처님오신날',
+    '2027-06-06': '현충일',
+    '2027-07-17': '제헌절', '2027-07-19': '대체휴일',
+    '2027-08-15': '광복절', '2027-08-16': '대체휴일',
+    '2027-09-14': '추석', '2027-09-15': '추석', '2027-09-16': '추석',
+    '2027-10-03': '개천절', '2027-10-04': '대체휴일', '2027-10-09': '한글날', '2027-10-11': '대체휴일',
+    '2027-12-25': '성탄절', '2027-12-27': '대체휴일'
+  };
+
   function renderCalendar() {
     document.getElementById('calTitle').textContent = `${calYear}년 ${calMonth + 1}월`;
     document.getElementById('calModeDot').classList.toggle('active', calShowTape);
@@ -1752,7 +1786,8 @@
           const inner = calShowCover
             ? `<div class="cal-covers">${list.slice(0, 2).map(b => `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`).join('')}</div>`
             : `<div class="cal-dot-row">${list.map(b => `<button type="button" class="cal-dot" data-book-id="${esc(b.id)}" style="background:${esc(b.color)}"></button>`).join('')}</div>`;
-          return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}"><div class="cal-day-num">${p(d.date.getDate())}</div>${inner}</div>`;
+          const hol = KR_HOLIDAYS[d.key] || '';
+          return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}${hol ? ' is-hol' : ''}"><div class="cal-day-num">${p(d.date.getDate())}</div>${hol ? `<div class="cal-hol-lbl" title="${esc(hol)}">${esc(hol)}</div>` : ''}${inner}</div>`;
         }).join('')}
       </div>`;
     }).join('');
