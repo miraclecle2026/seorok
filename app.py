@@ -257,31 +257,84 @@ def proxy_spine(gid: str):
     return Response(raw, mimetype=ct.split(";")[0].strip(), headers={"Cache-Control": "public, max-age=86400"})
 
 
+
+
+_AUTHOR_CACHE = {}
+
+def _lookup_author_meta(raw_name: str):
+    import json, re, urllib.parse, urllib.request
+    name = re.split(r'[·,/]', str(raw_name or ''))[0].strip()
+    name = re.sub(r'\s*(지음|글|저|엮음|옮김|역)$', '', name).strip()
+    if not name:
+        return {"name": "", "label": ""}
+    if name in _AUTHOR_CACHE:
+        return _AUTHOR_CACHE[name]
+    nat, years, gender, qid = "", "", "", ""
+    # Try ko.wikipedia summary (author disambiguation fallback first for common names)
+    candidates = [name + " (소설가)", name + " (작가)", name]
+    extract = ""
+    for cand in candidates:
+        try:
+            url = "https://ko.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(cand)
+            req = urllib.request.Request(url, headers={"User-Agent": "Seorok/1.0"})
+            with urllib.request.urlopen(req, timeout=4) as r:
+                d = json.loads(r.read().decode("utf-8"))
+                ex = str(d.get("extract") or "")
+                if d.get("type") == "disambiguation":
+                    extract = ex
+                    qid = str(d.get("wikibase_item") or "")
+                    continue
+                if any(k in ex for k in ("작가", "소설가", "시인", "저술가", "철학자", "학자", "기자", "번역가", "수필가", "에세이스트")):
+                    extract = ex
+                    qid = str(d.get("wikibase_item") or "")
+                    break
+                if not extract:
+                    extract = ex
+                    qid = str(d.get("wikibase_item") or "")
+        except Exception:
+            continue
+    # Parse birth/death years from extract
+    m_yd = re.search(r'(\d{4})년[^\d]{0,18}[~\-–]\s*(\d{4})년', extract)
+    if m_yd:
+        years = f"{m_yd.group(1)}–{m_yd.group(2)}"
+    else:
+        m_yb = re.search(r'(\d{4})년\s*(?:\d{1,2}월\s*(?:\d{1,2}일)?)?\s*[~\-–]', extract)
+        if m_yb:
+            years = f"{m_yb.group(1)}–"
+    # Parse nationality from extract ("는 OO의 작가/소설가/시인...")
+    m_nat = re.search(r'(?:은|는)\s+([가-힣]{2,8})의\s*(?:소설가|작가|시인|저술가|철학자|역사가|저널리스트|기자|작가이다|수필가|에세이스트|교수|학자|문필가)', extract)
+    if m_nat:
+        cand_nat = m_nat.group(1).strip()
+        if cand_nat in ("대한민국", "한국"):
+            nat = ""  # Omit Korean nationality per user preference
+        else:
+            nat = cand_nat
+    # Query Wikidata P21 (sex or gender) when wikibase_item exists
+    if qid:
+        try:
+            wu = f"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json"
+            req = urllib.request.Request(wu, headers={"User-Agent": "Seorok/1.0"})
+            with urllib.request.urlopen(req, timeout=4) as r:
+                wd = json.loads(r.read().decode("utf-8"))
+                ent = wd.get("entities", {}).get(qid, {})
+                p21 = ent.get("claims", {}).get("P21", [])
+                if p21:
+                    gid = p21[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")
+                    if gid == "Q6581097":
+                        gender = "남"
+                    elif gid == "Q6581072":
+                        gender = "여"
+        except Exception:
+            pass
+    parts = [x for x in (nat, gender, years) if x]
+    res = {"name": name, "nationality": nat, "gender": gender, "years": years, "label": " · ".join(parts)}
+    _AUTHOR_CACHE[name] = res
+    return res
+
+@app.get("/api/author")
+def api_author():
+    name = (request.args.get("name") or "").strip()
+    return jsonify(_lookup_author_meta(name))
+
 if __name__ == "__main__":
     app.run()
-
-
-# --- Standalone web hosting routes (Render / Railway / local) ---
-import os
-from flask import send_from_directory
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-@app.get("/")
-def serve_index():
-    return send_from_directory(BASE_DIR, "index.html")
-
-@app.get("/windchime.mp3")
-def serve_chime():
-    return send_from_directory(BASE_DIR, "windchime.mp3")
-
-@app.get("/icon.png")
-def serve_icon():
-    return send_from_directory(BASE_DIR, "icon.png")
-
-@app.get("/manifest.json")
-def serve_manifest():
-    return send_from_directory(BASE_DIR, "manifest.json", mimetype="application/manifest+json")
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
