@@ -1448,8 +1448,7 @@
     document.getElementById('wishCount').textContent = `${wish.length}권`;
     const wArea = document.getElementById('wishArea');
     if (!wish.length) {
-      wArea.innerHTML = `<div class="empty-inline" id="emptyWish">읽고 싶은 책을 담아 둘 수 있어요. <strong>+ 책 추가</strong></div>`;
-      document.getElementById('emptyWish').onclick = () => openSearchModal('planned');
+      wArea.innerHTML = '';
     } else {
       wArea.innerHTML = `<div class="wish-thumb-row">${wish.map(b => `
         <button type="button" class="wish-thumb-card" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)}">
