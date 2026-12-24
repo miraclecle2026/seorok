@@ -583,15 +583,16 @@
     opacity: 0.56;
   }
   @keyframes dashFlowSparkle {
-    0%   { background-position: 0 0; opacity: 0.7; filter: brightness(0.96); }
-    50%  { background-position: 9px 0; opacity: 1; filter: brightness(1.24); }
-    100% { background-position: 18px 0; opacity: 0.7; filter: brightness(0.96); }
+    0%   { background-position: 0 0; opacity: 0.38; filter: brightness(0.95); }
+    50%  { background-position: 9px 0; opacity: 1; filter: brightness(1.38); }
+    100% { background-position: 18px 0; opacity: 0.38; filter: brightness(0.95); }
   }
   .cal-span-bar.is-reading {
-    background: repeating-linear-gradient(90deg, var(--bar-c) 0 5px, color-mix(in srgb, var(--bar-c) 20%, transparent) 5px 9px) !important;
+    background: repeating-linear-gradient(90deg, var(--bar-c) 0 5px, transparent 5px 9px) !important;
     background-size: 18px 100% !important;
-    height: 3px;
-    animation: dashFlowSparkle 2.2s ease-in-out infinite;
+    height: 3px !important;
+    animation: dashFlowSparkle 1.8s ease-in-out infinite !important;
+    will-change: opacity, background-position;
   }
 
   .cal-span-bar {
@@ -1578,7 +1579,7 @@
         const ce = e > wEnd ? 6 : days.findIndex(x => x.key === e);
         if (cs >= 0 && ce >= cs) bars.push({ book: b, cs, ce });
       });
-      const barHTML = calShowTape ? bars.slice(0, 3).map((bar, idx) => {
+      const barHTML = calShowTape ? bars.slice(0, 6).map((bar, idx) => {
         const left = ((bar.cs + 0.5) / 7) * 100;
         const right = 100 - (((bar.ce + 0.5) / 7) * 100);
         const isR = bar.book.status === 'reading';
