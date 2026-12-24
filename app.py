@@ -347,7 +347,7 @@ def _lookup_author_meta(raw_name, orig_title=""):
     name = re.split(r'[·,/]', str(raw_name or ''))[0].strip()
     name = re.sub(r'\s*(지음|글|저|엮음|옮김|역)$', '', name).strip()
     if not name:
-        return {"name": "", "label": ""}
+        return {"name": "", "label": "", "awards": ""}
     ck = f"{name}||{orig_title}" if orig_title else name
     if ck in _AUTHOR_CACHE:
         return _AUTHOR_CACHE[ck]
@@ -540,11 +540,65 @@ def _lookup_author_meta(raw_name, orig_title=""):
                         lbl = (cd.get("entities", {}).get(cid, {}).get("labels", {}).get("ko") or {}).get("value", "")
                         if lbl and lbl not in ("대한민국", "한국"):
                             nat = lbl
+            # Major literary awards (P166) + year (P585)
+            MAJOR_AWARD_QIDS = {
+                "Q37922": "노벨 문학상",
+                "Q160082": "부커상",
+                "Q2052291": "인터내셔널 부커상",
+                "Q46525": "퓰리처상",
+                "Q187300": "공쿠르상",
+                "Q118595": "아쿠타가와상",
+                "Q118598": "나오키상",
+                "Q676385": "전미도서상",
+                "Q188914": "휴고상",
+                "Q194285": "네뷸러상",
+                "Q12598290": "이상문학상",
+                "Q12596763": "동인문학상",
+                "Q12585696": "대산문학상",
+                "Q12592170": "만해문학상",
+                "Q12596071": "오늘의 작가상",
+            }
+            awards_list = []
+            p166 = claims.get("P166") or []
+            seen_a = set()
+            extra_aids = []
+            for c in p166:
+                aid = ((c.get("mainsnak", {}).get("datavalue", {}).get("value", {}) or {}).get("id")) or ""
+                if not aid or aid in seen_a:
+                    continue
+                yr = ""
+                p585 = ((c.get("qualifiers") or {}).get("P585") or [])
+                if p585:
+                    mm = re.search(r'(\d{4})-', str((p585[0].get("datavalue", {}).get("value", {}) or {}).get("time", "")))
+                    if mm:
+                        yr = mm.group(1)
+                if aid in MAJOR_AWARD_QIDS:
+                    seen_a.add(aid)
+                    aname = MAJOR_AWARD_QIDS[aid]
+                    awards_list.append(f"{aname} ({yr})" if yr else aname)
+                elif yr:
+                    extra_aids.append((aid, yr))
+            awards_str = " · ".join(awards_list[:3])
+            if not awards_str:
+                # Fallback: check for any Korean-labeled literary prize with "문학상" or "노벨" or "부커" or "퓰리처"
+                if extra_aids:
+                    ids_str = "|".join(a for a, _ in extra_aids[:8])
+                    ad = _fetch_json(f"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={ids_str}&props=labels&languages=ko&format=json")
+                    ents = ad.get("entities", {}) or {}
+                    for aid, yr in extra_aids[:8]:
+                        lbl = ((ents.get(aid, {}).get("labels") or {}).get("ko") or {}).get("value", "")
+                        if lbl and any(k in lbl for k in ("문학상", "노벨", "부커", "퓰리처", "공쿠르", "아쿠타가와", "나오키")):
+                            awards_list.append(f"{lbl} ({yr})")
+                            if len(awards_list) >= 2:
+                                break
+                    awards_str = " · ".join(awards_list)
         except Exception:
-            pass
+            awards_str = ""
+    else:
+        awards_str = ""
 
     parts = [x for x in (nat, gender, years) if x]
-    res = {"name": name, "nationality": nat, "gender": gender, "years": years, "label": " · ".join(parts)}
+    res = {"name": name, "nationality": nat, "gender": gender, "years": years, "label": " · ".join(parts), "awards": awards_str}
     _AUTHOR_CACHE[ck] = res
     return res
 

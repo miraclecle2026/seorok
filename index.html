@@ -2512,6 +2512,7 @@
             </div>
             <div class="ba-sub">${esc([b.author, b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
             <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(String(b.authorMeta || '').replace(/(^|·\s*)여(?=\s*·|\s*$)/g, '$1♀').replace(/(^|·\s*)남(?=\s*·|\s*$)/g, '$1♂'))}</div>
+            <div id="baAuthorAwards" style="font-size:11px;color:#8A6D1D;font-weight:600;margin-top:2px;${b.authorAwards ? '' : 'display:none;'}">${b.authorAwards ? `🏆 ${esc(b.authorAwards)}` : ''}</div>
           </div>
           ${b.status === 'reading' ? (() => {
             const _pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
@@ -2530,7 +2531,7 @@
             <div style="display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:14px;">
         ${b.status !== 'done' ? `<button type="button" class="act-btn" id="actDone" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">완독</button>` : `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>`}
         ${b.status === 'planned' ? `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>` : `<button type="button" class="act-btn" id="actWish" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">위시</button>`}
-        <button type="button" class="act-btn" id="actEdit" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">수정</button>
+        <button type="button" class="act-btn" id="actEdit" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">편집/수정</button>
         <button type="button" class="act-btn danger" id="actDelete" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">삭제</button>
       </div>
       <div class="inline-quote-box">
@@ -2545,23 +2546,23 @@
     `);
     const q = id => modalBox.querySelector(id);
     const _fmtMeta = s => String(s || '').replace(/(^|·\s*)여(?=\s*·|\s*$)/g, '$1♀').replace(/(^|·\s*)남(?=\s*·|\s*$)/g, '$1♂');
-    if (b.author && (!b.authorMeta || b.authorMetaVer !== 3 || /(^|·\s*)[여남](?=\s*·|\s*$)/.test(b.authorMeta))) {
+    if (b.author && (!b.authorMeta || b.authorMetaVer !== 4 || /(^|·\s*)[여남](?=\s*·|\s*$)/.test(b.authorMeta))) {
       const _origQ = b.origTitleLabel ? '&orig=' + encodeURIComponent(b.origTitleLabel) : '';
       fetch('api/author?name=' + encodeURIComponent(b.author) + _origQ)
         .then(r => r.ok ? r.json() : null)
         .then(d => {
-          if (d && d.label) {
-            b.authorMeta = _fmtMeta(d.label);
-            b.authorMetaVer = 3;
+          if (d) {
+            b.authorMeta = d.label ? _fmtMeta(d.label) : '';
+            b.authorAwards = d.awards || '';
+            b.authorMetaVer = 4;
             saveBooks();
             const el = modalBox.querySelector('#baAuthorMeta');
             if (el) el.textContent = b.authorMeta;
-          } else if (d) {
-            b.authorMeta = '';
-            b.authorMetaVer = 3;
-            saveBooks();
-            const el = modalBox.querySelector('#baAuthorMeta');
-            if (el) el.textContent = '';
+            const awEl = modalBox.querySelector('#baAuthorAwards');
+            if (awEl) {
+              if (b.authorAwards) { awEl.textContent = `🏆 ${b.authorAwards}`; awEl.style.display = ''; }
+              else { awEl.textContent = ''; awEl.style.display = 'none'; }
+            }
           }
         }).catch(() => {});
     }
