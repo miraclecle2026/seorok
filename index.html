@@ -1944,7 +1944,61 @@
       if (_allQ.length > 0) spotQuoteId = pickRandomQuoteId(_allQ, spotQuoteId);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
-    renderAll();
+  
+  const STORAGE_KEY_BACKUP_Q = 'seorok_backup_q_ack';
+  function getQuarterInfo(d = new Date()) {
+    const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+    const q = Math.floor((m - 1) / 3) + 1;
+    return { key: `${y}-Q${q}`, y, m, day, q, label: `${y}년 ${q}분기` };
+  }
+  function downloadSeorokBackup() {
+    const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = `seorok_backup_${todayStr()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    try { localStorage.setItem(STORAGE_KEY_BACKUP_Q, getQuarterInfo().key); } catch {}
+    showToast('백업 파일을 저장했어요!');
+  }
+  function checkQuarterBackupReminder() {
+    try {
+      if (!books.length) return;
+      const qi = getQuarterInfo();
+      const ack = localStorage.getItem(STORAGE_KEY_BACKUP_Q);
+      const isQuarterFirstDay = (qi.day === 1 && [1, 4, 7, 10].includes(qi.m));
+      if (!ack && !isQuarterFirstDay) {
+        localStorage.setItem(STORAGE_KEY_BACKUP_Q, qi.key);
+        return;
+      }
+      if (ack === qi.key) return;
+      if (backdrop && backdrop.classList.contains('open')) return;
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">${esc(qi.label)} 백업 알림</h3>
+          <button class="modal-close" aria-label="닫기">×</button>
+        </div>
+        <p style="font-size:13.5px;line-height:1.65;color:var(--text-sub);margin:0 0 18px;">
+          분기가 새로 시작됐어요.<br>
+          지금까지 쌓은 독서 기록 <strong style="color:var(--text);">${books.length}권</strong>을 안전하게 보관하도록 백업 파일(.json)을 저장해 두세요.
+        </p>
+        <div class="form-row-2">
+          <button type="button" class="btn-ghost" id="btnQbLater">이번 분기 닫기</button>
+          <button type="button" class="btn-solid" id="btnQbSave">백업 저장 (.json)</button>
+        </div>
+      `);
+      modalBox.querySelector('#btnQbLater').onclick = () => {
+        try { localStorage.setItem(STORAGE_KEY_BACKUP_Q, qi.key); } catch {}
+        closeModal();
+      };
+      modalBox.querySelector('#btnQbSave').onclick = () => {
+        downloadSeorokBackup();
+        closeModal();
+      };
+    } catch {}
+  }
+
+  renderAll();
+  setTimeout(checkQuarterBackupReminder, 1200);
   }
 
   /* ── Modals ── */
@@ -2741,13 +2795,7 @@
       if (!miss.length) { showToast('모든 책에 표지·책등이 이미 있어요!'); return; }
       autoFetchCoversForBooks(miss, true);
     };
-    modalBox.querySelector('#mExport').onclick = () => {
-      const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob); const a = document.createElement('a');
-      a.href = url; a.download = `readlog_backup_${todayStr()}.json`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000); showToast('백업 파일을 만들었어요.');
-    };
+    modalBox.querySelector('#mExport').onclick = () => downloadSeorokBackup();
     modalBox.querySelector('#mImport').onclick = () => { closeModal(); document.getElementById('importJsonInput').click(); };
     modalBox.querySelector('#mReset').onclick = () => {
       openModal(`
