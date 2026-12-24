@@ -468,7 +468,7 @@
     box-shadow: 0 3px 8px rgba(0,0,0,0.14);
   }
   .spine-img {
-    width: 100%; height: 100%; object-fit: fill; display: block;
+    height: 100%; width: auto; max-width: none; display: block;
     border-radius: 2px;
   }
   .flat-book.has-spine {
@@ -792,14 +792,14 @@
   .year-shelf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .year-shelf-head strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
   .year-shelf-row {
-    display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; scrollbar-width: none;
-    padding: 20px 4px 0; border-bottom: 1.5px solid var(--line); min-height: 236px;
+    display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; scrollbar-width: none;
+    padding: 20px 4px 0; border-bottom: 1.5px solid var(--line); min-height: 288px;
   }
   .year-shelf-row::-webkit-scrollbar { display: none; }
-  .year-shelf-row .spine-title { font-size: 13px; max-height: 148px; }
-  .year-shelf-row .spine-author { font-size: 10px; max-height: 54px; }
+  .year-shelf-row .spine-title { font-size: 14.5px; max-height: 192px; }
+  .year-shelf-row .spine-author { font-size: 11px; max-height: 68px; }
   .shelf-cover {
-    flex: 0 0 auto; width: 124px; aspect-ratio: 2 / 3; border-radius: 2px 2px 0 0; overflow: hidden;
+    flex: 0 0 auto; width: 156px; aspect-ratio: 2 / 3; border-radius: 2px 2px 0 0; overflow: hidden;
     box-shadow: 0 4px 12px rgba(0,0,0,0.16); position: relative; cursor: pointer;
   }
   .shelf-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -2138,10 +2138,10 @@
         const favIds = new Set(favs.map(b => b.id));
         const covers = favs.map(b => `<button type="button" class="shelf-cover${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.favorite ? '♥' : '♡'}</span>` : ''}</button>`).join('');
         const spines = arr.filter(b => !favIds.has(b.id)).map((b, i) => {
-          const w = Math.max(29, Math.min(51, Math.round((16 + (b.pages || 260) / 36) * 1.6)));
-          const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 1.6);
+          const w = Math.round(Math.max(18, Math.min(32, Math.round(16 + (b.pages || 260) / 36))) * 2);
+          const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 2);
           if (b.spine) {
-            return `<button type="button" class="spine has-spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}"></button>`;
+            return `<button type="button" class="spine has-spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}"></button>`;
           }
           const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
           return `<button type="button" class="spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span></button>`;
