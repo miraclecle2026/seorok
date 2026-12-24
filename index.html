@@ -1676,13 +1676,17 @@
     showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
   }
 
+  function authorOnly(s) {
+    return String(s || '').split(/[·,/]/)[0].replace(/\s*(지음|글|저|엮음|옮김|역)$/, '').trim();
+  }
+
   function coverHTML(book, clsFallback = 'cover-fallback') {
     if (book.cover) return `<img src="${esc(book.cover)}" alt="${esc(book.title)}">`;
     const fg = isLightHex(book.color) ? '#181818' : '#FFFFFF';
     if (clsFallback === 'cal-cover-mini') {
       return `<div class="cal-cover-mini" style="background:${esc(book.color)};color:${fg};">${esc(book.title.slice(0, 10))}</div>`;
     }
-    return `<div class="cover-fallback" style="background:${esc(book.color)};color:${fg};"><div class="cf-title">${esc(book.title)}</div><div class="cf-author">${esc(book.author)}</div></div>`;
+    return `<div class="cover-fallback" style="background:${esc(book.color)};color:${fg};"><div class="cf-title">${esc(book.title)}</div><div class="cf-author">${esc(authorOnly(book.author))}</div></div>`;
   }
 
   /* ── Render Home ── */
@@ -1739,7 +1743,7 @@
                   const pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
                   return `<button type="button" class="shelf-book${pct >= 90 ? ' is-almost' : (pct >= 70 ? ' is-near' : '')}" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)}">
                     <div class="shelf-book-title">${esc(b.title)}</div>
-                    <div class="shelf-book-author">${esc((b.author || '').split('·')[0].trim())}</div>
+                    <div class="shelf-book-author">${esc(authorOnly(b.author))}</div>
                     <div class="shelf-book-cover">
                       ${coverHTML(b)}
                     </div>
@@ -2081,7 +2085,7 @@
             <span class="cal-sticker-tape" style="background:${esc(tapeBg)};"></span>
             ${starsHTML}
             <div class="cal-sticker-title">${esc(b.title)}</div>
-            <div class="cal-sticker-meta">${esc(b.author || '')}</div>
+            <div class="cal-sticker-meta">${esc(authorOnly(b.author))}</div>
             <div class="cal-sticker-date">${esc(formatKoDate(b.date))}</div>
           </div>
         </div>
@@ -2260,7 +2264,7 @@
             return `<button type="button" class="spine has-spine${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;position:relative;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}">${badge}</button>`;
           }
           const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
-          return `<button type="button" class="spine${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span>${badge}</button>`;
+          return `<button type="button" class="spine${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(authorOnly(b.author))}</span>${badge}</button>`;
         }).join('');
         const headHTML = isCurrentYr
           ? `<div class="year-shelf-toggle" style="cursor:default;">
@@ -2297,7 +2301,7 @@
               <button type="button" class="fq-book-card" data-fq-book="${esc(b.id)}">
                 <div class="fq-book-cover">${coverHTML(b)}</div>
                 <div class="fq-book-t">${esc(b.title)}</div>
-                <div class="fq-book-a">${esc((b.author || '').split('·')[0].trim())}</div>
+                <div class="fq-book-a">${esc(authorOnly(b.author))}</div>
               </button>
             `).join('')}
           </div>` : '';
@@ -2481,7 +2485,7 @@
               return statusLabel(b.status);
             })()}</div>
           </div>
-          <div class="bl-sub">${esc([b.author, b.publisher, b.pages ? `${b.pages}p` : '', b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
+          <div class="bl-sub">${esc([authorOnly(b.author), b.publisher, b.pages ? `${b.pages}p` : '', b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
           ${(gs.length || (b.sources && b.sources.length)) ? `<div class="bl-tags">${gs.map(g => `<span class="bl-tag">${esc(g)}</span>`).join('')}${(b.sources || []).map(s => `<span class="bl-tag">${esc((s === '빌림' && b.borrowedFrom) ? `빌림(${b.borrowedFrom})` : s)}</span>`).join('')}</div>` : ''}
           ${b.oneLine ? `<div class="bl-one">“${esc(b.oneLine)}”</div>` : ''}
         </div>
@@ -2584,7 +2588,7 @@
               <span id="baOrigTitle" style="font-size:11px;font-weight:400;color:var(--text-muted);font-style:italic;word-break:break-word;">${esc(b.origTitleLabel || '')}</span>
               ${b.status === 'reading' ? `<button type="button" id="actPin" aria-label="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" title="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" style="background:none;border:none;padding:2px 4px;font-size:15px;line-height:1;opacity:${b.pinned ? '1' : '0.32'};filter:${b.pinned ? 'none' : 'grayscale(1)'};flex-shrink:0;align-self:center;">📌</button>` : ''}
             </div>
-            <div class="ba-sub">${esc([b.author, b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
+            <div class="ba-sub">${esc([authorOnly(b.author), b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
             <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(String(b.authorMeta || '').replace(/(^|·\s*)여(?=\s*·|\s*$)/g, '$1♀').replace(/(^|·\s*)남(?=\s*·|\s*$)/g, '$1♂'))}</div>
             <div id="baAuthorAwards" style="font-size:11px;color:#8A6D1D;font-weight:600;margin-top:2px;${b.authorAwards ? '' : 'display:none;'}">${b.authorAwards ? `🏆 ${esc(b.authorAwards)}` : ''}</div>
           </div>
@@ -2773,7 +2777,7 @@
         <div style="width:46px;height:66px;border-radius:2px;overflow:hidden;flex-shrink:0;box-shadow:0 3px 8px rgba(0,0,0,0.14);">${coverHTML(b, 'cal-cover-mini')}</div>
         <div style="min-width:0;">
           <div style="font-size:14.5px;font-weight:700;word-break:keep-all;">${esc(b.title)}</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(b.author)}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(authorOnly(b.author))}</div>
         </div>
       </div>
       <div class="form-grid">
