@@ -2391,7 +2391,20 @@
         <div class="form-row-2"><button class="btn-ghost" id="rCancel">취소</button><button class="btn-danger" id="rOk">초기화</button></div>
       `);
       modalBox.querySelector('#rCancel').onclick = closeModal;
-      modalBox.querySelector('#rOk').onclick = () => { books = []; try { localStorage.removeItem(STORAGE_KEY_BOOKS); } catch {} saveBooks(); closeModal(); renderAll(); showToast('초기화했어요.'); };
+      modalBox.querySelector('#rOk').onclick = () => {
+        _resetGen++; _abortAutoCover = true;
+        books = []; awardsMap = {}; lettersMap = {}; quoteSearchText = ''; quoteTagFilter = ''; spotQuoteId = '';
+        try {
+          const toDel = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && (k.startsWith(STORAGE_KEY_BOOK_PREFIX) || k === STORAGE_KEY_BOOKS || k === STORAGE_KEY_AWARDS || k === STORAGE_KEY_LETTERS)) toDel.push(k);
+          }
+          toDel.forEach(k => localStorage.removeItem(k));
+          localStorage.setItem(STORAGE_KEY_BOOK_IDS, '[]');
+        } catch {}
+        closeModal(); renderAll(); showToast('모든 기록을 완전히 초기화했어요.');
+      };
     };
   }
 
@@ -2558,14 +2571,19 @@
   let mergeDupMode = 'skip'; // 'skip' | 'merge'
   let mergeMarkClub = false;
 
+  let _resetGen = 0;
   let _autoCoverRunning = false;
+  let _abortAutoCover = false;
   async function autoFetchCoversForBooks(targets) {
     if (_autoCoverRunning || !targets || !targets.length) return;
     _autoCoverRunning = true;
     let filled = 0;
     const total = targets.length;
+    const myGen = _resetGen;
+    _abortAutoCover = false;
     try {
       for (let i = 0; i < total; i++) {
+        if (myGen !== _resetGen || _abortAutoCover) break;
         const b = targets[i];
         if (!b || (b.cover && String(b.cover).startsWith('data:image/'))) continue;
         showToast(`표지 불러오는 중... (${i + 1}/${total}) ${b.title}`);
@@ -2602,6 +2620,7 @@
           if (!b.pages && det.pages) b.pages = Number(det.pages) || 0;
           if (!b.genre && det.genre) b.genre = det.genre;
           if (!b.publisher && (det.publisher || match.publisher)) b.publisher = det.publisher || match.publisher;
+          if (myGen !== _resetGen || _abortAutoCover) break;
           saveBooks(); renderAll();
         } catch {}
       }
