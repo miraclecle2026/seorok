@@ -541,7 +541,7 @@
       radial-gradient(circle at 18% 86%, rgba(255,255,255,0.84) 0 1.1px, transparent 1.7px);
     animation: glitterSheen 4.2s ease-in-out infinite;
   }
-  .postit-card.is-glitter > * { position: relative; z-index: 3; }
+  .postit-card.is-glitter > :not(.postit-spark) { position: relative; z-index: 3; }
   .postit-spark {
     position: absolute; pointer-events: none; z-index: 2;
     color: rgba(255,255,255,0.95); text-shadow: 0 0 6px rgba(255,255,255,0.85), 0 0 1px rgba(120,120,115,0.45);
