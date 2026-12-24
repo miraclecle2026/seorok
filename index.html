@@ -2213,7 +2213,7 @@
       }
       const favShowcaseHTML = '';
 
-      if (!window._expandedShelfYears) window._expandedShelfYears = new Set();
+      if (!window._expandedShelfYears) window._expandedShelfYears = new Set([String(new Date().getFullYear())]);
       const shelvesHTML = years.map(y => {
         const arr = byYear[y].slice().sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
         const hl = shelfHighlight[y] || '';
