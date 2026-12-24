@@ -335,7 +335,13 @@
   .spine-band { position: absolute; left: 0; right: 0; height: 12px; bottom: 24px; background: rgba(255,255,255,0.22); pointer-events: none; }
 
   /* ── Quote section (Simple + Post-it modes) ── */
-  .quote-section { padding-top: 6px; }
+  
+  .wishlist-section { margin-bottom: 14px; }
+  .wishlist-section:has(#wishArea.collapsed) { margin-bottom: 2px; }
+  .wishlist-section:has(#wishArea.collapsed) .sub-head { margin-bottom: 2px; }
+  .quote-section { padding-top: 0 !important; }
+  .quote-section .sec-head { margin-top: 4px !important; padding-bottom: 8px !important; }
+
   .quote-meta-bar { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 14px; font-size: 11.5px; color: var(--text-muted); gap: 8px; }
   .quote-tools { display: flex; align-items: center; gap: 4px; }
   .quote-item { padding: 16px 0; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
