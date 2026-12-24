@@ -456,6 +456,14 @@
   #calGrid.slide-l { animation: calSlideL 0.22s ease; }
   #calGrid.slide-r { animation: calSlideR 0.22s ease; }
   #viewCalendar, #calGrid { touch-action: pan-y; }
+  @font-face {
+    font-family: 'DokdoSeorok';
+    src: url('data:font/ttf;base64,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') format('truetype');
+    font-weight: 400; font-style: normal; font-display: swap;
+  }
+  .brand-title-dokdo { font-family: 'DokdoSeorok', 'Dokdo', var(--font-serif) !important; font-size: 36px !important; line-height: 1 !important; font-weight: 400 !important; letter-spacing: 0.02em; }
+  .brand-sub-dokdo { font-size: 15px !important; margin-left: 4px; color: var(--text-muted); }
+
   .mini-dp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 8px; background: var(--bg); margin-top: 6px; }
   .mini-dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .mini-dp-title { font-family: var(--font-serif); font-size: 13.5px; font-weight: 700; color: var(--text); }
@@ -799,8 +807,8 @@
   <header class="topbar">
     <div class="brand" style="display:flex;align-items:center;gap:8px;flex-direction:row;">
       <div style="display:flex;align-items:baseline;gap:5px;">
-        <span class="brand-title" style="font-family:var(--font-serif);font-size:22px;font-weight:700;letter-spacing:-0.01em;color:var(--text);">서록</span>
-        <span class="brand-sub" style="font-family:var(--font-serif);font-size:13px;color:var(--text-muted);">(書錄)</span>
+        <span class="brand-title brand-title-dokdo">서록</span>
+        <span class="brand-sub brand-sub-dokdo">(書錄)</span>
       </div>
     </div>
     <div class="topbar-actions">
@@ -1506,7 +1514,7 @@
     const activeBooks = books.filter(b => b.status === 'done' || b.status === 'reading');
     const byEnd = new Map();
     activeBooks.forEach(b => {
-      const k = b.date;
+      const k = b.status === 'reading' ? (b.startDate || b.date) : b.date;
       if (!byEnd.has(k)) byEnd.set(k, []);
       byEnd.get(k).push(b);
     });
@@ -1849,6 +1857,7 @@
             ${b.status === 'reading' ? `<button type="button" id="actPin" aria-label="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" title="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" style="background:none;border:none;padding:2px 4px;font-size:15px;line-height:1;opacity:${b.pinned ? '1' : '0.32'};filter:${b.pinned ? 'none' : 'grayscale(1)'};flex-shrink:0;">📌</button>` : ''}
           </div>
           <div class="ba-sub">${esc([b.author, b.pages ? `${b.currentPage} / ${b.pages}p` : '', b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
+          <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(b.authorMeta || '')}</div>
         </div>
       </div>
       <div style="display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:14px;">
@@ -1868,6 +1877,18 @@
       <div id="baQuotesList" style="margin-top:12px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
     `);
     const q = id => modalBox.querySelector(id);
+    if (b.author && !b.authorMeta) {
+      fetch('api/author?name=' + encodeURIComponent(b.author))
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.label) {
+            b.authorMeta = d.label;
+            saveBooks();
+            const el = modalBox.querySelector('#baAuthorMeta');
+            if (el) el.textContent = d.label;
+          }
+        }).catch(() => {});
+    }
     if (q('#actDone')) q('#actDone').onclick = () => openFinishModal(b.id);
     if (q('#actPin')) q('#actPin').onclick = () => {
       const next = !b.pinned;
@@ -2266,9 +2287,10 @@
           <div><label class="field-label">현재 쪽수</label><input class="field-input" id="mbCur" type="number" inputmode="numeric" value="${b.currentPage || 0}"></div>
         </div>
         <div class="form-row-2">
-          <div><label class="field-label">시작일</label><input class="field-input" id="mbStart" type="date" value="${esc(b.startDate || b.date || todayStr())}"></div>
-          <div><label class="field-label">완독일 / 기준일</label><input class="field-input" id="mbDate" type="date" value="${esc(b.date || todayStr())}"></div>
+          <div><label class="field-label">시작일</label><button type="button" class="field-input" id="mbStartBtn" style="text-align:left;cursor:pointer;">${formatKoDate(b.startDate || b.date || todayStr())}</button><input id="mbStart" type="hidden" value="${esc(b.startDate || b.date || todayStr())}"></div>
+          <div><label class="field-label">완독일 / 기준일</label><button type="button" class="field-input" id="mbDateBtn" style="text-align:left;cursor:pointer;">${formatKoDate(b.date || todayStr())}</button><input id="mbDate" type="hidden" value="${esc(b.date || todayStr())}"></div>
         </div>
+        <div id="mbDatePicker" style="display:none;margin:-4px 0 6px;"></div>
         ${!existing ? `<div>
           <label class="field-label">표지 이미지 (선택 · 색상 자동 추출)</label>
           <div style="display:flex;align-items:center;gap:10px;">
@@ -2320,6 +2342,23 @@
     };
     const clr = modalBox.querySelector('#btnClearCover');
     if (clr) clr.onclick = () => { chosenCover = ''; modalBox.querySelector('#coverState').textContent = '없음'; clr.style.display = 'none'; };
+    const mbWrap = modalBox.querySelector('#mbDatePicker');
+    const bindMbDp = (btnId, inpId) => {
+      const btn = modalBox.querySelector(btnId), inp = modalBox.querySelector(inpId);
+      if (!btn || !inp || !mbWrap) return;
+      btn.onclick = () => {
+        const isSame = mbWrap.dataset.active === inpId && mbWrap.style.display === 'block';
+        if (isSame) { mbWrap.style.display = 'none'; return; }
+        mbWrap.dataset.active = inpId;
+        mbWrap.style.display = 'block';
+        mountMiniDatePicker(mbWrap, inp.value, iso => {
+          inp.value = iso; btn.textContent = formatKoDate(iso);
+          mbWrap.style.display = 'none';
+        });
+      };
+    };
+    bindMbDp('#mbStartBtn', '#mbStart');
+    bindMbDp('#mbDateBtn', '#mbDate');
     modalBox.querySelector('#btnSaveManual').onclick = () => {
       const title = modalBox.querySelector('#mbTitle').value.trim(); if (!title) { showToast('책 제목을 입력해 주세요.'); return; }
       const status = modalBox.querySelector('#mbStatus').value;
