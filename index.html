@@ -226,6 +226,8 @@
   .shelf-book-prog > span {
     display: block; height: 100%; background: #FFFFFF;
   }
+  .shelf-below-prog { width: 100%; height: 2px; background: var(--line); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .shelf-below-prog > span { display: block; height: 100%; background: var(--text); border-radius: 99px; }
   .shelf-ledge {
     height: 10px; margin-top: 0; border-radius: 2px;
     background: linear-gradient(180deg, #ECEAE4 0%, #D6D3CB 100%);
@@ -1528,6 +1530,7 @@
                     <div class="shelf-book-cover">
                       ${coverHTML(b)}
                     </div>
+                    <div class="shelf-below-prog" aria-label="진행률 ${pct}%"><span style="width:${pct}%"></span></div>
                     <div class="shelf-book-title">${esc(b.title)}</div>
                   </button>`;
                 }).join('')}
