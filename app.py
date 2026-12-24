@@ -121,6 +121,15 @@ def book_detail(gid: str):
 
     cover_data, dominant_color = _fetch_cover_data_and_color(gid, max_w=600, quality=88)
     spine_data, spine_h_data = _fetch_spine_pair(gid)
+    # aladin_spine_hooked
+    if not spine_data:
+        _araw = _fetch_aladin_spine_bytes(
+            locals().get("title") or request.args.get("title", ""),
+            locals().get("author") or request.args.get("author", ""),
+            locals().get("isbn") or request.args.get("isbn", ""),
+        )
+        if _araw:
+            spine_data, spine_h_data = _encode_spine_pair(_araw)
     return jsonify(
         id=gid,
         pages=pages,
@@ -251,6 +260,66 @@ def _fetch_spine_pair(gid: str, quality: int = 84):
     except Exception:
         return "", ""
 
+
+
+
+def _fetch_aladin_spine_bytes(title: str, author: str = "", isbn: str = ""):
+    import urllib.parse
+    queries = []
+    if isbn:
+        queries.append(re.sub(r"[^0-9X]", "", str(isbn)))
+    t = re.sub(r"\s+", " ", str(title or "")).strip()
+    a = re.split(r"[·,/]", str(author or ""))[0].strip()
+    if t and a:
+        queries.append(f"{t} {a}")
+    if t:
+        queries.append(t)
+    for q in queries:
+        if not q:
+            continue
+        try:
+            url = "https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord=" + urllib.parse.quote(q)
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            html = urllib.request.urlopen(req, timeout=6).read().decode("utf-8", "ignore")
+            m = re.search(r'https://image\.aladin\.co\.kr/product/(\d+)/(\d+)/cover[^/"\x27\s]*/([a-zA-Z0-9]+)_[0-9a-zA-Z]+\.jpg', html)
+            if not m:
+                continue
+            p1, p2, code = m.group(1), m.group(2), m.group(3)
+            for folder in ("spine", "spineflip"):
+                su = f"https://image.aladin.co.kr/product/{p1}/{p2}/{folder}/{code}_d.jpg"
+                try:
+                    sr = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=5)
+                    raw = sr.read()
+                    if len(raw) > 1500:
+                        return raw
+                except Exception:
+                    continue
+        except Exception:
+            continue
+    return None
+
+def _encode_spine_pair(raw: bytes, quality: int = 84):
+    from PIL import Image
+    im = Image.open(io.BytesIO(raw)).convert("RGB")
+    _chk = im.resize((48, 48))
+    _px = list(_chk.getdata())
+    if sum(1 for c in _px if c[0] > 235 and c[1] > 235 and c[2] > 235) / len(_px) >= 0.93:
+        return "", ""
+    if im.height > 800 and im.width > 60:
+        nw = max(48, int(round(im.width * (800 / float(im.height)))))
+        im = im.resize((nw, 800), Image.LANCZOS)
+    elif im.height > 1000:
+        nw = max(im.width, int(round(im.width * (1000.0 / im.height))))
+        im = im.resize((nw, 1000), Image.LANCZOS)
+    buf_v = io.BytesIO()
+    im.save(buf_v, format="JPEG", quality=quality, optimize=True)
+    im_h = im.rotate(-90, expand=True)
+    buf_h = io.BytesIO()
+    im_h.save(buf_h, format="JPEG", quality=quality, optimize=True)
+    return (
+        "data:image/jpeg;base64," + base64.b64encode(buf_v.getvalue()).decode("ascii"),
+        "data:image/jpeg;base64," + base64.b64encode(buf_h.getvalue()).decode("ascii"),
+    )
 
 @app.get("/api/spine/<gid>")
 def proxy_spine(gid: str):
