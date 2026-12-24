@@ -1673,10 +1673,10 @@
         const base = (book.color && /^#[0-9a-fA-F]{6}$/.test(book.color)) ? book.color : '#E8DEC8';
         const extracted = (typeof barColorFor === 'function') ? barColorFor(book) : '';
         const safeBase = (extracted && /^#[0-9a-fA-F]{6}$/.test(extracted)) ? extracted : base;
-        const bgTop = hexToRgba(tintHex(safeBase, 0.68), 0.80);
-        const bgBot = hexToRgba(tintHex(safeBase, 0.56), 0.84);
-        const bd = hexToRgba(tintHex(safeBase, 0.42), 0.65);
-        const bar = hexToRgba(tintHex(safeBase, 0.28), 0.82);
+        const bgTop = hexToRgba(tintHex(safeBase, 0.84), 0.78);
+        const bgBot = hexToRgba(tintHex(safeBase, 0.76), 0.82);
+        const bd = hexToRgba(tintHex(safeBase, 0.66), 0.60);
+        const bar = hexToRgba(tintHex(safeBase, 0.54), 0.72);
         const meta = [book.title, book.author, q.page ? `${q.page}p` : ''].filter(Boolean).join(' · ');
         return `<article class="postit-card is-glitter" style="background:linear-gradient(135deg,${bgTop} 0%,${bgBot} 100%);border:1px solid ${bd};border-left:4px solid ${bar};color:#1E1E1C;cursor:default;">
           <span class="postit-spark" style="top:14px;right:20px;font-size:15px;">✦</span>
