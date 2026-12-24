@@ -2136,12 +2136,15 @@
         stage.innerHTML = list.map((b, i) => renderFlatBook(b, i)).join('');
         stage.querySelectorAll('.flat-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
       } else {
-        // Keep most recent 20 books in column 1 (main screen), older books in subsequent columns when swiping right
+        // Stack 1 holds oldest 20 books (bottom = #1 oldest), overflow stacks hold newest books.
+        // Reverse buckets so the active newest stack shows on screen 1, and swiping right reveals earlier stacks.
+        const asc = list.slice().reverse();
         const buckets = [];
         for (let c = 0; c < cols; c++) {
-          const slice = list.slice(c * 20, (c + 1) * 20);
+          const slice = asc.slice(c * 20, (c + 1) * 20).reverse();
           if (slice.length) buckets.push(slice);
         }
+        buckets.reverse();
         stage.innerHTML = buckets.map((colBooks, cIdx) => {
           return `<div class="tower-col">${colBooks.map((b, j) => renderFlatBook(b, cIdx * 100 + j)).join('')}</div>`;
         }).join('');
