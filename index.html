@@ -2358,6 +2358,7 @@
         <button type="button" class="action-row" id="mTheme"><span>화면 테마</span><span style="color:var(--text-muted);">${isDark ? '다크' : '라이트'}</span></button>
         <button type="button" class="action-row" id="mAddManual"><span>직접 책 추가</span></button>
         <button type="button" class="action-row" id="mMergeImport"><span>다른 앱 기록 가져오기</span><span style="color:var(--text-muted);font-size:11.5px;">JSON·CSV·TSV</span></button>
+        <button type="button" class="action-row" id="mFillCovers"><span>빈 표지·책등 자동 채우기</span><span style="color:var(--text-muted);font-size:11.5px;">YES24</span></button>
         <button type="button" class="action-row" id="mExport"><span>백업 파일 저장 (.json)</span></button>
         <button type="button" class="action-row" id="mImport"><span>백업 불러오기 (.json)</span></button>
         <button type="button" class="action-row danger" id="mReset"><span>기록 전체 초기화</span></button>
@@ -2371,6 +2372,7 @@
     };
     modalBox.querySelector('#mAddManual').onclick = () => openManualBookModal('reading');
     modalBox.querySelector('#mMergeImport').onclick = () => openMergeImportModal();
+    modalBox.querySelector('#mFillCovers').onclick = () => { closeModal(); const miss = books.filter(b => !b.cover); if (!miss.length) { showToast('모든 책에 이미 표지가 있어요!'); return; } autoFetchCoversForBooks(miss); };
     modalBox.querySelector('#mExport').onclick = () => {
       const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob); const a = document.createElement('a');
@@ -2495,6 +2497,51 @@
   let mergeDupMode = 'skip'; // 'skip' | 'merge'
   let mergeMarkClub = false;
 
+  let _autoCoverRunning = false;
+  async function autoFetchCoversForBooks(targets) {
+    if (_autoCoverRunning || !targets || !targets.length) return;
+    _autoCoverRunning = true;
+    let filled = 0;
+    const total = targets.length;
+    try {
+      for (let i = 0; i < total; i++) {
+        const b = targets[i];
+        if (!b || b.cover) continue;
+        showToast(`표지 불러오는 중... (${i + 1}/${total}) ${b.title}`);
+        try {
+          const cleanAuthor = String(b.author || '').split(/[·,/]/)[0].trim();
+          const q1 = encodeURIComponent((b.title + ' ' + cleanAuthor).trim());
+          let r = await fetch('api/search?q=' + q1);
+          let data = r.ok ? await r.json() : { items: [] };
+          let items = (data && data.items) || [];
+          if (!items.length) {
+            r = await fetch('api/search?q=' + encodeURIComponent(b.title));
+            data = r.ok ? await r.json() : { items: [] };
+            items = (data && data.items) || [];
+          }
+          if (!items.length) continue;
+          const nt = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+          const match = items.find(it => nt(it.title).includes(nt(b.title)) || nt(b.title).includes(nt(it.title))) || items[0];
+          if (!match || !match.id) continue;
+          const dr = await fetch('api/book/' + encodeURIComponent(match.id));
+          if (!dr.ok) continue;
+          const det = await dr.json();
+          if (det.coverData) { b.cover = det.coverData; filled++; }
+          if (det.spineData) b.spine = det.spineData;
+          if (det.spineHData) b.spineH = det.spineHData;
+          if (det.dominantColor) b.color = det.dominantColor;
+          if (!b.pages && det.pages) b.pages = Number(det.pages) || 0;
+          if (!b.genre && det.genre) b.genre = det.genre;
+          if (!b.publisher && (det.publisher || match.publisher)) b.publisher = det.publisher || match.publisher;
+          saveBooks(); renderAll();
+        } catch {}
+      }
+      showToast(filled ? `표지·책등 ${filled}권 자동으로 채웠어요!` : '일치하는 표지를 찾지 못했어요.');
+    } finally {
+      _autoCoverRunning = false;
+    }
+  }
+
   function openMergeImportModal() {
     pendingMergeBooks = [];
     const draw = () => {
@@ -2555,8 +2602,11 @@
             merged++;
           }
         });
+        const importedTitles = new Set(pendingMergeBooks.map(nb => normTitle(nb.title)));
         saveBooks(); closeModal(); renderAll();
+        const needCovers = books.filter(b => !b.cover && importedTitles.has(normTitle(b.title)));
         showToast(`새 책 ${added}권 추가${merged ? ` · ${merged}권 병합` : ''}했어요!`);
+        if (needCovers.length) { autoFetchCoversForBooks(needCovers); }
       };
     };
     window._redrawMergeModal = draw;
