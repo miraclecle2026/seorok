@@ -2069,6 +2069,7 @@
             <button type="button" class="btn-ghost" id="scAddGenre" style="flex-shrink:0;">추가</button>
           </div>
         </div>
+        ${defaultStatus === 'planned' ? '' : `<div class="field"><label class="field-label">${defaultStatus === 'done' ? '완독일' : '시작일'}</label><input type="date" class="field-input" id="scDate" value="${todayStr()}"></div>`}
         <label class="club-check-row" style="margin:0;"><input type="checkbox" id="scClub"${isClub ? ' checked' : ''}> 독서모임에서 같이 읽는 책</label>
         <div class="form-row-2">
           <button type="button" class="btn-ghost" id="scBack">다시 검색</button>
@@ -2105,7 +2106,7 @@
       const newBook = normalizeBook({
         id: uid('book'), title: it.title, author: it.author, publisher: it.publisher,
         pages, currentPage: defaultStatus === 'done' ? pages : 0, status: defaultStatus,
-        startDate: todayStr(), date: todayStr(), genre: Array.from(chosenGenres).join(', '),
+        startDate: (modalBox.querySelector('#scDate')?.value || todayStr()), date: (defaultStatus === 'done' ? (modalBox.querySelector('#scDate')?.value || todayStr()) : todayStr()), genre: Array.from(chosenGenres).join(', '),
         isbn: detail.isbn || '', cover: detail.coverData || '', spine: detail.spineData || '', spineH: detail.spineHData || '',
         isBookClub: !!modalBox.querySelector('#scClub')?.checked,
         color: detail.dominantColor || hashColor(it.title), quotes: []
