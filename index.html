@@ -212,6 +212,30 @@
     transition: transform 0.16s ease;
   }
   .shelf-book:active { transform: translateY(-4px) scale(0.98); }
+  .shelf-book.is-near .shelf-book-cover {
+    animation: nearPearlHalo 3.0s ease-in-out infinite;
+    box-shadow: 0 0 10px 2px rgba(176, 182, 196, 0.50), 0 0 22px 5px rgba(210, 216, 228, 0.40), 0 6px 14px -4px rgba(0,0,0,0.22);
+  }
+  .shelf-book.is-almost .shelf-book-cover {
+    animation: almostGoldHalo 2.8s ease-in-out infinite;
+    box-shadow: 0 0 10px 2px rgba(255, 224, 150, 0.50), 0 0 20px 4px rgba(255, 238, 196, 0.31), 0 6px 14px -4px rgba(0,0,0,0.22);
+  }
+  .shelf-book.is-near .shelf-below-prog > span,
+  .shelf-book.is-almost .shelf-below-prog > span {
+    animation: almostBarGlow 2.4s ease-in-out infinite;
+  }
+  @keyframes nearPearlHalo {
+    0%, 100% { box-shadow: 0 0 7px 1px rgba(170, 176, 190, 0.36), 0 0 16px 3px rgba(206, 212, 224, 0.28), 0 6px 14px -4px rgba(0,0,0,0.22); }
+    50% { box-shadow: 0 0 14px 3px rgba(182, 188, 204, 0.62), 0 0 26px 6px rgba(216, 222, 234, 0.48), 0 6px 14px -4px rgba(0,0,0,0.20); }
+  }
+  @keyframes almostGoldHalo {
+    0%, 100% { box-shadow: 0 0 7px 1px rgba(255, 218, 138, 0.35), 0 0 15px 3px rgba(255, 235, 185, 0.21), 0 6px 14px -4px rgba(0,0,0,0.22); }
+    50% { box-shadow: 0 0 13px 3px rgba(255, 226, 148, 0.59), 0 0 24px 6px rgba(255, 240, 200, 0.38), 0 6px 14px -4px rgba(0,0,0,0.20); }
+  }
+  @keyframes almostBarGlow {
+    0%, 100% { opacity: 0.78; }
+    50% { opacity: 1; }
+  }
   .shelf-book-cover {
     width: 100%; aspect-ratio: 2 / 3; border-radius: 3px 5px 3px 2px;
     overflow: hidden; position: relative;
@@ -1575,7 +1599,7 @@
               <div class="shelf-books">
                 ${group.map(b => {
                   const pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
-                  return `<button type="button" class="shelf-book" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)}">
+                  return `<button type="button" class="shelf-book${pct >= 90 ? ' is-almost' : (pct >= 70 ? ' is-near' : '')}" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)}">
                     <div class="shelf-book-cover">
                       ${coverHTML(b)}
                     </div>
@@ -2316,6 +2340,8 @@
           if (el.dataset.bookId === b.id) {
             const sp = el.querySelector('.shelf-below-prog > span');
             if (sp) sp.style.width = pv + '%';
+            el.classList.toggle('is-near', pv >= 70 && pv < 90);
+            el.classList.toggle('is-almost', pv >= 90);
           }
         });
       };
