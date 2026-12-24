@@ -1,0 +1,19 @@
+name: Keep Seorok Awake
+
+on:
+  schedule:
+    # KST 07:00 ~ 08:50 (UTC 22:00 ~ 23:50)
+    - cron: '*/10 22-23 * * *'
+    # KST 09:00 ~ 23:50 (UTC 00:00 ~ 14:50)
+    - cron: '*/10 0-14 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /manifest.json
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 25 https://seorok.onrender.com/manifest.json)
+          echo "HTTP status: $code"
+          test "$code" -eq 200
