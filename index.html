@@ -1592,6 +1592,7 @@
     const b = books.find(x => x.id === bookId); if (!b) return;
     const noteBg = tintHex(b.color || '#A7C7E7', 0.80);
     const infoBg = tintHex(b.color || '#A7C7E7', 0.86);
+    const stickerTxt = (b.oneLine && String(b.oneLine).trim()) || ((b.quotes && b.quotes.length && b.quotes[0] && b.quotes[0].text) ? String(b.quotes[0].text).trim() : '');
     openModal(`
       <div class="modal-head" style="margin-bottom:8px;">
         <span style="font-size:12px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? '독서모임' : '독서 메모장'}</span>
@@ -1600,7 +1601,7 @@
       <div class="cal-poster-wrap">
         ${coverHTML(b, 'cal-cover-mini')}
         <div class="cal-poster-notes">
-          ${b.oneLine ? `<div class="cal-sticker cal-sticker-comment" style="background:${noteBg};">${esc(b.oneLine)}</div>` : ''}
+          ${stickerTxt ? `<div class="cal-sticker cal-sticker-comment" style="background:${noteBg};">${esc(stickerTxt)}</div>` : ''}
           <div class="cal-sticker cal-sticker-info" style="background:${infoBg};">
             <div class="cal-sticker-title">${esc(b.title)}</div>
             <div class="cal-sticker-meta">${esc([b.author, b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
@@ -2792,7 +2793,12 @@
         continue;
       }
       // Quote line attached to previous book
-      const qm = line.match(/^[“"'「『](.+)[”"'」』]$/);
+      const qm = line.match(/^(?:뽑은\s*문장\s*[:：]\s*|[-•>]\s*)?[“"'「『]?(.+?)[”"'」』]?$/);
+      if (cur && (/^(?:뽑은\s*문장\s*[:：]|[-•>]\s)/.test(line) || /^[“"'「『]/.test(line)) && qm && qm[1].trim()) {
+        cur.quotes.push({ id: uid('q'), text: qm[1].trim(), page: '', review: '', tags: [] });
+        continue;
+      }
+      if (false)
       if (cur && qm) {
         cur.quotes.push({ id: uid('q'), text: qm[1].trim(), page: '', review: '', tags: [] });
       }
@@ -2808,6 +2814,9 @@
       const parsed = JSON.parse(cleaned);
       const arr = Array.isArray(parsed) ? parsed : (parsed.books || parsed.items || parsed.records || parsed.data || []);
       return Array.isArray(arr) ? arr.map(mapGenericRecord).filter(Boolean) : [];
+    }
+    if (!lower.endsWith('.csv') && !lower.endsWith('.tsv') && /^\d+\.\s*\d{4}[-./]\d{1,2}[-./]\d{1,2}/m.test(cleaned)) {
+      return parseDokmoText(cleaned);
     }
     const delim = lower.endsWith('.tsv') ? '\t' : ',';
     const rows = parseDelimitedText(cleaned, delim);
