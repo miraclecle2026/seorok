@@ -3120,7 +3120,10 @@
             <input class="field-input" id="mbBorrowedFrom" value="${esc(b.borrowedFrom || '')}" placeholder="누구에게 빌렸나요? (예: 미라 님)">
           </div>
         </div>
-        <label class="club-check-row" style="margin-bottom:0;"><input type="checkbox" id="mbClub"${b.isBookClub?' checked':''}> 독서모임에서 같이 읽는 책</label>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <label class="club-check-row" style="margin-bottom:0;"><input type="checkbox" id="mbClub"${b.isBookClub?' checked':''}> 독서모임에서 같이 읽는 책</label>
+          <label class="club-check-row" style="margin-bottom:0;"><input type="checkbox" id="mbFav"${b.favorite?' checked':''}> ♥ 인생작</label>
+        </div>
         <div><label class="field-label">한줄평</label><input class="field-input" id="mbOneLine" value="${esc(b.oneLine || '')}" placeholder="한 문장으로 남겨보세요"></div>
         <div class="form-row-2">
           <div><label class="field-label">전체 쪽수</label><input class="field-input" id="mbPages" type="number" inputmode="numeric" value="${b.pages || ''}" placeholder="300"></div>
@@ -3290,7 +3293,7 @@
         date: modalBox.querySelector('#mbDate').value || todayStr(),
         genre: modalBox.querySelector('#mbGenre').value,
         color: chosenColor, cover: chosenCover, rating: chosenRating,
-        favorite: existing ? existing.favorite : false,
+        favorite: !!modalBox.querySelector('#mbFav')?.checked,
         yearBest: existing ? !!existing.yearBest : false,
         isBookClub: !!modalBox.querySelector('#mbClub')?.checked,
         sources: Array.from(modalBox.querySelectorAll('#mbSources button.active')).map(el => el.dataset.s),
