@@ -2242,7 +2242,8 @@
         const metaParts = [`${yrPages.toLocaleString()}p`];
         if (topMLabel) metaParts.push(`많이 읽은 달 ${topMLabel}`);
         if (topG) metaParts.push(`가장 많이 읽은 분야 <span class="shelf-genre-pill">${esc(topG)} · ${topGC}권</span>`);
-        const isOpen = favPickMode || window._expandedShelfYears.has(y);
+        const isCurrentYr = (y === curYrStr);
+        const isOpen = isCurrentYr || favPickMode || window._expandedShelfYears.has(y);
 
         const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub);
         const favs = arr.filter(b => b.favorite).slice(0, 2);
@@ -2251,17 +2252,24 @@
         const spines = arr.filter(b => !favIds.has(b.id)).map((b, i) => {
           const w = Math.round(Math.max(18, Math.min(32, Math.round(16 + (b.pages || 260) / 36))) * 2.2);
           const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 2.2);
+          const badge = favPickMode ? `<span class="fav-badge" style="top:4px;left:50%;right:auto;transform:translateX(-50%);pointer-events:none;">${b.favorite ? '♥' : '♡'}</span>` : '';
           if (b.spine) {
-            return `<button type="button" class="spine has-spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}"></button>`;
+            return `<button type="button" class="spine has-spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;position:relative;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}">${badge}</button>`;
           }
           const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
-          return `<button type="button" class="spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span></button>`;
+          return `<button type="button" class="spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span>${badge}</button>`;
         }).join('');
-        return `<div class="year-shelf-block">
-          <button type="button" class="year-shelf-toggle" data-toggle-yr="${y}" aria-expanded="${isOpen ? 'true' : 'false'}">
+        const headHTML = isCurrentYr
+          ? `<div class="year-shelf-toggle" style="cursor:default;">
+            <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></div>
+            <div class="ys-row2">${metaParts.join(' · ')}</div>
+          </div>`
+          : `<button type="button" class="year-shelf-toggle" data-toggle-yr="${y}" aria-expanded="${isOpen ? 'true' : 'false'}">
             <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:500;">${isOpen ? '접기 ▴' : '펼치기 ▾'}</span></div>
             <div class="ys-row2">${metaParts.join(' · ')}</div>
-          </button>
+          </button>`;
+        return `<div class="year-shelf-block">
+          ${headHTML}
           ${isOpen ? `
           <div class="year-shelf-row${hl ? ' has-hl' : ''}">${covers}${spines}</div>
           <div class="shelf-stats-bar">
@@ -2370,8 +2378,9 @@
           const b = books.find(x => x.id === bid);
           if (!b) return;
           if (favPickMode) {
-            const yr = String(b.date || '').slice(0, 4);
-            const curFavs = books.filter(x => x.status === 'done' && String(x.date || '').slice(0, 4) === yr && x.favorite);
+            const curYr = String(new Date().getFullYear());
+            const yr = String(b.date || '').slice(0, 4) || curYr;
+            const curFavs = books.filter(x => x.status === 'done' && (String(x.date || '').slice(0, 4) || curYr) === yr && x.favorite);
             if (!b.favorite && curFavs.length >= 2) {
               showToast(`${yr}년 올해 베스트는 최대 2권까지 세울 수 있어요.`);
               return;
