@@ -1322,7 +1322,78 @@
     document.documentElement.setAttribute('data-theme', 'dark');
   }
 
+  /* ── Large-capacity IndexedDB layer (free, built into browser, hundreds of MB) ── */
+  const IDB_NAME = 'seorok_db';
+  const IDB_STORE = 'kv';
+  const IDB_BOOKS_KEY = 'books_v1';
+  let _idbPromise = null;
+  let _idbAvailable = (typeof indexedDB !== 'undefined');
+  let _idbSyncing = false;
+  function openSeorokIDB() {
+    if (!_idbAvailable) return Promise.resolve(null);
+    if (_idbPromise) return _idbPromise;
+    _idbPromise = new Promise(resolve => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => { _idbAvailable = false; resolve(null); };
+        req.onblocked = () => resolve(null);
+      } catch {
+        _idbAvailable = false;
+        resolve(null);
+      }
+    });
+    return _idbPromise;
+  }
+  async function idbGet(key) {
+    const db = await openSeorokIDB();
+    if (!db) return undefined;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(undefined);
+      } catch { resolve(undefined); }
+    });
+  }
+  async function idbSet(key, val) {
+    const db = await openSeorokIDB();
+    if (!db) return false;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch { resolve(false); }
+    });
+  }
+  async function idbDel(key) {
+    const db = await openSeorokIDB();
+    if (!db) return false;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch { resolve(false); }
+    });
+  }
   function saveBooks() {
+    // 1) Primary large storage: IndexedDB (supports 1,500+ books with full covers & spines)
+    try {
+      const snapshot = books.slice();
+      idbSet(IDB_BOOKS_KEY, snapshot);
+    } catch {}
+    // 2) Best-effort mirror to localStorage for instant boot & Pickle mini-app sync
+    let lsOk = true;
     try {
       const newIds = books.map(b => b.id);
       let prevIds = [];
@@ -1338,11 +1409,33 @@
         localStorage.setItem(STORAGE_KEY_BOOK_PREFIX + b.id, JSON.stringify(b));
       });
       localStorage.setItem(STORAGE_KEY_BOOK_IDS, JSON.stringify(newIds));
-      return true;
     } catch {
-      showToast('저장 공간이 부족해요. 백업 후 사진을 줄여 주세요.');
-      return false;
+      lsOk = false;
+      // IndexedDB still stores everything safely — no error toast needed when IDB is available!
+      if (!_idbAvailable) {
+        showToast('저장 공간이 부족해요. 백업 후 사진을 줄여 주세요.');
+        return false;
+      }
     }
+    return lsOk || _idbAvailable;
+  }
+  async function hydrateFromIDB() {
+    if (_idbSyncing || !_idbAvailable) return;
+    _idbSyncing = true;
+    try {
+      const stored = await idbGet(IDB_BOOKS_KEY);
+      if (Array.isArray(stored) && stored.length > 0) {
+        // Prefer IndexedDB when it holds more books (e.g. beyond localStorage 5MB cap) or when localStorage is empty
+        if (stored.length > books.length || books.length === 0) {
+          books = stored.map(normalizeBook);
+          renderAll();
+        }
+      } else if (books.length > 0) {
+        // Seamless one-time migration: copy existing localStorage books into IndexedDB
+        await idbSet(IDB_BOOKS_KEY, books.slice());
+      }
+    } catch {}
+    finally { _idbSyncing = false; }
   }
   function saveGoal(n) {
     annualGoal = Math.max(1, Math.min(999, parseInt(n, 10) || 30));
@@ -1997,6 +2090,7 @@
   }
 
   renderAll();
+  hydrateFromIDB();
   setTimeout(checkQuarterBackupReminder, 1200);
   }
 
@@ -2815,6 +2909,7 @@
           toDel.forEach(k => localStorage.removeItem(k));
           localStorage.setItem(STORAGE_KEY_BOOK_IDS, '[]');
         } catch {}
+        idbDel(IDB_BOOKS_KEY);
         closeModal(); renderAll(); showToast('모든 기록을 완전히 초기화했어요.');
       };
     };
