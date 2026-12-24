@@ -1538,13 +1538,70 @@
   }
 
   /* ── Render Calendar ── */
-  function barColorFor(hex) {
+  const _accentCache = new Map();
+  function _isTooLight(hex) {
     const m = String(hex || '').trim().match(/^#?([0-9a-f]{6})$/i);
-    if (!m) return '#6E6C66';
+    if (!m) return true;
     const n = parseInt(m[1], 16);
     const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    return lum > 185 ? '#6E6C66' : ('#' + m[1]);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 180;
+  }
+  function barColorFor(book) {
+    const base = typeof book === 'string' ? book : (book && book.color);
+    if (!_isTooLight(base)) return base;
+    if (book && book.id && _accentCache.has(book.id)) return _accentCache.get(book.id);
+    if (book && book.cover && String(book.cover).startsWith('data:image/') && !_accentCache.has('__pending_' + book.id)) {
+      _accentCache.set('__pending_' + book.id, true);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const cw = 36, ch = 54;
+          const cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          const ctx = cv.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          const data = ctx.getImageData(0, 0, cw, ch).data;
+          const buckets = new Map();
+          let bestHex = '#6E6C66', bestScore = -1;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 180) continue;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum > 195 || lum < 12) continue;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const sat = mx === 0 ? 0 : (mx - mn) / mx;
+            // Quantize into 24-step buckets weighted by vividness + darkness
+            const qr = Math.round(r / 24) * 24, qg = Math.round(g / 24) * 24, qb = Math.round(b / 24) * 24;
+            const k = `${qr},${qg},${qb}`;
+            const cur = buckets.get(k) || { c: 0, sr: 0, sg: 0, sb: 0, sat: 0 };
+            cur.c++; cur.sr += r; cur.sg += g; cur.sb += b; cur.sat += sat;
+            buckets.set(k, cur);
+          }
+          buckets.forEach(v => {
+            const avgSat = v.sat / v.c;
+            const ar = v.sr / v.c, ag = v.sg / v.c, ab = v.sb / v.c;
+            const alum = 0.299 * ar + 0.587 * ag + 0.114 * ab;
+            // Favor saturated visible accent colors over plain gray
+            const score = v.c * (0.4 + avgSat * 3.0) * (alum < 165 ? 1.2 : 0.7);
+            if (score > bestScore) {
+              bestScore = score;
+              const scale = alum > 155 ? 0.78 : 1.0;
+              const rr = Math.max(0, Math.min(255, Math.round(ar * scale)));
+              const gg = Math.max(0, Math.min(255, Math.round(ag * scale)));
+              const bb = Math.max(0, Math.min(255, Math.round(ab * scale)));
+              bestHex = '#' + [rr, gg, bb].map(x => x.toString(16).padStart(2, '0')).join('');
+            }
+          });
+          _accentCache.set(book.id, bestHex);
+          document.querySelectorAll(`.cal-span-bar[data-bar-book="${CSS.escape(book.id)}"]`).forEach(el => {
+            if (el.classList.contains('is-reading')) el.style.setProperty('--bar-c', bestHex);
+            else el.style.background = bestHex;
+          });
+        } catch {}
+      };
+      img.src = book.cover;
+    }
+    return '#6E6C66';
   }
 
   function renderCalendar() {
@@ -1592,8 +1649,8 @@
         const left = ((bar.cs + 0.5) / 7) * 100;
         const right = 100 - (((bar.ce + 0.5) / 7) * 100);
         const isR = bar.book.status === 'reading';
-        const bc = barColorFor(bar.book.color);
-        return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${25 + idx * 7}px;${isR ? `--bar-c:${esc(bc)};` : `background:${esc(bc)};`}"></div>`;
+        const bc = barColorFor(bar.book);
+        return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" data-bar-book="${esc(bar.book.id)}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${25 + idx * 7}px;${isR ? `--bar-c:${esc(bc)};` : `background:${esc(bc)};`}"></div>`;
       }).join('') : '';
       return `<div class="cal-week${!calShowCover ? ' compact' : ''}">
         ${barHTML}
