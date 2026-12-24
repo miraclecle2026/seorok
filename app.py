@@ -499,9 +499,13 @@ def _unlock():
     pw = (_req.form.get("pw") or "").strip()
     if hmac.compare_digest(pw, _SITE_PW):
         resp = make_response(redirect("/"))
+        from datetime import datetime, timedelta, timezone
+        _exp = datetime(2027, 12, 31, 23, 59, 59, tzinfo=timezone(timedelta(hours=9)))
+        _max_age = max(60, min(int((_exp - datetime.now(timezone.utc)).total_seconds()), 60 * 60 * 24 * 400))
         resp.set_cookie(
             _COOKIE_NAME, _auth_token(),
-            max_age=60 * 60 * 24 * 30,
+            max_age=_max_age,
+            expires=_exp,
             httponly=True, samesite="Lax", secure=True,
         )
         return resp
