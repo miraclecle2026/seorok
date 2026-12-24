@@ -439,9 +439,9 @@ def _lookup_author_meta(raw_name):
             if p21:
                 gid = p21[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")
                 if gid == "Q6581097":
-                    gender = "남"
+                    gender = "♂"
                 elif gid == "Q6581072":
-                    gender = "여"
+                    gender = "♀"
             if (not years) or years.endswith("–"):
                 def _yr(prop):
                     arr = claims.get(prop) or []
