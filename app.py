@@ -335,8 +335,15 @@ def proxy_spine(gid: str):
 
 _AUTHOR_CACHE = {}
 
-def _lookup_author_meta(raw_name: str):
-    import json, re, urllib.parse, urllib.request
+_WP_UA = "SeorokBookLog/1.0 (personal reading log; https://github.com/miraclecle2026/seorok)"
+
+import json as _json_mod
+def _fetch_json(url, timeout=5):
+    req = urllib.request.Request(url, headers={"User-Agent": _WP_UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return _json_mod.loads(r.read().decode("utf-8"))
+
+def _lookup_author_meta(raw_name):
     name = re.split(r'[·,/]', str(raw_name or ''))[0].strip()
     name = re.sub(r'\s*(지음|글|저|엮음|옮김|역)$', '', name).strip()
     if not name:
@@ -344,62 +351,123 @@ def _lookup_author_meta(raw_name: str):
     if name in _AUTHOR_CACHE:
         return _AUTHOR_CACHE[name]
     nat, years, gender, qid = "", "", "", ""
-    # Try ko.wikipedia summary (author disambiguation fallback first for common names)
-    candidates = [name + " (소설가)", name + " (작가)", name]
     extract = ""
-    for cand in candidates:
-        try:
-            url = "https://ko.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(cand)
-            req = urllib.request.Request(url, headers={"User-Agent": "Seorok/1.0"})
-            with urllib.request.urlopen(req, timeout=4) as r:
-                d = json.loads(r.read().decode("utf-8"))
-                ex = str(d.get("extract") or "")
-                if d.get("type") == "disambiguation":
-                    extract = ex
-                    qid = str(d.get("wikibase_item") or "")
-                    continue
-                if any(k in ex for k in ("작가", "소설가", "시인", "저술가", "철학자", "학자", "기자", "번역가", "수필가", "에세이스트")):
-                    extract = ex
-                    qid = str(d.get("wikibase_item") or "")
+
+    # 1) Single MediaWiki Action API query for name + disambiguations (avoids REST 429)
+    try:
+        titles = "|".join([name + " (소설가)", name + " (작가)", name])
+        q = urllib.parse.urlencode({
+            "action": "query", "titles": titles,
+            "prop": "extracts|pageprops", "exintro": "1", "explaintext": "1",
+            "redirects": "1", "format": "json",
+        })
+        d = _fetch_json("https://ko.wikipedia.org/w/api.php?" + q)
+        pages = list((d.get("query", {}).get("pages") or {}).values())
+        author_kw = ("작가", "소설가", "시인", "저술가", "철학자", "학자", "기자", "번역가", "수필가", "에세이스트", "문필가", "교수", "과학자")
+        best = None
+        for pg in pages:
+            if pg.get("pageid", -1) in (-1, None):
+                continue
+            ex = str(pg.get("extract") or "")
+            if any(k in ex for k in author_kw) and "다음과 같다" not in ex[:60]:
+                best = pg
+                break
+        if best is None:
+            for pg in pages:
+                if pg.get("pageid", -1) not in (-1, None) and pg.get("extract"):
+                    best = pg
                     break
-                if not extract:
-                    extract = ex
-                    qid = str(d.get("wikibase_item") or "")
+        if best:
+            extract = str(best.get("extract") or "")
+            qid = str((best.get("pageprops") or {}).get("wikibase_item") or "")
+    except Exception:
+        pass
+
+    # 2) Fallback: ko.wikipedia search for variant spellings (e.g. J. M. 쿳시 -> 존 맥스웰 쿳시)
+    if not qid or not extract or "다음과 같다" in extract[:60]:
+        try:
+            sq = urllib.parse.urlencode({
+                "action": "query", "list": "search",
+                "srsearch": name + " 작가", "srlimit": "3", "format": "json",
+            })
+            sd = _fetch_json("https://ko.wikipedia.org/w/api.php?" + sq)
+            hits = sd.get("query", {}).get("search") or []
+            if hits:
+                top_title = hits[0].get("title", "")
+                if top_title:
+                    q2 = urllib.parse.urlencode({
+                        "action": "query", "titles": top_title,
+                        "prop": "extracts|pageprops", "exintro": "1", "explaintext": "1",
+                        "redirects": "1", "format": "json",
+                    })
+                    d2 = _fetch_json("https://ko.wikipedia.org/w/api.php?" + q2)
+                    for pg in (d2.get("query", {}).get("pages") or {}).values():
+                        if pg.get("pageid", -1) not in (-1, None):
+                            extract = str(pg.get("extract") or "")
+                            qid = str((pg.get("pageprops") or {}).get("wikibase_item") or "")
+                            break
         except Exception:
-            continue
+            pass
+
     # Parse birth/death years from extract
-    m_yd = re.search(r'(\d{4})년[^\d]{0,18}[~\-–]\s*(\d{4})년', extract)
+    m_yd = re.search(r'(\d{4})년[^\d]{0,26}[~\-–—]\s*(\d{4})년', extract)
     if m_yd:
         years = f"{m_yd.group(1)}–{m_yd.group(2)}"
     else:
-        m_yb = re.search(r'(\d{4})년\s*(?:\d{1,2}월\s*(?:\d{1,2}일)?)?\s*[~\-–]', extract)
+        m_yb = re.search(r'(\d{4})년\s*(?:\([^)]*\)\s*)?(?:\d{1,2}월\s*(?:\d{1,2}일)?)?\s*[~\-–—]', extract)
         if m_yb:
             years = f"{m_yb.group(1)}–"
-    # Parse nationality from extract ("는 OO의 작가/소설가/시인...")
-    m_nat = re.search(r'(?:은|는)\s+([가-힣]{2,8})의\s*(?:소설가|작가|시인|저술가|철학자|역사가|저널리스트|기자|작가이다|수필가|에세이스트|교수|학자|문필가)', extract)
+
+    # Parse nationality from extract
+    m_nat = re.search(r'(?:은|는|이다\.|,)\s*([가-힣]{2,10})의\s*(?:소설가|작가|시인|저술가|철학자|역사가|저널리스트|기자|수필가|에세이스트|교수|학자|문필가|과학자)', extract)
+    if not m_nat:
+        m_nat = re.search(r'([가-힣]{2,10})\s+출신의\s*(?:소설가|작가|시인|저술가|철학자|학자)', extract)
     if m_nat:
         cand_nat = m_nat.group(1).strip()
-        if cand_nat in ("대한민국", "한국"):
-            nat = ""  # Omit Korean nationality per user preference
-        else:
-            nat = cand_nat
-    # Query Wikidata P21 (sex or gender) when wikibase_item exists
+        nat = "" if cand_nat in ("대한민국", "한국", "한국의", "낭만주", "낭만주의", "대표적", "저명한", "유명한", "현대", "근대", "고대") else cand_nat
+
+    # 3) Wikidata entity lookup for gender (P21) + birth/death fallback (P569/P570) + nationality fallback (P27)
     if qid:
         try:
-            wu = f"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json"
-            req = urllib.request.Request(wu, headers={"User-Agent": "Seorok/1.0"})
-            with urllib.request.urlopen(req, timeout=4) as r:
-                wd = json.loads(r.read().decode("utf-8"))
-                ent = wd.get("entities", {}).get(qid, {})
-                p21 = ent.get("claims", {}).get("P21", [])
-                if p21:
-                    gid = p21[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")
-                    if gid == "Q6581097":
-                        gender = "남"
-                    elif gid == "Q6581072":
-                        gender = "여"
+            wq = urllib.parse.urlencode({
+                "action": "wbgetentities", "ids": qid,
+                "props": "claims", "format": "json",
+            })
+            wd = _fetch_json("https://www.wikidata.org/w/api.php?" + wq)
+            claims = (wd.get("entities", {}).get(qid, {}) or {}).get("claims", {}) or {}
+            p21 = claims.get("P21") or []
+            if p21:
+                gid = p21[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")
+                if gid == "Q6581097":
+                    gender = "남"
+                elif gid == "Q6581072":
+                    gender = "여"
+            if (not years) or years.endswith("–"):
+                def _yr(prop):
+                    arr = claims.get(prop) or []
+                    if not arr: return ""
+                    t = str(arr[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("time", ""))
+                    mm = re.search(r'(\d{4})-', t)
+                    return mm.group(1) if mm else ""
+                yb, yd = _yr("P569"), _yr("P570")
+                if yb and yd:
+                    years = f"{yb}–{yd}"
+                elif yb:
+                    years = f"{yb}–"
+            if not nat:
+                p27 = claims.get("P27") or []
+                if p27:
+                    cid = p27[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")
+                    if cid == "Q884":
+                        nat = ""  # South Korea omitted
+                    elif cid:
+                        cd = _fetch_json("https://www.wikidata.org/w/api.php?action=wbgetentities&ids=" + cid + "&props=labels&languages=ko&format=json")
+                        lbl = (cd.get("entities", {}).get(cid, {}).get("labels", {}).get("ko") or {}).get("value", "")
+                        if lbl and lbl not in ("대한민국", "한국"):
+                            nat = lbl
         except Exception:
             pass
+
     parts = [x for x in (nat, gender, years) if x]
     res = {"name": name, "nationality": nat, "gender": gender, "years": years, "label": " · ".join(parts)}
     _AUTHOR_CACHE[name] = res
