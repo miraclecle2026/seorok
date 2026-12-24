@@ -1845,13 +1845,14 @@
         <button type="button" class="act-btn danger" id="actDelete" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">삭제</button>
       </div>
       <div class="inline-quote-box">
-        <div class="inline-quote-head"><span>구절 바로 추가</span><span style="font-weight:500;color:var(--text-muted);">${(b.quotes||[]).length}개 저장됨</span></div>
+        <div class="inline-quote-head"><span>구절 바로 추가</span><span id="iqCountLbl" style="font-weight:500;color:var(--text-muted);">${(b.quotes||[]).length}개 저장됨</span></div>
         <textarea id="iqText" class="field-textarea" placeholder="기억하고 싶은 문장을 적어 보세요" style="min-height:70px;background:var(--bg-card);"></textarea>
         <div class="inline-quote-foot">
           <input type="text" id="iqPage" class="field-input" placeholder="쪽수" inputmode="numeric" style="width:74px;padding:8px 10px;background:var(--bg-card);">
           <button type="button" class="btn-solid" id="iqSave" style="flex:1;padding:9px 12px;">구절 저장</button>
         </div>
       </div>
+      <div id="baQuotesList" style="margin-top:12px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
     `);
     const q = id => modalBox.querySelector(id);
     if (q('#actDone')) q('#actDone').onclick = () => openFinishModal(b.id);
@@ -1864,15 +1865,47 @@
     if (q('#actReading')) q('#actReading').onclick = () => { b.status = 'reading'; b.startDate = todayStr(); b.date = todayStr(); saveBooks(); closeModal(); renderAll(); showToast('읽는 중인 책에 올렸어요.'); };
     if (q('#actWish')) q('#actWish').onclick = () => { b.status = 'planned'; saveBooks(); closeModal(); renderAll(); showToast('위시리스트로 되돌렸어요.'); };
     q('#actEdit').onclick = () => openManualBookModal(b.status, b);
+    const renderBaQuotes = () => {
+      const listEl = q('#baQuotesList');
+      const cntEl = q('#iqCountLbl');
+      const qs = Array.isArray(b.quotes) ? b.quotes : [];
+      if (cntEl) cntEl.textContent = `${qs.length}개 저장됨`;
+      if (!listEl) return;
+      if (!qs.length) { listEl.innerHTML = ''; return; }
+      listEl.innerHTML = qs.map(item => `
+        <div style="border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--bg-card);">
+          <div style="font-family:var(--font-serif);font-size:12.5px;line-height:1.55;color:var(--text);white-space:pre-wrap;">${esc(item.text)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
+            <span style="font-size:11px;color:var(--text-muted);">${item.page ? `${esc(item.page)}p` : ''}</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="tpl-chip ba-q-edit" data-qid="${esc(item.id)}" style="padding:3px 9px;font-size:11px;">수정</button>
+              <button type="button" class="tpl-chip ba-q-del" data-qid="${esc(item.id)}" style="padding:3px 9px;font-size:11px;color:#C0392B;border-color:#E8C6C2;">삭제</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      listEl.querySelectorAll('.ba-q-edit').forEach(btn => {
+        btn.onclick = () => {
+          const item = (b.quotes || []).find(x => x.id === btn.dataset.qid);
+          if (item) openAddQuoteModal(b.id, item);
+        };
+      });
+      listEl.querySelectorAll('.ba-q-del').forEach(btn => {
+        btn.onclick = () => {
+          b.quotes = (b.quotes || []).filter(x => x.id !== btn.dataset.qid);
+          saveBooks(); renderAll(); renderBaQuotes();
+          showToast('구절을 삭제했어요.');
+        };
+      });
+    };
+    renderBaQuotes();
     q('#iqSave').onclick = () => {
       const txt = (q('#iqText').value || '').trim();
       if (!txt) { showToast('구절을 먼저 입력해 주세요.'); return; }
       if (!Array.isArray(b.quotes)) b.quotes = [];
       b.quotes.unshift({ id: uid('q'), text: txt, page: (q('#iqPage').value || '').trim(), review: '', tags: [] });
-      saveBooks(); renderAll();
+      saveBooks(); renderAll(); renderBaQuotes();
       q('#iqText').value = ''; q('#iqPage').value = '';
-      const head = modalBox.querySelector('.inline-quote-head span');
-      if (head) head.textContent = `(현재 ${b.quotes.length}개)`;
       showToast('구절을 저장했어요!');
     };
     q('#actDelete').onclick = () => {
