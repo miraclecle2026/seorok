@@ -338,3 +338,38 @@ def api_author():
 
 if __name__ == "__main__":
     app.run()
+
+
+# --- Standalone web hosting routes (Render / Railway / local) ---
+import os
+from flask import send_from_directory
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+@app.get("/")
+def serve_index():
+    return send_from_directory(BASE_DIR, "index.html")
+
+@app.get("/windchime.mp3")
+def serve_chime():
+    return send_from_directory(BASE_DIR, "windchime.mp3")
+
+@app.get("/icon.png")
+def serve_icon():
+    return send_from_directory(BASE_DIR, "icon.png", mimetype="image/png")
+
+@app.get("/icon-192.png")
+def serve_icon_192():
+    return send_from_directory(BASE_DIR, "icon-192.png", mimetype="image/png")
+
+@app.get("/apple-touch-icon.png")
+@app.get("/apple-touch-icon-precomposed.png")
+def serve_apple_icon():
+    return send_from_directory(BASE_DIR, "apple-touch-icon.png", mimetype="image/png")
+
+@app.get("/manifest.json")
+def serve_manifest():
+    return send_from_directory(BASE_DIR, "manifest.json", mimetype="application/manifest+json")
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
