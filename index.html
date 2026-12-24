@@ -2074,7 +2074,18 @@
         <div class="bl-body">
           <div class="bl-top">
             <div class="bl-title">${esc(b.title)}${b.isBookClub ? `<span class="club-badge">독서모임</span>` : ''}</div>
-            <div class="bl-status">${statusLabel(b.status)}</div>
+            <div class="bl-status">${(() => {
+              const fmtDot = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(0, 10).replace(/-/g, '.') : '';
+              if (b.status === 'done') {
+                const d = fmtDot(b.date);
+                return d ? `<span style="color:var(--text-muted);font-weight:400;margin-right:5px;font-variant-numeric:tabular-nums;">${d}</span>완독` : '완독';
+              }
+              if (b.status === 'reading') {
+                const s = fmtDot(b.startDate || b.date);
+                return s ? `<span style="color:var(--text-muted);font-weight:400;margin-right:5px;font-variant-numeric:tabular-nums;">${s}~</span>읽는 중` : '읽는 중';
+              }
+              return statusLabel(b.status);
+            })()}</div>
           </div>
           <div class="bl-sub">${esc([b.author, b.publisher, b.pages ? `${b.pages}p` : '', b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
           ${(gs.length || (b.sources && b.sources.length)) ? `<div class="bl-tags">${gs.map(g => `<span class="bl-tag">${esc(g)}</span>`).join('')}${(b.sources || []).map(s => `<span class="bl-tag">${esc((s === '빌림' && b.borrowedFrom) ? `빌림(${b.borrowedFrom})` : s)}</span>`).join('')}</div>` : ''}
@@ -2174,9 +2185,10 @@
         <div class="ba-cover">${coverHTML(b)}</div>
         <div class="ba-meta" style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
           <div>
-            <div class="ba-title" style="display:flex;align-items:center;gap:6px;">
-              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${esc(b.title)}</span>
-              ${b.status === 'reading' ? `<button type="button" id="actPin" aria-label="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" title="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" style="background:none;border:none;padding:2px 4px;font-size:15px;line-height:1;opacity:${b.pinned ? '1' : '0.32'};filter:${b.pinned ? 'none' : 'grayscale(1)'};flex-shrink:0;">📌</button>` : ''}
+            <div class="ba-title" style="display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;row-gap:2px;">
+              <span style="min-width:0;word-break:keep-all;">${esc(b.title)}</span>
+              <span id="baOrigTitle" style="font-size:11px;font-weight:400;color:var(--text-muted);font-style:italic;word-break:break-word;">${esc(b.origTitleLabel || '')}</span>
+              ${b.status === 'reading' ? `<button type="button" id="actPin" aria-label="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" title="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" style="background:none;border:none;padding:2px 4px;font-size:15px;line-height:1;opacity:${b.pinned ? '1' : '0.32'};filter:${b.pinned ? 'none' : 'grayscale(1)'};flex-shrink:0;align-self:center;">📌</button>` : ''}
             </div>
             <div class="ba-sub">${esc([b.author, b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
             <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(b.authorMeta || '')}</div>
@@ -2241,6 +2253,18 @@
         renderHome();
         showToast(`${pv}%로 저장했어요.`);
       });
+    }
+    if (b.title && !b.origTitleLabel) {
+      fetch(`api/book-titles?title=${encodeURIComponent(b.title)}&author=${encodeURIComponent(b.author || '')}`)
+        .then(r => r.ok ? r.json() : { label: '' })
+        .then(d => {
+          const lbl = (d && d.label) || '';
+          if (!lbl) return;
+          b.origTitleLabel = lbl;
+          saveBooks();
+          const el = modalBox.querySelector('#baOrigTitle');
+          if (el) el.textContent = lbl;
+        }).catch(() => {});
     }
     if (q('#actDone')) q('#actDone').onclick = () => openFinishModal(b.id);
     if (q('#actPin')) q('#actPin').onclick = () => {

@@ -393,7 +393,14 @@ def _lookup_author_meta(raw_name):
             sd = _fetch_json("https://ko.wikipedia.org/w/api.php?" + sq)
             hits = sd.get("query", {}).get("search") or []
             if hits:
-                top_title = hits[0].get("title", "")
+                # Require name token overlap so a missing author never pulls a random person
+                name_toks = [t for t in re.split(r'[\s.]+', name) if len(t) >= 2]
+                top_title = ""
+                for h in hits:
+                    ht = h.get("title", "")
+                    if name_toks and any(t in ht for t in name_toks[-1:]):
+                        top_title = ht
+                        break
                 if top_title:
                     q2 = urllib.parse.urlencode({
                         "action": "query", "titles": top_title,
@@ -472,6 +479,216 @@ def _lookup_author_meta(raw_name):
     res = {"name": name, "nationality": nat, "gender": gender, "years": years, "label": " · ".join(parts)}
     _AUTHOR_CACHE[name] = res
     return res
+
+_TITLE_CACHE = {}
+
+def _aladin_orig_title(title, author=""):
+    """Fetch exact 원제 from Aladin book product page (works even for brand-new books not on Wikipedia)."""
+    try:
+        q_str = f"{title} {author}".strip() if author else title
+        q = urllib.parse.quote(q_str)
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0"}
+        s_req = urllib.request.Request(f"https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord={q}", headers=headers)
+        with urllib.request.urlopen(s_req, timeout=7) as r:
+            s_html = r.read().decode("utf-8", "ignore")
+        m = re.search(r'href="https://www\.aladin\.co\.kr/shop/wproduct\.aspx\?ItemId=(\d+)"\s+class="bo3"', s_html)
+        if not m and author:
+            # fallback: title only
+            q2 = urllib.parse.quote(title)
+            s_req2 = urllib.request.Request(f"https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord={q2}", headers=headers)
+            with urllib.request.urlopen(s_req2, timeout=7) as r2:
+                s_html = r2.read().decode("utf-8", "ignore")
+            m = re.search(r'href="https://www\.aladin\.co\.kr/shop/wproduct\.aspx\?ItemId=(\d+)"\s+class="bo3"', s_html)
+        if not m:
+            return ""
+        iid = m.group(1)
+        p_req = urllib.request.Request(f"https://www.aladin.co.kr/shop/wproduct.aspx?ItemId={iid}", headers=headers)
+        with urllib.request.urlopen(p_req, timeout=7) as r:
+            p_html = r.read().decode("utf-8", "ignore")
+        m_orig = re.search(r'원제\s*:\s*([^<\n\r]{2,140})', p_html)
+        if not m_orig:
+            m_orig = re.search(r'원제\s*(?:<[^>]+>\s*){1,4}([^<\n\r]{2,140})', p_html)
+        if not m_orig:
+            return ""
+        raw = re.sub(r'\s*\(\d{4}년?\)\s*$', '', m_orig.group(1).strip())
+        # trim very long subtitles after ':' for clean inline display
+        return raw.strip()
+    except Exception:
+        return ""
+
+def _lookup_book_titles(title, author=""):
+    title = (title or "").strip()
+    author = (author or "").strip()
+    if not title:
+        return {"orig": "", "en": "", "label": ""}
+    ck = f"{title}||{author}"
+    if ck in _TITLE_CACHE:
+        return _TITLE_CACHE[ck]
+
+    def _get_json(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "SeorokReadingApp/1.0 (https://seorok.onrender.com; personal reading log)"})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            return _json_mod.loads(r.read().decode("utf-8"))
+
+    def _eval_qid(qid):
+        if not qid:
+            return None
+        try:
+            u = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({
+                "action": "wbgetentities", "ids": qid, "props": "claims|labels|sitelinks",
+                "languages": "en|ko|de|fr|ja|es|it|zh|ru|pt|nl|sv", "format": "json"
+            })
+            ent = _get_json(u).get("entities", {}).get(qid, {})
+            claims = ent.get("claims", {})
+            p31_ids = [
+                p31.get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")
+                for p31 in (claims.get("P31") or [])
+            ]
+            if any(x in ("Q5", "Q11424", "Q24856", "Q226730") for x in p31_ids):
+                return None
+            is_lit_type = any(x in ("Q7725634", "Q571", "Q47461344", "Q8261", "Q25379", "Q49084", "Q386724") for x in p31_ids)
+            if not ("P50" in claims or is_lit_type):
+                return None
+            labels = ent.get("labels", {})
+            sitelinks = ent.get("sitelinks", {})
+            orig_txt, orig_lang = "", ""
+            p1476 = claims.get("P1476") or []
+            if p1476:
+                dv = p1476[0].get("mainsnak", {}).get("datavalue", {}).get("value", {})
+                if isinstance(dv, dict):
+                    orig_txt = (dv.get("text") or "").strip()
+                    orig_lang = (dv.get("language") or "").strip().lower()
+            en_txt = ""
+            if "en" in labels:
+                en_txt = (labels["en"].get("value") or "").strip()
+            elif "enwiki" in sitelinks:
+                en_txt = re.sub(r"\s*\([^)]*\)$", "", sitelinks["enwiki"].get("title") or "").strip()
+            if not orig_lang and (claims.get("P407") or []):
+                l_id = claims["P407"][0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")
+                if l_id == "Q1860":
+                    orig_lang = "en"
+                elif l_id == "Q9176":
+                    orig_lang = "ko"
+            if orig_lang and orig_lang.startswith("en"):
+                val = orig_txt or en_txt
+                return {"orig": val, "en": "", "label": val}
+            if orig_lang and orig_lang.startswith("ko"):
+                if en_txt and not re.search(r"[가-힣]", en_txt):
+                    return {"orig": "", "en": en_txt, "label": f"EN: {en_txt}"}
+                return {"orig": "", "en": "", "label": ""}
+            if not orig_txt and not orig_lang:
+                return None
+            parts = []
+            if orig_txt:
+                parts.append(orig_txt)
+            if en_txt and en_txt.lower() != orig_txt.lower():
+                parts.append(f"EN: {en_txt}")
+            if not parts:
+                return None
+            return {"orig": orig_txt, "en": en_txt, "label": " / ".join(parts)}
+        except Exception:
+            return None
+
+    # 1) Primary: Aladin 원제 (super reliable for Korean translated books!)
+    al_orig = _aladin_orig_title(title, author)
+
+    # 2) Secondary: Korean Wikipedia -> Wikidata (for EN translation title & original language check)
+    queries = []
+    if author:
+        queries.append(f"{title} 소설 {author}")
+        queries.append(f"{title} {author}")
+    queries.append(f"{title} (소설)")
+    queries.append(title)
+    if al_orig:
+        queries.insert(0, al_orig.split(":")[0].strip())
+
+    wiki_res = None
+    seen_qids = set()
+    nt = re.sub(r"\s+", "", title)
+    for q in queries:
+        try:
+            u = "https://ko.wikipedia.org/w/api.php?" + urllib.parse.urlencode({
+                "action": "query", "list": "search", "srsearch": q, "srlimit": 5, "format": "json"
+            })
+            hits = _get_json(u).get("query", {}).get("search", [])
+            if not hits:
+                continue
+            cand_titles = []
+            for h in hits:
+                ht = re.sub(r"\s*\([^)]*\)", "", h["title"])
+                ht = re.sub(r"\s+", "", ht)
+                if nt == ht or nt in ht:
+                    cand_titles.append(h["title"])
+            if not cand_titles:
+                cand_titles = [hits[0]["title"]]
+            for ct in cand_titles[:3]:
+                u2 = "https://ko.wikipedia.org/w/api.php?" + urllib.parse.urlencode({
+                    "action": "query", "titles": ct, "prop": "pageprops", "ppprop": "wikibase_item", "format": "json", "redirects": 1
+                })
+                pages = _get_json(u2).get("query", {}).get("pages", {})
+                for pg in pages.values():
+                    qid = pg.get("pageprops", {}).get("wikibase_item", "")
+                    if not qid or qid in seen_qids:
+                        continue
+                    seen_qids.add(qid)
+                    got = _eval_qid(qid)
+                    if got and got.get("label"):
+                        wiki_res = got
+                        break
+                if wiki_res:
+                    break
+            if wiki_res:
+                break
+        except Exception:
+            continue
+
+    # 3) If Aladin gave a non-English 원제 and Korean wiki had no EN title, try Wikidata search directly
+    extra_en = ""
+    if al_orig and (not wiki_res or not wiki_res.get("en")):
+        try:
+            base_orig = al_orig.split(":")[0].strip()
+            wu = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({
+                "action": "wbsearchentities", "search": base_orig, "language": "en", "limit": 5, "format": "json"
+            })
+            for item in _get_json(wu).get("search", []):
+                qid = item.get("id", "")
+                if not qid or qid in seen_qids:
+                    continue
+                got = _eval_qid(qid)
+                if got:
+                    if got.get("en") and got["en"].lower() != al_orig.lower():
+                        extra_en = got["en"]
+                        break
+                    elif got.get("orig") and got["orig"].lower() == base_orig.lower() and not got.get("en"):
+                        # already English original
+                        break
+        except Exception:
+            pass
+
+    if al_orig:
+        final_orig = al_orig
+        final_en = (wiki_res.get("en") if wiki_res else "") or extra_en
+        # If EN title is basically the same as Aladin orig (i.e. English original book), show only once
+        clean_a = re.sub(r'[^a-z0-9]', '', final_orig.split(":")[0].lower())
+        clean_e = re.sub(r'[^a-z0-9]', '', (final_en or "").lower())
+        if final_en and clean_e and clean_e != clean_a and clean_e not in clean_a:
+            res = {"orig": final_orig, "en": final_en, "label": f"{final_orig} / EN: {final_en}"}
+        else:
+            res = {"orig": final_orig, "en": "", "label": final_orig}
+    elif wiki_res:
+        res = wiki_res
+    else:
+        res = {"orig": "", "en": "", "label": ""}
+
+    _TITLE_CACHE[ck] = res
+    return res
+
+@app.get("/api/book-titles")
+def api_book_titles():
+    title = request.args.get("title", "").strip()
+    author = request.args.get("author", "").strip()
+    return jsonify(_lookup_book_titles(title, author))
+
 
 @app.get("/api/author")
 def api_author():
