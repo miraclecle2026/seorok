@@ -584,13 +584,13 @@
   }
   @keyframes dashFlowSparkle {
     0%   { background-position: 0 0; opacity: 0.38; filter: brightness(0.95); }
-    50%  { background-position: 9px 0; opacity: 1; filter: brightness(1.38); }
-    100% { background-position: 18px 0; opacity: 0.38; filter: brightness(0.95); }
+    50%  { background-position: 8px 0; opacity: 1; filter: brightness(1.38); }
+    100% { background-position: 16px 0; opacity: 0.38; filter: brightness(0.95); }
   }
   .cal-span-bar.is-reading {
-    background: repeating-linear-gradient(90deg, var(--bar-c) 0 5px, transparent 5px 9px) !important;
-    background-size: 18px 100% !important;
-    height: 3px !important;
+    background: repeating-linear-gradient(90deg, var(--bar-c) 0 4px, transparent 4px 8px) !important;
+    background-size: 16px 100% !important;
+    height: 1.5px !important;
     animation: dashFlowSparkle 1.8s ease-in-out infinite !important;
     will-change: opacity, background-position;
   }
