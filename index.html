@@ -189,6 +189,65 @@
   }
   .cf-author { font-size: 10.5px; opacity: 0.86; padding-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .reading-meta { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 2px 0 4px; }
+  
+  .shelf-track {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 12px;
+  }
+  .shelf-track::-webkit-scrollbar { display: none; }
+  .shelf-page {
+    flex: 0 0 100%; scroll-snap-align: start; padding: 8px 4px 2px;
+  }
+  .shelf-books {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px; align-items: end; padding: 0 8px;
+  }
+  .shelf-book {
+    background: none; border: none; padding: 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.16s ease;
+  }
+  .shelf-book:active { transform: translateY(-4px) scale(0.98); }
+  .shelf-book-cover {
+    width: 100%; aspect-ratio: 2 / 3; border-radius: 3px 5px 3px 2px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 6px 14px -4px rgba(0,0,0,0.28), 2px 0 4px -1px rgba(0,0,0,0.12);
+    background: var(--bg-soft);
+  }
+  .shelf-book-cover img, .shelf-book-cover .cover-fallback {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .shelf-book-prog {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: rgba(0,0,0,0.22);
+  }
+  .shelf-book-prog > span {
+    display: block; height: 100%; background: #FFFFFF;
+  }
+  .shelf-ledge {
+    height: 10px; margin-top: 0; border-radius: 2px;
+    background: linear-gradient(180deg, #ECEAE4 0%, #D6D3CB 100%);
+    box-shadow: 0 6px 12px -5px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.85);
+  }
+  html[data-theme="dark"] .shelf-ledge {
+    background: linear-gradient(180deg, #3D3D39 0%, #282825 100%);
+    box-shadow: 0 6px 12px -5px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .shelf-book-title {
+    font-size: 11px; font-weight: 600; color: var(--text-sub);
+    margin-top: 8px; max-width: 100%; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; text-align: center;
+  }
+  .ba-prog-box {
+    margin: 2px 0 14px; padding: 10px 12px; border-radius: 12px;
+    background: var(--bg-soft);
+  }
+  .ba-prog-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px;
+  }
+  .ba-prog-top strong { color: var(--text); font-weight: 700; }
   .reading-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; word-break: keep-all; margin: 0 0 4px; }
   .reading-author { font-size: 12.5px; color: var(--text-sub); margin: 0; }
   .reading-stars { font-size: 11px; color: var(--text-sub); margin-top: 5px; letter-spacing: 1px; }
@@ -642,14 +701,17 @@
   .modal-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; margin: 0; word-break: keep-all; }
   .modal-close { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; color: var(--text-muted); flex-shrink: 0; }
 
-    .ba-hero {
-    display: flex; gap: 13px; align-items: center;
+  .ba-hero {
+    display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 13px; align-items: stretch;
     padding: 2px 0 14px; margin-bottom: 14px;
     border-bottom: 1px solid var(--line-soft);
   }
   .ba-cover {
-    width: 48px; height: 70px; border-radius: 5px; overflow: hidden; flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+    width: 88px; aspect-ratio: 2 / 3; height: auto; border-radius: 6px; overflow: hidden; flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.16); background: var(--bg-soft);
+  }
+  .ba-cover img, .ba-cover .cover-fallback {
+    width: 100%; height: 100%; object-fit: cover; display: block;
   }
   .ba-meta { min-width: 0; flex: 1; }
   .ba-title { font-size: 16px; font-weight: 800; line-height: 1.25; color: var(--text); word-break: keep-all; }
@@ -860,17 +922,10 @@
     <section class="quote-section">
       <div class="sec-head">
         <h2 class="sec-title">기억할 문장</h2>
-        <div class="quote-tools">
-          
-          <button class="plus-btn" id="btnShuffleQuote" title="랜덤 문장" aria-label="랜덤 문장">↺</button>
-          <button class="plus-btn" id="btnAddQuote" title="구절 추가" aria-label="구절 추가">+</button>
-        </div>
+
       </div>
-      <div class="quote-meta-bar">
-        <span id="quoteTotal">총 0개</span>
-        <span style="font-size:11px;color:var(--text-muted);">탭하여 수정 · 복사</span>
-      </div>
-      <div class="quote-filter-bar" id="quoteFilterBar" style="display:none;">
+      <span id="quoteTotal" style="display:none;"></span>
+      <div class="quote-filter-bar" id="quoteFilterBar" style="display:none !important;">
         <input type="search" id="quoteSearchInput" class="quote-search" placeholder="문장·책 제목·리뷰 검색">
         <div class="chip-grid" id="quoteTagFilters"></div>
       </div>
@@ -1333,66 +1388,33 @@
       rArea.innerHTML = `<div class="empty-inline" id="emptyReading">지금 읽는 책이 없어요. <strong>+ 검색해서 추가</strong>해 보세요.</div>`;
       document.getElementById('emptyReading').onclick = () => openSearchModal('reading');
     } else {
+      const shelfPages = [];
+      for (let i = 0; i < reading.length; i += 3) shelfPages.push(reading.slice(i, i + 3));
       rArea.innerHTML = `
-        <div class="reading-track" id="readingTrack">
-          ${reading.map(b => {
-            const pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : 0;
-            return `<div role="button" tabindex="0" class="reading-slide" data-book-id="${esc(b.id)}">
-              <div class="reading-cover-wrap">${coverHTML(b)}</div>
-              <div class="reading-meta">
-                <div>
-                  <h3 class="reading-title">${esc(b.title)}${b.isBookClub ? `<span class="club-badge">독서모임</span>` : ''}</h3>
-                  <p class="reading-author">${esc(b.author || b.publisher || '')}</p>
-                  ${b.rating ? `<div class="reading-stars">${starsText(b.rating)}</div>` : ''}
-                </div>
-                <div class="reading-progress" data-prog-wrap>
-                  <div class="reading-slider-wrap">
-                    <input type="range" class="reading-slider" min="0" max="100" step="1" value="${pct}" style="--pct:${pct}%" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)} 진행률">
-                  </div>
-                  <div class="reading-prog-nums">
-                    <span data-prog-pages>${b.pages > 0 ? `${b.currentPage} / ${b.pages}p` : `${b.currentPage}p`}</span>
-                    <span data-prog-pct>${pct}%</span>
-                  </div>
-                </div>
+        <div class="shelf-track" id="readingTrack">
+          ${shelfPages.map(group => `
+            <div class="shelf-page">
+              <div class="shelf-books">
+                ${group.map(b => {
+                  const pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
+                  return `<button type="button" class="shelf-book" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)}">
+                    <div class="shelf-book-cover">
+                      ${coverHTML(b)}
+                      ${pct > 0 ? `<div class="shelf-book-prog"><span style="width:${pct}%"></span></div>` : ''}
+                    </div>
+                    <div class="shelf-book-title">${esc(b.title)}</div>
+                  </button>`;
+                }).join('')}
               </div>
-            </div>`;
-          }).join('')}
+              <div class="shelf-ledge"></div>
+            </div>
+          `).join('')}
         </div>
-        ${reading.length > 1 ? `<div class="carousel-dots" id="readingDots">${reading.map((_, i) => `<span class="dot${i === 0 ? ' active' : ''}"></span>`).join('')}</div>` : ''}
+        ${shelfPages.length > 1 ? `<div class="carousel-dots" id="readingDots">${shelfPages.map((_, i) => `<span class="dot${i === 0 ? ' active' : ''}"></span>`).join('')}</div>` : ''}
       `;
       const track = document.getElementById('readingTrack');
-      track.querySelectorAll('.reading-slide').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
-      track.querySelectorAll('[data-prog-wrap]').forEach(w => {
-        w.onclick = e => e.stopPropagation();
-        w.addEventListener('pointerdown', e => e.stopPropagation(), { passive: true });
-        w.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
-      });
-      track.querySelectorAll('.reading-slider').forEach(sl => {
-        const updateUI = (val) => {
-          const b = books.find(x => x.id === sl.dataset.bookId);
-          if (!b) return;
-          const pctVal = Math.max(0, Math.min(100, Number(val) || 0));
-          sl.style.setProperty('--pct', pctVal + '%');
-          const wrap = sl.closest('[data-prog-wrap]');
-          const pagesEl = wrap && wrap.querySelector('[data-prog-pages]');
-          const pctEl = wrap && wrap.querySelector('[data-prog-pct]');
-          const curPg = b.pages > 0 ? Math.round((pctVal / 100) * b.pages) : 0;
-          if (pagesEl) pagesEl.textContent = b.pages > 0 ? `${curPg} / ${b.pages}p` : `${pctVal}%`;
-          if (pctEl) pctEl.textContent = `${pctVal}%`;
-        };
-        sl.addEventListener('input', e => { e.stopPropagation(); updateUI(sl.value); });
-        sl.addEventListener('change', e => {
-          e.stopPropagation();
-          const b = books.find(x => x.id === sl.dataset.bookId);
-          if (!b) return;
-          const pctVal = Math.max(0, Math.min(100, Number(sl.value) || 0));
-          if (b.pages > 0) b.currentPage = Math.round((pctVal / 100) * b.pages);
-          b.progressPct = pctVal;
-          saveBooks();
-          showToast(`${pctVal}%로 저장했어요.`);
-        });
-      });
-      if (reading.length > 1) {
+      track.querySelectorAll('.shelf-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
+      if (shelfPages.length > 1) {
         const dots = document.querySelectorAll('#readingDots .dot');
         track.addEventListener('scroll', () => {
           const idx = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
@@ -1453,38 +1475,23 @@
       qList.innerHTML = `<div class="empty-inline">조건에 맞는 문장이 없어요.</div>`;
     } else if (quoteStyle === 'postit') {
       const renderCard = ({ book, q }) => {
-        const bg = tintHex(book.color, 0.84);
+        const base = (book.color && /^#[0-9a-fA-F]{6}$/.test(book.color)) ? book.color : '#E8DEC8';
+        const bg = tintHex(base, 0.90);
+        const bd = tintHex(base, 0.76);
+        const bar = tintHex(base, 0.55);
         const meta = [book.title, book.author, q.page ? `${q.page}p` : ''].filter(Boolean).join(' · ');
-        return `<article class="postit-card" style="background:${bg};color:#1E1E1C;" data-book-id="${esc(book.id)}" data-quote-id="${esc(q.id)}">
-          <p class="quote-text">${esc(q.text)}</p>
-          ${q.review ? `<div class="quote-review">${esc(q.review)}</div>` : ''}
-          ${q.tags && q.tags.length ? `<div class="quote-tags">${q.tags.map(t => `<span class="q-tag">#${esc(t)}</span>`).join('')}</div>` : ''}
-          <div class="quote-src">${esc(meta)}</div>
+        return `<article class="postit-card" style="background:${bg};border:1px solid ${bd};border-left:4px solid ${bar};color:#1E1E1C;cursor:default;">
+          <p class="quote-text" style="color:#1E1E1C !important;">${esc(q.text)}</p>
+          ${q.review ? `<div class="quote-review" style="color:#2D2C28 !important;">${esc(q.review)}</div>` : ''}
+          ${q.tags && q.tags.length ? `<div class="quote-tags">${q.tags.map(t => `<span class="q-tag" style="color:#2D2C28 !important;">#${esc(t)}</span>`).join('')}</div>` : ''}
+          <div class="quote-src" style="color:#45433D !important;">${esc(meta)}</div>
         </article>`;
       };
-      if (!quotesExpanded && !qNeedle && !quoteTagFilter) {
-        if (!spotQuoteId || !allQuotes.some(x => x.q.id === spotQuoteId)) {
-          spotQuoteId = pickRandomQuoteId(allQuotes, '');
-        }
-        const one = allQuotes.find(x => x.q.id === spotQuoteId) || allQuotes[0];
-        qList.innerHTML = `<div class="postit-grid">${renderCard(one)}</div>
-          <div class="q-spotlight-bar">
-            ${allQuotes.length > 1 ? `<button type="button" class="q-spot-btn" id="btnNextSpotQuote">↻ 다른 문장</button>` : ''}
-            <button type="button" class="q-spot-btn" id="btnExpandAllQuotes">전체 ${allQuotes.length}개 보기 ▾</button>
-          </div>`;
-        const nb = document.getElementById('btnNextSpotQuote');
-        if (nb) nb.onclick = () => { spotQuoteId = pickRandomQuoteId(allQuotes, spotQuoteId); renderHome(); };
-        const eb = document.getElementById('btnExpandAllQuotes');
-        if (eb) eb.onclick = () => { quotesExpanded = true; renderHome(); };
-      } else {
-        qList.innerHTML = `<div class="postit-grid">${shownQuotes.map(renderCard).join('')}</div>
-          <div class="q-spotlight-bar">
-            <button type="button" class="q-spot-btn" id="btnCollapseQuotes">랜덤 1장으로 접기 ▴</button>
-          </div>`;
-        const cb = document.getElementById('btnCollapseQuotes');
-        if (cb) cb.onclick = () => { quotesExpanded = false; quoteSearchText = ''; quoteTagFilter = ''; const si = document.getElementById('quoteSearchInput'); if (si) si.value = ''; renderHome(); };
+      if (!spotQuoteId || !allQuotes.some(x => x.q.id === spotQuoteId)) {
+        spotQuoteId = pickRandomQuoteId(allQuotes, '');
       }
-      qList.querySelectorAll('.postit-card').forEach(el => el.onclick = () => openQuoteActions(el.dataset.bookId, el.dataset.quoteId));
+      const one = allQuotes.find(x => x.q.id === spotQuoteId) || allQuotes[0];
+      qList.innerHTML = `<div class="postit-grid">${renderCard(one)}</div>`;
     } else {
       qList.innerHTML = shownQuotes.map(({ book, q }) => {
         const isLong = q.text.length > 170;
@@ -1843,6 +1850,10 @@
     document.getElementById('viewCal').classList.toggle('active', tab === 'cal');
     document.getElementById('viewTower').classList.toggle('active', tab === 'tower');
     document.getElementById('viewAward').classList.toggle('active', tab === 'award');
+    if (tab === 'home') {
+      const _allQ = books.flatMap(bk => (bk.quotes || []).map(q => ({ book: bk, q })));
+      if (_allQ.length > 0) spotQuoteId = pickRandomQuoteId(_allQ, spotQuoteId);
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
     renderAll();
   }
@@ -1862,17 +1873,31 @@
     openModal(`
       <div class="modal-head" style="margin-bottom:6px;"><span style="font-size:11.5px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? '독서모임 도서' : '내 서재'}</span><button class="modal-close" aria-label="닫기">×</button></div>
       <div class="ba-hero">
-        <div class="ba-cover">${coverHTML(b, 'cal-cover-mini')}</div>
-        <div class="ba-meta">
-          <div class="ba-title" style="display:flex;align-items:center;gap:6px;">
-            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${esc(b.title)}</span>
-            ${b.status === 'reading' ? `<button type="button" id="actPin" aria-label="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" title="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" style="background:none;border:none;padding:2px 4px;font-size:15px;line-height:1;opacity:${b.pinned ? '1' : '0.32'};filter:${b.pinned ? 'none' : 'grayscale(1)'};flex-shrink:0;">📌</button>` : ''}
+        <div class="ba-cover">${coverHTML(b)}</div>
+        <div class="ba-meta" style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
+          <div>
+            <div class="ba-title" style="display:flex;align-items:center;gap:6px;">
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${esc(b.title)}</span>
+              ${b.status === 'reading' ? `<button type="button" id="actPin" aria-label="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" title="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" style="background:none;border:none;padding:2px 4px;font-size:15px;line-height:1;opacity:${b.pinned ? '1' : '0.32'};filter:${b.pinned ? 'none' : 'grayscale(1)'};flex-shrink:0;">📌</button>` : ''}
+            </div>
+            <div class="ba-sub">${esc([b.author, b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
+            <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(b.authorMeta || '')}</div>
           </div>
-          <div class="ba-sub">${esc([b.author, b.pages ? `${b.currentPage} / ${b.pages}p` : '', b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
-          <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(b.authorMeta || '')}</div>
+          ${b.status === 'reading' ? (() => {
+            const _pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
+            return `<div class="reading-progress" style="margin-top:10px;">
+              <div class="reading-slider-wrap">
+                <input type="range" class="reading-slider" id="baProgSlider" min="0" max="100" step="1" value="${_pct}" style="--pct:${_pct}%" aria-label="독서 진행률">
+              </div>
+              <div class="reading-prog-nums">
+                <span id="baProgPages">${b.pages > 0 ? `${b.currentPage} / ${b.pages}p` : `${b.currentPage}p`}</span>
+                <span id="baProgPct">${_pct}%</span>
+              </div>
+            </div>`;
+          })() : ''}
         </div>
       </div>
-      <div style="display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:14px;">
+            <div style="display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:14px;">
         ${b.status !== 'done' ? `<button type="button" class="act-btn primary" id="actDone" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">완독</button>` : `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>`}
         ${b.status === 'planned' ? `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>` : `<button type="button" class="act-btn" id="actWish" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">위시</button>`}
         <button type="button" class="act-btn" id="actEdit" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">수정</button>
@@ -1900,6 +1925,24 @@
             if (el) el.textContent = d.label;
           }
         }).catch(() => {});
+    }
+    const _sl = q('#baProgSlider');
+    if (_sl) {
+      const _sync = (v) => {
+        const pv = Math.max(0, Math.min(100, Number(v) || 0));
+        _sl.style.setProperty('--pct', pv + '%');
+        if (q('#baProgPct')) q('#baProgPct').textContent = pv + '%';
+        if (b.pages > 0 && q('#baProgPages')) q('#baProgPages').textContent = `${Math.round((pv/100)*b.pages)} / ${b.pages}p`;
+      };
+      _sl.addEventListener('input', () => _sync(_sl.value));
+      _sl.addEventListener('change', () => {
+        const pv = Math.max(0, Math.min(100, Number(_sl.value) || 0));
+        if (b.pages > 0) b.currentPage = Math.round((pv/100)*b.pages);
+        b.progressPct = pv;
+        saveBooks();
+        renderHome();
+        showToast(`${pv}%로 저장했어요.`);
+      });
     }
     if (q('#actDone')) q('#actDone').onclick = () => openFinishModal(b.id);
     if (q('#actPin')) q('#actPin').onclick = () => {
@@ -2941,8 +2984,7 @@
   document.getElementById('goalBox').onclick = openGoalModal;
   document.getElementById('btnAddReading').onclick = () => openSearchModal('reading');
   document.getElementById('btnAddWish').onclick = () => openSearchModal('planned');
-  document.getElementById('btnAddQuote').onclick = () => openAddQuoteModal();
-  document.getElementById('btnShuffleQuote').onclick = () => showRandomQuote(false);
+  // quote-tools buttons removed by user preference
 
   document.getElementById('calModeDot').onclick = () => { calShowTape = !calShowTape; renderCalendar(); };
   document.getElementById('calModeCover').onclick = () => { calShowCover = !calShowCover; renderCalendar(); };
