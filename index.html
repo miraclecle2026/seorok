@@ -455,6 +455,7 @@
   @keyframes calSlideR { from { opacity: 0.45; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
   #calGrid.slide-l { animation: calSlideL 0.22s ease; }
   #calGrid.slide-r { animation: calSlideR 0.22s ease; }
+  #viewCalendar, #calGrid { touch-action: pan-y; }
   .cal-grid { display: flex; flex-direction: column; }
   .cal-week {
     position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -2721,20 +2722,28 @@
   (function bindCalSwipe() {
     const area = document.getElementById('viewCalendar');
     if (!area) return;
-    let sx = 0, sy = 0, tracking = false;
-    area.addEventListener('touchstart', e => {
-      if (e.touches.length !== 1) return;
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
-    }, { passive: true });
-    area.addEventListener('touchend', e => {
-      if (!tracking || !e.changedTouches.length) return;
+    let sx = 0, sy = 0, tracking = false, fired = false;
+    const onStart = (x, y) => { sx = x; sy = y; tracking = true; fired = false; };
+    const onEnd = (x, y) => {
+      if (!tracking || fired) return;
       tracking = false;
-      const dx = e.changedTouches[0].clientX - sx;
-      const dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      const dx = x - sx;
+      const dy = y - sy;
+      if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        fired = true;
         stepCalMonth(dx < 0 ? 1 : -1);
       }
-    }, { passive: true });
+    };
+    const onCancel = () => { tracking = false; };
+    if (window.PointerEvent) {
+      area.addEventListener('pointerdown', e => { if (e.isPrimary && e.button === 0) onStart(e.clientX, e.clientY); }, { passive: true });
+      area.addEventListener('pointerup', e => { if (e.isPrimary) onEnd(e.clientX, e.clientY); }, { passive: true });
+      area.addEventListener('pointercancel', onCancel, { passive: true });
+    } else {
+      area.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      area.addEventListener('touchend', e => { if (e.changedTouches.length) onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
+      area.addEventListener('touchcancel', onCancel, { passive: true });
+    }
   })();
   document.getElementById('calToday').onclick = () => { const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); renderCalendar(); };
 
