@@ -2436,9 +2436,23 @@
     else if (/위시|planned|예정|읽고 싶|wish/.test(rawStatus)) status = 'planned';
     const pages = parseInt((pick(['pages', 'page', '전체 페이지', '총 페이지', '쪽수', '페이지']) || '').replace(/[^0-9]/g, ''), 10) || 0;
     const currentPage = parseInt((pick(['currentPage', '현재 페이지', '읽은 페이지']) || '').replace(/[^0-9]/g, ''), 10) || (status === 'done' ? pages : 0);
-    const dateRaw = pick(['date', '완독일', '날짜', '종료일', '기준일', 'finishedAt', 'readDate']);
-    const dm = dateRaw.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
-    const date = dm ? `${dm[1]}-${dm[2].padStart(2,'0')}-${dm[3].padStart(2,'0')}` : todayStr();
+    function parseFlexDate(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      let m = s.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+      m = s.match(/(?:^|\D)(\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
+      if (m) return `20${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+      m = s.match(/(\d{4})\s*[-./년]\s*(\d{1,2})(?:\s*월)?/);
+      if (m) return `${m[1]}-${m[2].padStart(2,'0')}-01`;
+      return '';
+    }
+    const dateRaw = pick([
+      'meetingDate', 'meeting_date', '모임일', '모임날짜', '모임 날짜', '독서모임일', '독모일', '회차날짜', 'sessionDate',
+      'finishedAt', 'finished_at', 'completedAt', 'endDate', 'end_date', 'readDate', 'read_date',
+      'date', '완독일', '날짜', '종료일', '기준일', 'createdAt', 'updatedAt', 'month'
+    ]);
+    const date = parseFlexDate(dateRaw) || todayStr();
     const startRaw = pick(['startDate', '시작일', 'startedAt']);
     const sm = startRaw.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
     const startDate = sm ? `${sm[1]}-${sm[2].padStart(2,'0')}-${sm[3].padStart(2,'0')}` : date;
