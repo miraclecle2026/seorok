@@ -626,14 +626,6 @@
   .tower-stage.cols-2 .fb-pages { display: none; }
   .tower-stage.cols-3 .fb-title { font-size: 7.5px; }
   .tower-stage.cols-3 .fb-pages { display: none; }
-  .list-year-hdr { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 2px 6px; margin-top: 4px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-  .list-year-hdr:first-child { padding-top: 4px; margin-top: 0; }
-  .list-year-hdr span { font-size: 11px; font-weight: 500; color: var(--text-muted); }
-  .list-cat-hdr { width: 100%; display: flex; align-items: center; justify-content: space-between; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 10px; font: inherit; font-size: 14px; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; }
-  .list-cat-hdr:first-child { margin-top: 2px; }
-  .list-cat-hdr .lc-meta { font-size: 12px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; }
-  .list-cat-body { padding: 2px 0 6px 6px; }
-  .list-cat-body .list-year-hdr { font-size: 12px; padding: 10px 2px 5px; color: var(--text-sub); }
   .flat-book {
     border-radius: 2px; padding: 0 9px; display: flex; align-items: center; justify-content: space-between;
     gap: 6px; cursor: pointer;
@@ -2020,7 +2012,6 @@
   }
 
   let listQuery = '', listStatus = '', listClubOnly = false, listRatingMin = 0, listSourceFilter = '', listGenreFilter = '', listSort = 'date';
-  let listOpenCats = { reading: false, done: false, planned: false };
 
   function renderListTab() {
     const statusBox = document.getElementById('listStatusChips');
@@ -2076,11 +2067,7 @@
       return;
     }
     const statusLabel = s => s === 'done' ? '완독' : (s === 'reading' ? '읽는 중' : '읽고 싶은 책');
-    const yearOf = b => {
-      const raw = String(b.date || b.startDate || '').trim();
-      return /^\d{4}/.test(raw) ? raw.slice(0, 4) : '미정';
-    };
-    const renderBlRow = b => {
+    rowsEl.innerHTML = arr.map(b => {
       const gs = String(b.genre || '').split(',').map(x => x.trim()).filter(Boolean);
       return `<button type="button" class="bl-row" data-book-id="${esc(b.id)}">
         <div class="bl-cover">${coverHTML(b, 'cal-cover-mini')}</div>
@@ -2094,44 +2081,7 @@
           ${b.oneLine ? `<div class="bl-one">“${esc(b.oneLine)}”</div>` : ''}
         </div>
       </button>`;
-    };
-    const renderByYears = list => {
-      const byYear = new Map();
-      list.forEach(b => {
-        const y = yearOf(b);
-        if (!byYear.has(y)) byYear.set(y, []);
-        byYear.get(y).push(b);
-      });
-      const yKeys = Array.from(byYear.keys()).sort((a, b) => {
-        if (a === '미정') return 1;
-        if (b === '미정') return -1;
-        return b.localeCompare(a);
-      });
-      return yKeys.map(y => {
-        const listY = byYear.get(y);
-        const lbl = y === '미정' ? '연도 미정' : `${y}년`;
-        return `<div class="list-year-hdr">${lbl}<span>${listY.length}권</span></div>` + listY.map(renderBlRow).join('');
-      }).join('');
-    };
-    if (!listStatus) {
-      const catDefs = [['reading', '읽는 중'], ['done', '완독'], ['planned', '읽고 싶은 책']];
-      rowsEl.innerHTML = catDefs.map(([ck, clbl]) => {
-        const cList = arr.filter(b => b.status === ck);
-        if (!cList.length) return '';
-        const isOpen = !!listOpenCats[ck] || !!needle;
-        return `<button type="button" class="list-cat-hdr" data-cat-toggle="${ck}"><span>${clbl}</span><span class="lc-meta">${cList.length}권 <span>${isOpen ? '▾' : '▸'}</span></span></button>` +
-          (isOpen ? `<div class="list-cat-body">${renderByYears(cList)}</div>` : '');
-      }).join('');
-      rowsEl.querySelectorAll('[data-cat-toggle]').forEach(btn => {
-        btn.onclick = () => {
-          const ck = btn.dataset.catToggle;
-          listOpenCats[ck] = !listOpenCats[ck];
-          renderListTab();
-        };
-      });
-    } else {
-      rowsEl.innerHTML = renderByYears(arr);
-    }
+    }).join('');
     rowsEl.querySelectorAll('.bl-row').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
   }
 
