@@ -790,7 +790,25 @@
   .stat-val { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .stat-lbl { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
 
-  .year-shelf-block { margin-bottom: 24px; }
+  .cal-sticker { position: relative; }
+  .cal-sticker-tape {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%) rotate(-1.5deg);
+    width: 62px; height: 15px; border-radius: 1px; pointer-events: none; z-index: 4;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+  .cal-star-stickers { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: visible; }
+  .cal-star-st {
+    position: absolute; font-size: 13px; line-height: 1;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.12));
+  }
+  .year-shelf-toggle {
+    width: 100%; background: none; border: none; padding: 6px 0; text-align: left;
+    cursor: pointer; display: flex; flex-direction: column; gap: 3px; font-family: inherit;
+  }
+  .year-shelf-toggle:active { opacity: 0.7; }
+  .year-shelf-toggle .ys-row1 { font-size: 16px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; }
+  .year-shelf-toggle .ys-row2 { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+  .year-shelf-block { margin-bottom: 18px; }
   .year-shelf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .year-shelf-head strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
   .year-shelf-row {
@@ -1292,7 +1310,7 @@
   };
 
   const READ_SOURCES = ['밀리의 서재', 'yes24북클럽', '도서관 대여', '종이책', '전자책', '빌림', '웹사이트'];
-  const DEFAULT_Q_KEYWORDS = ['브랜딩', '생산성', '일잘러', '저축', '투자', '주식', '글쓰기', '심리', '정신건강', '창작'];
+  const DEFAULT_Q_KEYWORDS = ['브랜딩', '생산성', '일잘러', '저축', '투자', '주식', '글쓰기', '심리', '정신건강', '창작', '환경', '동물', '인권', '사랑', '아름다운표현', '삶', '철학', '인간관계', '인문사회', '표현'];
 
   function uid(prefix) {
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -2022,8 +2040,20 @@
 
   function openCalMemoModal(bookId) {
     const b = books.find(x => x.id === bookId); if (!b) return;
-    const noteBg = tintHex(b.color || '#A7C7E7', 0.80);
-    const infoBg = tintHex(b.color || '#A7C7E7', 0.86);
+    const baseCol = b.color || '#A7C7E7';
+    const noteBg = tintHex(baseCol, 0.80);
+    const infoBg = tintHex(baseCol, 0.86);
+    const tapeBg = hexToRgba(baseCol, 0.62);
+    const starCol = isLightHex(baseCol) ? '#6E6E6A' : baseCol;
+    const starSpots = [
+      { top: '12px', right: '10px', rot: '-12deg' },
+      { top: '18px', right: '34px', rot: '14deg' },
+      { top: '38px', right: '14px', rot: '8deg' },
+      { top: '56px', right: '26px', rot: '-16deg' },
+      { top: '66px', right: '8px', rot: '18deg' }
+    ];
+    const rCnt = Math.min(5, Math.max(0, Number(b.rating) || 0));
+    const starsHTML = rCnt ? `<div class="cal-star-stickers" aria-hidden="true">${starSpots.slice(0, rCnt).map(s => `<span class="cal-star-st" style="top:${s.top};right:${s.right};transform:rotate(${s.rot});color:${esc(starCol)};">★</span>`).join('')}</div>` : '';
     const stickerTxt = (b.oneLine && String(b.oneLine).trim()) || ((b.quotes && b.quotes.length && b.quotes[0] && b.quotes[0].text) ? String(b.quotes[0].text).trim() : '');
     openModal(`
       <div class="modal-head" style="margin-bottom:8px;">
@@ -2033,10 +2063,12 @@
       <div class="cal-poster-wrap">
         ${coverHTML(b, 'cal-cover-mini')}
         <div class="cal-poster-notes">
-          ${stickerTxt ? `<div class="cal-sticker cal-sticker-comment" style="background:${noteBg};">${esc(stickerTxt)}</div>` : ''}
-          <div class="cal-sticker cal-sticker-info" style="background:${infoBg};">
+          ${stickerTxt ? `<div class="cal-sticker cal-sticker-comment" style="background:${noteBg};"><span class="cal-sticker-tape" style="background:${esc(tapeBg)};"></span>${esc(stickerTxt)}</div>` : ''}
+          <div class="cal-sticker cal-sticker-info" style="background:${infoBg};padding-right:46px;">
+            <span class="cal-sticker-tape" style="background:${esc(tapeBg)};"></span>
+            ${starsHTML}
             <div class="cal-sticker-title">${esc(b.title)}</div>
-            <div class="cal-sticker-meta">${esc([b.author, b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
+            <div class="cal-sticker-meta">${esc(b.author || '')}</div>
             <div class="cal-sticker-date">${esc(formatKoDate(b.date))}</div>
           </div>
         </div>
@@ -2169,14 +2201,16 @@
       }
       const favShowcaseHTML = '';
 
+      if (!window._expandedShelfYears) window._expandedShelfYears = new Set();
       const shelvesHTML = years.map(y => {
         const arr = byYear[y].slice().sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
         const hl = shelfHighlight[y] || '';
         const yrPages = arr.reduce((s, b) => s + (b.pages || 0), 0);
         const mCnt = {};
         arr.forEach(b => { const m = parseInt(String(b.date || '').slice(5, 7), 10); if (m >= 1 && m <= 12) mCnt[m] = (mCnt[m] || 0) + 1; });
-        let topM = '', topMC = 0;
-        Object.entries(mCnt).forEach(([m, c]) => { if (c > topMC) { topMC = c; topM = `${m}월`; } });
+        const topMC = Object.values(mCnt).reduce((mx, c) => Math.max(mx, c), 0);
+        const topMs = topMC > 0 ? Object.entries(mCnt).filter(([, c]) => c === topMC).sort((a, b) => Number(a[0]) - Number(b[0])).map(([m]) => `${m}월`) : [];
+        const topMLabel = topMs.length ? `${topMs.join(', ')} · ${topMC}권` : '';
         const favCount = arr.filter(b => b.favorite).length;
         const fiveCount = arr.filter(b => b.rating === 5).length;
         const clubCount = arr.filter(b => b.isBookClub).length;
@@ -2191,8 +2225,9 @@
         const goalPct = (y === curYrStr && annualGoal > 0) ? Math.round((arr.length / annualGoal) * 100) : null;
         const goalLabel = goalPct !== null ? ` (${annualGoal}권 · ${goalPct}%)` : '';
         const metaParts = [`${yrPages.toLocaleString()}p`];
-        if (topM) metaParts.push(`많이 읽은 달 ${topM}`);
+        if (topMLabel) metaParts.push(`많이 읽은 달 ${topMLabel}`);
         if (topG) metaParts.push(`가장 많이 읽은 분야 <span class="shelf-genre-pill">${esc(topG)} · ${topGC}권</span>`);
+        const isOpen = favPickMode || window._expandedShelfYears.has(y);
 
         const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub);
         const favs = arr.filter(b => b.favorite).slice(0, 2);
@@ -2208,13 +2243,17 @@
           return `<button type="button" class="spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span></button>`;
         }).join('');
         return `<div class="year-shelf-block">
-          <div class="year-shelf-head" style="flex-wrap:wrap;gap:4px;"><strong>${y} <span style="font-size:12px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></strong><span style="font-size:11px;color:var(--text-muted);">${metaParts.join(' · ')}</span></div>
+          <button type="button" class="year-shelf-toggle" data-toggle-yr="${y}" aria-expanded="${isOpen ? 'true' : 'false'}">
+            <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:500;">${isOpen ? '접기 ▴' : '펼치기 ▾'}</span></div>
+            <div class="ys-row2">${metaParts.join(' · ')}</div>
+          </button>
+          ${isOpen ? `
           <div class="year-shelf-row${hl ? ' has-hl' : ''}">${covers}${spines}</div>
           <div class="shelf-stats-bar">
             <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">인생작 ${favCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === '5star' ? ' active' : ''}" data-hl-yr="${y}" data-hl="5star">별점 5점 ${fiveCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === 'club' ? ' active' : ''}" data-hl-yr="${y}" data-hl="club">독서모임 ${clubCount}권</button>
-          </div>
+          </div>` : ''}
         </div>`;
       }).join('');
       box.innerHTML = favShowcaseHTML + shelvesHTML;
@@ -2295,6 +2334,14 @@
           el.onclick = () => openQuoteActions(el.dataset.fqBid, el.dataset.fqQid);
         });
       }
+      box.querySelectorAll('[data-toggle-yr]').forEach(btn => {
+        btn.onclick = () => {
+          const yr = btn.dataset.toggleYr;
+          if (window._expandedShelfYears.has(yr)) window._expandedShelfYears.delete(yr);
+          else window._expandedShelfYears.add(yr);
+          renderTower();
+        };
+      });
       box.querySelectorAll('[data-hl-yr]').forEach(btn => {
         btn.onclick = () => {
           const yr = btn.dataset.hlYr, mode = btn.dataset.hl;
