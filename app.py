@@ -343,13 +343,14 @@ def _fetch_json(url, timeout=5):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return _json_mod.loads(r.read().decode("utf-8"))
 
-def _lookup_author_meta(raw_name):
+def _lookup_author_meta(raw_name, orig_title=""):
     name = re.split(r'[·,/]', str(raw_name or ''))[0].strip()
     name = re.sub(r'\s*(지음|글|저|엮음|옮김|역)$', '', name).strip()
     if not name:
         return {"name": "", "label": ""}
-    if name in _AUTHOR_CACHE:
-        return _AUTHOR_CACHE[name]
+    ck = f"{name}||{orig_title}" if orig_title else name
+    if ck in _AUTHOR_CACHE:
+        return _AUTHOR_CACHE[ck]
     nat, years, gender, qid = "", "", "", ""
     extract = ""
 
@@ -433,6 +434,73 @@ def _lookup_author_meta(raw_name):
         cand_nat = m_nat.group(1).strip()
         nat = "" if cand_nat in ("대한민국", "한국", "한국의", "낭만주", "낭만주의", "대표적", "저명한", "유명한", "현대", "근대", "고대") else cand_nat
 
+    # 2.5) Fallback: Wikidata search in Korean (catches foreign authors missing ko.wikipedia, e.g. 에드 콘웨이 -> Ed Conway)
+    if not qid:
+        try:
+            wbq = urllib.parse.urlencode({
+                "action": "wbsearchentities", "search": name,
+                "language": "ko", "uselang": "ko", "limit": "5", "format": "json",
+            })
+            wbd = _fetch_json("https://www.wikidata.org/w/api.php?" + wbq)
+            for h in (wbd.get("search") or []):
+                cand_q = h.get("id", "")
+                if not cand_q:
+                    continue
+                cd = _fetch_json(f"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={cand_q}&props=claims&format=json")
+                cc = (cd.get("entities", {}).get(cand_q, {}) or {}).get("claims", {}) or {}
+                p31 = cc.get("P31") or []
+                is_human = any((x.get("mainsnak", {}).get("datavalue", {}).get("value", {}) or {}).get("id") == "Q5" for x in p31)
+                if is_human:
+                    qid = cand_q
+                    break
+        except Exception:
+            pass
+
+    # 2.6) Fallback: if still no qid and we have an English/foreign orig_title, resolve English author via OpenLibrary -> Wikidata EN
+    if not qid and orig_title:
+        try:
+            short_t = re.split(r'[:：(/]', str(orig_title))[0].strip()
+            short_t = re.sub(r'^EN:\s*', '', short_t, flags=re.I).strip()
+            if short_t and re.search(r'[A-Za-z]{2,}', short_t):
+                olq = urllib.parse.urlencode({"title": short_t, "limit": "5"})
+                old = _fetch_json("https://openlibrary.org/search.json?" + olq, timeout=6)
+                # Score docs by how well their title+subtitle match orig_title (prevents picking wrong book like Peter Menzel's Material World!)
+                orig_norm = re.sub(r'[^a-z0-9 ]+', ' ', re.sub(r'^EN:\s*', '', str(orig_title), flags=re.I).lower()).strip()
+                orig_words = set(w for w in orig_norm.split() if len(w) >= 3)
+                ranked = sorted(
+                    (old.get("docs") or []),
+                    key=lambda doc: (
+                        sum(1 for w in orig_words if w in re.sub(r'[^a-z0-9 ]+', ' ', f"{doc.get('title','')} {doc.get('subtitle','')}".lower())),
+                        int(doc.get("first_publish_year") or 0),
+                    ),
+                    reverse=True,
+                )
+                cands = []
+                for doc in ranked[:5]:
+                    for an in (doc.get("author_name") or [])[:2]:
+                        if an and an not in cands:
+                            cands.append(an)
+                # Prefer author whose surname initials/name match via en.wikipedia/wikidata
+                for en_name in cands[:4]:
+                    wbq_en = urllib.parse.urlencode({
+                        "action": "wbsearchentities", "search": en_name,
+                        "language": "en", "limit": "3", "format": "json",
+                    })
+                    wbd_en = _fetch_json("https://www.wikidata.org/w/api.php?" + wbq_en, timeout=5)
+                    for h in (wbd_en.get("search") or []):
+                        cand_q = h.get("id", "")
+                        if not cand_q:
+                            continue
+                        desc = (h.get("description") or "").lower()
+                        if any(k in desc for k in ("author", "writer", "novelist", "journalist", "economist", "philosopher", "poet", "historian", "professor")):
+                            # Match Korean author name loosely only if there is a single strong hit OR check ko label
+                            qid = cand_q
+                            break
+                    if qid:
+                        break
+        except Exception:
+            pass
+
     # 3) Wikidata entity lookup for gender (P21) + birth/death fallback (P569/P570) + nationality fallback (P27)
     if qid:
         try:
@@ -477,8 +545,9 @@ def _lookup_author_meta(raw_name):
 
     parts = [x for x in (nat, gender, years) if x]
     res = {"name": name, "nationality": nat, "gender": gender, "years": years, "label": " · ".join(parts)}
-    _AUTHOR_CACHE[name] = res
+    _AUTHOR_CACHE[ck] = res
     return res
+
 
 _TITLE_CACHE = {}
 
@@ -693,7 +762,8 @@ def api_book_titles():
 @app.get("/api/author")
 def api_author():
     name = (request.args.get("name") or "").strip()
-    return jsonify(_lookup_author_meta(name))
+    orig = (request.args.get("orig") or "").strip()
+    return jsonify(_lookup_author_meta(name, orig))
 
 if __name__ == "__main__":
     app.run()

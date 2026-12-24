@@ -36,7 +36,7 @@
     --danger: #C94040;
     --shadow-cover: 0 6px 18px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
     --shadow-sheet: 0 18px 48px rgba(0, 0, 0, 0.18);
-    --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     --font-serif: "Hahmlet", "Noto Serif KR", Georgia, serif;
     --nav-h: 58px;
   }
@@ -973,10 +973,52 @@
   .star-picker { display: flex; gap: 6px; }
   .star-btn { font-size: 22px; color: var(--line-mid); line-height: 1; padding: 2px; }
   .star-btn.on { color: #D98A2B; }
-  .tpl-chips { display: flex; gap: 6px; margin-bottom: 6px; }
+  .tpl-chips { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
   .tpl-chip {
     padding: 5px 10px; border: 1px solid var(--line-mid); border-radius: 99px;
     font-size: 11.5px; font-weight: 600; color: var(--text-sub);
+  }
+  .tpl-chip-expand {
+    margin-left: auto; padding: 5px 10px; border: 1px solid var(--line-mid); border-radius: 99px;
+    font-size: 11.5px; font-weight: 700; color: var(--text); background: var(--bg);
+  }
+  .note-fs-overlay {
+    position: fixed; inset: 0; z-index: 260;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: popIn 0.14s ease-out;
+  }
+  .note-fs-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0;
+  }
+  .note-fs-title {
+    flex: 1; min-width: 0; text-align: center;
+    font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .note-fs-btn {
+    padding: 8px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
+    color: var(--text-sub); flex-shrink: 0;
+  }
+  .note-fs-btn.primary {
+    background: var(--accent); color: var(--accent-inv);
+  }
+  .note-fs-bar {
+    display: flex; align-items: center; gap: 6px; padding: 10px 16px 8px;
+    border-bottom: 1px solid var(--line-soft); flex-shrink: 0;
+  }
+  .note-fs-textarea {
+    flex: 1; min-height: 0; width: 100%; border: none; outline: none; resize: none;
+    background: transparent; color: var(--text);
+    padding: 16px 18px 28px; font-size: 15.5px; line-height: 1.75;
+    font-family: inherit;
+  }
+  .note-fs-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 18px 12px; border-top: 1px solid var(--line-soft);
+    font-size: 12px; color: var(--text-muted); flex-shrink: 0;
   }
   .toast {
     position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
@@ -2449,7 +2491,7 @@
               ${b.status === 'reading' ? `<button type="button" id="actPin" aria-label="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" title="${b.pinned ? '고정 해제' : '맨 앞에 고정'}" style="background:none;border:none;padding:2px 4px;font-size:15px;line-height:1;opacity:${b.pinned ? '1' : '0.32'};filter:${b.pinned ? 'none' : 'grayscale(1)'};flex-shrink:0;align-self:center;">📌</button>` : ''}
             </div>
             <div class="ba-sub">${esc([b.author, b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
-            <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(b.authorMeta || '')}</div>
+            <div id="baAuthorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">${esc(String(b.authorMeta || '').replace(/(^|·\s*)여(?=\s*·|\s*$)/g, '$1♀').replace(/(^|·\s*)남(?=\s*·|\s*$)/g, '$1♂'))}</div>
           </div>
           ${b.status === 'reading' ? (() => {
             const _pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
@@ -2482,15 +2524,24 @@
       <div id="baQuotesList" style="margin-top:12px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
     `);
     const q = id => modalBox.querySelector(id);
-    if (b.author && !b.authorMeta) {
-      fetch('api/author?name=' + encodeURIComponent(b.author))
+    const _fmtMeta = s => String(s || '').replace(/(^|·\s*)여(?=\s*·|\s*$)/g, '$1♀').replace(/(^|·\s*)남(?=\s*·|\s*$)/g, '$1♂');
+    if (b.author && (!b.authorMeta || b.authorMetaVer !== 3 || /(^|·\s*)[여남](?=\s*·|\s*$)/.test(b.authorMeta))) {
+      const _origQ = b.origTitleLabel ? '&orig=' + encodeURIComponent(b.origTitleLabel) : '';
+      fetch('api/author?name=' + encodeURIComponent(b.author) + _origQ)
         .then(r => r.ok ? r.json() : null)
         .then(d => {
           if (d && d.label) {
-            b.authorMeta = d.label;
+            b.authorMeta = _fmtMeta(d.label);
+            b.authorMetaVer = 3;
             saveBooks();
             const el = modalBox.querySelector('#baAuthorMeta');
-            if (el) el.textContent = d.label;
+            if (el) el.textContent = b.authorMeta;
+          } else if (d) {
+            b.authorMeta = '';
+            b.authorMetaVer = 3;
+            saveBooks();
+            const el = modalBox.querySelector('#baAuthorMeta');
+            if (el) el.textContent = '';
           }
         }).catch(() => {});
     }
@@ -2994,8 +3045,9 @@
           <div class="tpl-chips">
             <button type="button" class="tpl-chip" id="tplLit">+ 문학 노트</button>
             <button type="button" class="tpl-chip" id="tplNon">+ 비문학 노트</button>
+            <button type="button" class="tpl-chip-expand" id="btnExpandMemo">크게 쓰기 ⤢</button>
           </div>
-          <textarea class="field-textarea" id="mbMemo" placeholder="감상이나 메모">${esc(b.memo || '')}</textarea>
+          <textarea class="field-textarea" id="mbMemo" placeholder="감상이나 메모" style="min-height:140px;">${esc(b.memo || '')}</textarea>
         </div>
         <button type="button" class="btn-solid btn-full" id="btnSaveManual">${existing ? '수정 저장' : '책 추가'}</button>
       </div>
@@ -3017,8 +3069,78 @@
         modalBox.querySelectorAll('#starPicker .star-btn').forEach(x => x.classList.toggle('on', parseInt(x.dataset.n, 10) <= chosenRating));
       };
     });
-    modalBox.querySelector('#tplLit').onclick = () => { const ta = modalBox.querySelector('#mbMemo'); ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${NOTE_TEMPLATES.lit}` : NOTE_TEMPLATES.lit; };
-    modalBox.querySelector('#tplNon').onclick = () => { const ta = modalBox.querySelector('#mbMemo'); ta.value = ta.value.trim() ? `${ta.value.trim()}\n\n${NOTE_TEMPLATES.nonlit}` : NOTE_TEMPLATES.nonlit; };
+    const openNoteFs = (initialText, autoFocus = true) => {
+      const prev = document.getElementById('noteFsOverlay');
+      if (prev) prev.remove();
+      const titleLbl = (modalBox.querySelector('#mbTitle')?.value || b.title || '독서 노트').trim();
+      const ov = document.createElement('div');
+      ov.id = 'noteFsOverlay';
+      ov.className = 'note-fs-overlay';
+      ov.innerHTML = `
+        <div class="note-fs-head">
+          <button type="button" class="note-fs-btn" id="noteFsCancel">취소</button>
+          <div class="note-fs-title">${esc(titleLbl)}</div>
+          <button type="button" class="note-fs-btn primary" id="noteFsApply">적용</button>
+        </div>
+        <div class="note-fs-bar">
+          <button type="button" class="tpl-chip" id="noteFsLit">문학 노트</button>
+          <button type="button" class="tpl-chip" id="noteFsNon">비문학 노트</button>
+          <button type="button" class="tpl-chip" id="noteFsClear" style="margin-left:auto;color:var(--danger);border-color:var(--line-soft);">비우기</button>
+        </div>
+        <textarea class="note-fs-textarea" id="noteFsTa" placeholder="편하게 독서 노트를 적어 보세요">${esc(initialText)}</textarea>
+        <div class="note-fs-foot">
+          <span id="noteFsLen">0자</span>
+          <span>‘적용’ 후 ‘수정 저장’을 눌러야 최종 저장돼요</span>
+        </div>
+      `;
+      document.body.appendChild(ov);
+      const fsTa = ov.querySelector('#noteFsTa');
+      const lenEl = ov.querySelector('#noteFsLen');
+      const syncLen = () => { lenEl.textContent = `${fsTa.value.length}자`; };
+      syncLen();
+      fsTa.addEventListener('input', syncLen);
+      const applyTpl = (tpl) => {
+        const cur = fsTa.value.trim();
+        const litT = NOTE_TEMPLATES.lit.trim();
+        const nonT = NOTE_TEMPLATES.nonlit.trim();
+        if (!cur || cur === litT || cur === nonT) {
+          fsTa.value = tpl;
+        } else if (cur.includes(tpl.trim())) {
+          showToast('이미 들어가 있는 템플릿이에요.');
+        } else {
+          fsTa.value = `${cur}\n\n${tpl}`;
+        }
+        syncLen();
+        fsTa.focus();
+      };
+      ov.querySelector('#noteFsLit').onclick = () => applyTpl(NOTE_TEMPLATES.lit);
+      ov.querySelector('#noteFsNon').onclick = () => applyTpl(NOTE_TEMPLATES.nonlit);
+      ov.querySelector('#noteFsClear').onclick = () => { fsTa.value = ''; syncLen(); fsTa.focus(); };
+      ov.querySelector('#noteFsCancel').onclick = () => ov.remove();
+      ov.querySelector('#noteFsApply').onclick = () => {
+        const ta = modalBox.querySelector('#mbMemo');
+        if (ta) ta.value = fsTa.value;
+        ov.remove();
+        showToast('노트에 반영했어요.');
+      };
+      if (autoFocus) setTimeout(() => { fsTa.focus(); }, 60);
+    };
+    const appendAndExpand = (tpl) => {
+      const ta = modalBox.querySelector('#mbMemo');
+      const cur = ta.value.trim();
+      const litT = NOTE_TEMPLATES.lit.trim();
+      const nonT = NOTE_TEMPLATES.nonlit.trim();
+      let next;
+      if (!cur || cur === litT || cur === nonT) next = tpl;
+      else if (cur.includes(tpl.trim())) next = ta.value;
+      else next = `${cur}\n\n${tpl}`;
+      ta.value = next;
+      openNoteFs(next, true);
+    };
+    modalBox.querySelector('#tplLit').onclick = () => appendAndExpand(NOTE_TEMPLATES.lit);
+    modalBox.querySelector('#tplNon').onclick = () => appendAndExpand(NOTE_TEMPLATES.nonlit);
+    const expBtn = modalBox.querySelector('#btnExpandMemo');
+    if (expBtn) expBtn.onclick = () => openNoteFs(modalBox.querySelector('#mbMemo').value, true);
     modalBox.querySelectorAll('#swatchRow .swatch').forEach(sw => {
       sw.onclick = () => { chosenColor = sw.dataset.c; modalBox.querySelectorAll('#swatchRow .swatch').forEach(x => x.classList.toggle('active', x === sw)); };
     });
