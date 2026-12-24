@@ -562,6 +562,74 @@
     50% { opacity: 1.0; }
   }
 
+  /* ── All Shelf: favorites & quotes ── */
+  .shelf-genre-pill {
+    display: inline-block; background: var(--bg-soft); color: var(--text);
+    font-weight: 700; font-size: 10.5px; padding: 2px 7px; border-radius: 99px;
+    border: 1px solid var(--line-soft); vertical-align: middle; margin-left: 2px;
+  }
+  .fq-section {
+    margin-top: 28px; padding-top: 20px; border-top: 1.5px solid var(--line);
+  }
+  .fq-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .fq-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+  .fq-sub-head {
+    font-size: 14px; font-weight: 700; color: var(--text-sub);
+    margin: 16px 0 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .fq-sub-head span { color: var(--text-muted); font-weight: 500; }
+  .fq-cover-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px;
+    margin-bottom: 16px;
+  }
+  .fq-book-card {
+    background: none; border: none; padding: 0; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  }
+  .fq-book-cover {
+    width: 100%; aspect-ratio: 2 / 3; border-radius: 3px; overflow: hidden;
+    box-shadow: 0 3px 9px rgba(0,0,0,0.12); background: var(--bg-soft);
+  }
+  .fq-book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fq-book-t {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fq-book-a {
+    font-size: 11.5px; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fq-quote-list { display: flex; flex-direction: column; gap: 8px; }
+  .fq-quote-card {
+    background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: 8px;
+    padding: 12px 13px; text-align: left; cursor: pointer; width: 100%;
+    font: inherit; color: var(--text);
+  }
+  .fq-quote-card:active { opacity: 0.78; }
+  .fq-quote-text {
+    font-family: var(--font-serif); font-size: 15px; line-height: 1.72;
+    color: var(--text); word-break: keep-all; white-space: pre-wrap; margin: 0;
+  }
+  .fq-quote-review {
+    font-size: 13.5px; color: var(--text-sub); margin-top: 8px; line-height: 1.5;
+  }
+  .fq-quote-meta {
+    font-size: 12.5px; color: var(--text-muted); margin-top: 9px;
+  }
+  .fq-kw-group { margin-bottom: 14px; }
+  .fq-kw-head {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 7px;
+    font-size: 12px; font-weight: 700; color: var(--text);
+  }
+  .fq-kw-badge {
+    font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+    background: var(--bg-soft); border: 1px solid var(--line-soft); color: var(--text-sub);
+  }
+  .fq-kw-count { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
   /* ── Calendar View ── */
   .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; margin-bottom: 10px; }
   .cal-title { font-size: 23px; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
@@ -725,11 +793,13 @@
   .year-shelf-head strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
   .year-shelf-row {
     display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; scrollbar-width: none;
-    padding: 8px 4px 0; border-bottom: 1.5px solid var(--line); min-height: 146px;
+    padding: 20px 4px 0; border-bottom: 1.5px solid var(--line); min-height: 236px;
   }
   .year-shelf-row::-webkit-scrollbar { display: none; }
+  .year-shelf-row .spine-title { font-size: 13px; max-height: 148px; }
+  .year-shelf-row .spine-author { font-size: 10px; max-height: 54px; }
   .shelf-cover {
-    flex: 0 0 auto; width: 78px; aspect-ratio: 2 / 3; border-radius: 2px 2px 0 0; overflow: hidden;
+    flex: 0 0 auto; width: 124px; aspect-ratio: 2 / 3; border-radius: 2px 2px 0 0; overflow: hidden;
     box-shadow: 0 4px 12px rgba(0,0,0,0.16); position: relative; cursor: pointer;
   }
   .shelf-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1099,6 +1169,7 @@
         <button type="button" class="tpl-chip" id="btnFavPick">♡ 인생작 선택</button>
       </div>
       <div id="allShelfList"></div>
+      <div id="allFavQuotesSection"></div>
     </div>
   </section>
 
@@ -1362,6 +1433,7 @@
   let annualGoal = loadGoal();
   let awardsMap = loadAwards();
   let lettersMap = loadLetters();
+  let fqQuoteMode = 'card';
   let quoteStyle = 'postit';
   let wishCollapsed = false;
   let wishAutoTimer = null;
@@ -2047,17 +2119,27 @@
         Object.entries(mCnt).forEach(([m, c]) => { if (c > topMC) { topMC = c; topM = `${m}월`; } });
         const favCount = arr.filter(b => b.favorite).length;
         const fiveCount = arr.filter(b => b.rating === 5).length;
+        const gCnt = {};
+        arr.forEach(b => {
+          const g = String(b.genre || '').split(/[,·/]/)[0].trim();
+          if (g) gCnt[g] = (gCnt[g] || 0) + 1;
+        });
+        let topG = '', topGC = 0;
+        Object.entries(gCnt).forEach(([g, c]) => { if (c > topGC) { topGC = c; topG = g; } });
+        const curYrStr = String(new Date().getFullYear());
+        const goalPct = (y === curYrStr && annualGoal > 0) ? Math.round((arr.length / annualGoal) * 100) : null;
+        const goalLabel = goalPct !== null ? ` (${annualGoal}권 · ${goalPct}%)` : '';
+        const metaParts = [`${yrPages.toLocaleString()}p`];
+        if (topM) metaParts.push(`많이 읽은 달 ${topM}`);
+        if (topG) metaParts.push(`가장 많이 읽은 분야 <span class="shelf-genre-pill">${esc(topG)} · ${topGC}권</span>`);
 
         const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5);
-        let favs = arr.filter(b => b.favorite).slice(0, 2);
-        if (favs.length < 2) {
-          arr.forEach(b => { if (favs.length < 2 && !favs.includes(b)) favs.push(b); });
-        }
+        const favs = arr.filter(b => b.favorite).slice(0, 2);
         const favIds = new Set(favs.map(b => b.id));
         const covers = favs.map(b => `<button type="button" class="shelf-cover${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.favorite ? '♥' : '♡'}</span>` : ''}</button>`).join('');
         const spines = arr.filter(b => !favIds.has(b.id)).map((b, i) => {
-          const w = Math.max(18, Math.min(32, Math.round(16 + (b.pages || 260) / 36)));
-          const h = 118 + ((b.title.length * 5 + i * 9) % 16);
+          const w = Math.max(29, Math.min(51, Math.round((16 + (b.pages || 260) / 36) * 1.6)));
+          const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 1.6);
           if (b.spine) {
             return `<button type="button" class="spine has-spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}"></button>`;
           }
@@ -2065,7 +2147,7 @@
           return `<button type="button" class="spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span></button>`;
         }).join('');
         return `<div class="year-shelf-block">
-          <div class="year-shelf-head"><strong>${y}</strong><span style="font-size:11.5px;color:var(--text-muted);">${arr.length}권 · ${yrPages.toLocaleString()}p${topM ? ` · 많이 읽은 달 ${topM}` : ''}</span></div>
+          <div class="year-shelf-head" style="flex-wrap:wrap;gap:4px;"><strong>${y} <span style="font-size:12px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></strong><span style="font-size:11px;color:var(--text-muted);">${metaParts.join(' · ')}</span></div>
           <div class="year-shelf-row${hl ? ' has-hl' : ''}">${covers}${spines}</div>
           <div class="shelf-stats-bar">
             <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">인생작 ${favCount}권</button>
@@ -2074,6 +2156,83 @@
         </div>`;
       }).join('');
       box.innerHTML = favShowcaseHTML + shelvesHTML;
+      const fqBox = document.getElementById('allFavQuotesSection');
+      if (fqBox) {
+        const fiveBooks = done.filter(b => b.rating === 5);
+        const allQs = [];
+        books.forEach(b => (b.quotes || []).forEach(q => allQs.push({ book: b, q })));
+        allQs.sort((a, b) => (b.q.createdAt || 0) - (a.q.createdAt || 0));
+
+        const fiveGridHTML = fiveBooks.length ? `
+          <div class="fq-sub-head">★★★★★ 별점 5점 <span>${fiveBooks.length}권</span></div>
+          <div class="fq-cover-grid">
+            ${fiveBooks.map(b => `
+              <button type="button" class="fq-book-card" data-fq-book="${esc(b.id)}">
+                <div class="fq-book-cover">${coverHTML(b)}</div>
+                <div class="fq-book-t">${esc(b.title)}</div>
+                <div class="fq-book-a">${esc((b.author || '').split('·')[0].trim())}</div>
+              </button>
+            `).join('')}
+          </div>` : '';
+
+        let quotesHTML = '';
+        if (!allQs.length) {
+          quotesHTML = `<div class="empty-inline">저장한 구절이 쌓이면 여기에 모아 보여 드려요.</div>`;
+        } else if (fqQuoteMode === 'card') {
+          quotesHTML = `<div class="fq-quote-list">${allQs.map(({ book, q }) => {
+            const meta = [book.title, (book.author || '').split('·')[0].trim(), q.page ? `${q.page}p` : ''].filter(Boolean).join(' · ');
+            return `<button type="button" class="fq-quote-card" data-fq-bid="${esc(book.id)}" data-fq-qid="${esc(q.id)}">
+              <p class="fq-quote-text">${esc(q.text)}</p>
+              ${q.review ? `<div class="fq-quote-review">${esc(q.review)}</div>` : ''}
+              ${q.tags && q.tags.length ? `<div class="quote-tags">${q.tags.map(t => `<span class="q-tag">#${esc(t)}</span>`).join('')}</div>` : ''}
+              <div class="fq-quote-meta">${esc(meta)}</div>
+            </button>`;
+          }).join('')}</div>`;
+        } else {
+          const grouped = {};
+          allQs.forEach(item => {
+            const tags = (item.q.tags && item.q.tags.length) ? item.q.tags : ['기타'];
+            tags.forEach(t => { if (!grouped[t]) grouped[t] = []; grouped[t].push(item); });
+          });
+          const keys = Object.keys(grouped).sort((a, b) => a === '기타' ? 1 : b === '기타' ? -1 : grouped[b].length - grouped[a].length);
+          quotesHTML = keys.map(k => `
+            <div class="fq-kw-group">
+              <div class="fq-kw-head"><span class="fq-kw-badge">#${esc(k)}</span><span class="fq-kw-count">${grouped[k].length}개</span></div>
+              <div class="fq-quote-list">${grouped[k].map(({ book, q }) => {
+                const meta = [book.title, (book.author || '').split('·')[0].trim(), q.page ? `${q.page}p` : ''].filter(Boolean).join(' · ');
+                return `<button type="button" class="fq-quote-card" data-fq-bid="${esc(book.id)}" data-fq-qid="${esc(q.id)}">
+                  <p class="fq-quote-text">${esc(q.text)}</p>
+                  ${q.review ? `<div class="fq-quote-review">${esc(q.review)}</div>` : ''}
+                  <div class="fq-quote-meta">${esc(meta)}</div>
+                </button>`;
+              }).join('')}</div>
+            </div>`).join('');
+        }
+
+        fqBox.innerHTML = (fiveBooks.length || allQs.length) ? `
+          <div class="fq-section">
+            <div class="fq-head">
+              <h2 class="fq-title">별점 · 구절 모아보기</h2>
+              ${allQs.length ? `<div class="seg" role="group" aria-label="구절 보기 방식">
+                <button type="button" id="fqModeCard" class="${fqQuoteMode === 'card' ? 'active' : ''}">카드형</button>
+                <button type="button" id="fqModeKw" class="${fqQuoteMode === 'kw' ? 'active' : ''}">키워드별</button>
+              </div>` : ''}
+            </div>
+            ${fiveGridHTML}
+            ${allQs.length ? `<div class="fq-sub-head">기억할 구절 <span>${allQs.length}개</span></div>${quotesHTML}` : ''}
+          </div>` : '';
+
+        const mc = fqBox.querySelector('#fqModeCard');
+        const mk = fqBox.querySelector('#fqModeKw');
+        if (mc) mc.onclick = () => { fqQuoteMode = 'card'; renderTower(); };
+        if (mk) mk.onclick = () => { fqQuoteMode = 'kw'; renderTower(); };
+        fqBox.querySelectorAll('[data-fq-book]').forEach(el => {
+          el.onclick = () => openBookActions(el.dataset.fqBook);
+        });
+        fqBox.querySelectorAll('[data-fq-bid]').forEach(el => {
+          el.onclick = () => openQuoteActions(el.dataset.fqBid, el.dataset.fqQid);
+        });
+      }
       box.querySelectorAll('[data-hl-yr]').forEach(btn => {
         btn.onclick = () => {
           const yr = btn.dataset.hlYr, mode = btn.dataset.hl;
