@@ -766,14 +766,16 @@
     gap: 1px; padding: 14px 4px 10px; min-height: 180px; width: 100%;
     border-bottom: 1.5px solid var(--line);
   }
-  .tower-stage.multi-col { display: grid; align-items: end; gap: 10px; }
-  .tower-stage.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tower-stage.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-  .tower-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; width: 100%; min-width: 0; }
-  .tower-stage.cols-2 .fb-title { font-size: 8.5px; }
-  .tower-stage.cols-2 .fb-pages { display: none; }
-  .tower-stage.cols-3 .fb-title { font-size: 7.5px; }
-  .tower-stage.cols-3 .fb-pages { display: none; }
+  .tower-stage.multi-col {
+    display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-start;
+    gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tower-stage.multi-col::-webkit-scrollbar { display: none; }
+  .tower-col {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    gap: 1px; width: 100%; min-width: 0; flex: 0 0 100%; scroll-snap-align: center;
+  }
   .flat-book {
     border-radius: 2px; padding: 0 9px; display: flex; align-items: center; justify-content: space-between;
     gap: 6px; cursor: pointer;
@@ -2068,18 +2070,18 @@
       stage.classList.toggle('cols-2', cols === 2);
       stage.classList.toggle('cols-3', cols === 3);
       const renderFlatBook = (b, i) => {
-        const hBase = cols === 1 ? 14 : (cols === 2 ? 12 : 10);
-        const hMin = cols === 1 ? 18 : (cols === 2 ? 15 : 13);
-        const hMax = cols === 1 ? 38 : (cols === 2 ? 28 : 22);
-        const maxSpH = cols === 1 ? 46 : (cols === 2 ? 32 : 24);
-        const h = Math.max(hMin, Math.min(hMax, Math.round(hBase + (b.pages || 260) / (cols === 1 ? 24 : 34))));
-        const wPct = (cols === 1 ? 86 : 90) + ((b.title.length * 11 + i * 7) % (cols === 1 ? 13 : 9));
-        const offX = cols === 1 ? ((i % 2 === 0 ? -1 : 1) * (2 + (i * 3) % 5)) : ((i % 2 === 0 ? -1 : 1) * 1);
+        const hBase = 14;
+        const hMin = 18;
+        const hMax = 38;
+        const maxSpH = 46;
+        const h = Math.max(hMin, Math.min(hMax, Math.round(hBase + (b.pages || 260) / 24)));
+        const wPct = 86 + ((b.title.length * 11 + i * 7) % 13);
+        const offX = (i % 2 === 0 ? -1 : 1) * (2 + (i * 3) % 5);
         if (b.spineH) {
           return `<button type="button" class="flat-book has-spine" data-book-id="${esc(b.id)}" style="width:${wPct}%;height:auto;transform:translateX(${offX}px);display:block;" aria-label="${esc(b.title)}"><img class="flat-spine-img" src="${esc(b.spineH)}" alt="${esc(b.title)}" style="width:100%;height:auto;max-height:${maxSpH}px;object-fit:fill;display:block;border-radius:2px;"></button>`;
         }
         const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
-        return `<button type="button" class="flat-book" data-book-id="${esc(b.id)}" style="width:${wPct}%;height:${h}px;transform:translateX(${offX}px);background:${esc(b.color)};color:${fg};padding:0 ${cols === 1 ? 9 : 5}px;">
+        return `<button type="button" class="flat-book" data-book-id="${esc(b.id)}" style="width:${wPct}%;height:${h}px;transform:translateX(${offX}px);background:${esc(b.color)};color:${fg};padding:0 9px;">
           <span class="fb-title">${esc(b.title)}</span>
           <span class="fb-pages">${b.pages ? `${b.pages}p` : ''}</span>
         </button>`;
@@ -2099,7 +2101,23 @@
           const desc = colBooks.slice().reverse();
           return `<div class="tower-col">${desc.map((b, j) => renderFlatBook(b, cIdx * 100 + j)).join('')}</div>`;
         }).join('');
+        stage.scrollLeft = 0;
         stage.querySelectorAll('.flat-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
+      }
+      const oldHint = document.getElementById('towerSwipeHint');
+      if (oldHint) oldHint.remove();
+      if (cols > 1) {
+        const hint = document.createElement('div');
+        hint.id = 'towerSwipeHint';
+        hint.style.cssText = 'text-align:center;font-size:11px;color:var(--text-muted);margin:6px 0 -8px;letter-spacing:-0.01em;';
+        hint.textContent = `← 좌우로 밀어서 ${cols}단 보기 (1/${cols}) →`;
+        stage.after(hint);
+        stage.onscroll = () => {
+          const cur = Math.min(cols, Math.max(1, Math.round(stage.scrollLeft / Math.max(1, stage.clientWidth)) + 1));
+          hint.textContent = `← 좌우로 밀어서 ${cols}단 보기 (${cur}/${cols}) →`;
+        };
+      } else {
+        stage.onscroll = null;
       }
       const qCount = list.reduce((acc, b) => acc + (b.quotes || []).length, 0);
       const avgPages = list.length ? Math.round(totalPages / list.length) : 0;
