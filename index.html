@@ -578,6 +578,22 @@
     width: 100%; height: 100%; padding: 3px; display: flex; align-items: center; justify-content: center;
     text-align: center; font-size: 7.5px; font-weight: 700; line-height: 1.1; color: #fff; word-break: keep-all;
   }
+  
+  .cal-cover.is-reading {
+    opacity: 0.56;
+  }
+  @keyframes dashFlowSparkle {
+    0%   { background-position: 0 0; opacity: 0.72; filter: brightness(0.95); }
+    50%  { background-position: 13px 0; opacity: 1; filter: brightness(1.22); }
+    100% { background-position: 26px 0; opacity: 0.72; filter: brightness(0.95); }
+  }
+  .cal-span-bar.is-reading {
+    background: repeating-linear-gradient(90deg, var(--bar-c) 0 8px, color-mix(in srgb, var(--bar-c) 24%, transparent) 8px 13px) !important;
+    background-size: 26px 100% !important;
+    height: 6px;
+    animation: dashFlowSparkle 2.2s ease-in-out infinite;
+  }
+
   .cal-span-bar {
     position: absolute; height: 4px; border-radius: 2px; z-index: 1; opacity: 0.72; pointer-events: none;
   }
@@ -1565,14 +1581,15 @@
       const barHTML = calShowTape ? bars.slice(0, 3).map((bar, idx) => {
         const left = ((bar.cs + 0.5) / 7) * 100;
         const right = 100 - (((bar.ce + 0.5) / 7) * 100);
-        return `<div class="cal-span-bar" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${25 + idx * 7}px;background:${esc(bar.book.color)};"></div>`;
+        const isR = bar.book.status === 'reading';
+        return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${25 + idx * 7}px;${isR ? `--bar-c:${esc(bar.book.color)};` : `background:${esc(bar.book.color)};`}"></div>`;
       }).join('') : '';
       return `<div class="cal-week${!calShowCover ? ' compact' : ''}">
         ${barHTML}
         ${days.map(d => {
           const list = byEnd.get(d.key) || [];
           const inner = calShowCover
-            ? `<div class="cal-covers">${list.slice(0, 2).map(b => `<button type="button" class="cal-cover" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`).join('')}</div>`
+            ? `<div class="cal-covers">${list.slice(0, 2).map(b => `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`).join('')}</div>`
             : `<div class="cal-dot-row">${list.map(b => `<button type="button" class="cal-dot" data-book-id="${esc(b.id)}" style="background:${esc(b.color)}"></button>`).join('')}</div>`;
           return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}"><div class="cal-day-num">${p(d.date.getDate())}</div>${inner}</div>`;
         }).join('')}
