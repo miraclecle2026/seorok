@@ -1414,6 +1414,7 @@
     b.isbn = String(b.isbn || '');
     b.rating = Math.max(0, Math.min(5, parseInt(b.rating, 10) || 0));
     b.favorite = !!b.favorite;
+    b.yearBest = !!b.yearBest;
     b.isBookClub = !!b.isBookClub;
     b.pinned = !!b.pinned;
     if (Array.isArray(b.sources)) {
@@ -2246,20 +2247,20 @@
         const isOpen = isCurrentYr || favPickMode || window._expandedShelfYears.has(y);
 
         const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub);
-        const favs = arr.filter(b => b.favorite).slice(0, 2);
-        const favIds = new Set(favs.map(b => b.id));
+        const bests = arr.filter(b => b.yearBest).slice(0, 2);
+        const bestIds = new Set(bests.map(b => b.id));
         const shelfItemsHTML = arr.map((b, i) => {
-          if (favIds.has(b.id)) {
-            return `<button type="button" class="shelf-cover${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.favorite ? '♥' : '♡'}</span>` : ''}</button>`;
+          if (bestIds.has(b.id)) {
+            return `<button type="button" class="shelf-cover${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.yearBest ? '♥' : '♡'}</span>` : ''}</button>`;
           }
           const w = Math.round(Math.max(18, Math.min(32, Math.round(16 + (b.pages || 260) / 36))) * 2.2);
           const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 2.2);
-          const badge = favPickMode ? `<span class="fav-badge" style="top:4px;left:50%;right:auto;transform:translateX(-50%);pointer-events:none;">${b.favorite ? '♥' : '♡'}</span>` : '';
+          const badge = favPickMode ? `<span class="fav-badge" style="top:4px;left:50%;right:auto;transform:translateX(-50%);pointer-events:none;">${b.yearBest ? '♥' : '♡'}</span>` : '';
           if (b.spine) {
-            return `<button type="button" class="spine has-spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;position:relative;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}">${badge}</button>`;
+            return `<button type="button" class="spine has-spine${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;position:relative;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}">${badge}</button>`;
           }
           const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
-          return `<button type="button" class="spine${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span>${badge}</button>`;
+          return `<button type="button" class="spine${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(b.author)}</span>${badge}</button>`;
         }).join('');
         const headHTML = isCurrentYr
           ? `<div class="year-shelf-toggle" style="cursor:default;">
@@ -2382,12 +2383,12 @@
           if (favPickMode) {
             const curYr = String(new Date().getFullYear());
             const yr = String(b.date || '').slice(0, 4) || curYr;
-            const curFavs = books.filter(x => x.status === 'done' && (String(x.date || '').slice(0, 4) || curYr) === yr && x.favorite);
-            if (!b.favorite && curFavs.length >= 2) {
+            const curBests = books.filter(x => x.status === 'done' && (String(x.date || '').slice(0, 4) || curYr) === yr && x.yearBest);
+            if (!b.yearBest && curBests.length >= 2) {
               showToast(`${yr}년 올해 베스트는 최대 2권까지 세울 수 있어요.`);
               return;
             }
-            b.favorite = !b.favorite;
+            b.yearBest = !b.yearBest;
             saveBooks(); renderTower();
             return;
           }
@@ -3282,6 +3283,7 @@
         genre: modalBox.querySelector('#mbGenre').value,
         color: chosenColor, cover: chosenCover, rating: chosenRating,
         favorite: existing ? existing.favorite : false,
+        yearBest: existing ? !!existing.yearBest : false,
         isBookClub: !!modalBox.querySelector('#mbClub')?.checked,
         sources: Array.from(modalBox.querySelectorAll('#mbSources button.active')).map(el => el.dataset.s),
         borrowedFrom: (() => {
