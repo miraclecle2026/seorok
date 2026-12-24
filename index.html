@@ -2454,7 +2454,7 @@
       'finishedAt', 'finished_at', 'completedAt', 'endDate', 'end_date', 'readDate', 'read_date',
       'date', '완독일', '날짜', '종료일', '기준일', 'createdAt', 'updatedAt', 'month'
     ]);
-    const date = parseFlexDate(dateRaw) || todayStr();
+    const date = parseFlexDate(dateRaw) || parseFlexDate(obj.id) || parseFlexDate(obj.place) || todayStr();
     const startRaw = pick(['startDate', '시작일', 'startedAt']);
     const sm = startRaw.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
     const startDate = sm ? `${sm[1]}-${sm[2].padStart(2,'0')}-${sm[3].padStart(2,'0')}` : date;
@@ -2482,7 +2482,7 @@
       id: uid('imp'), title, author, publisher, pages, currentPage, status,
       startDate, date, genre, rating, oneLine, memo, sources, isBookClub,
       color: obj.color || hashColor(title),
-      cover: typeof obj.cover === 'string' ? obj.cover : '',
+      cover: (typeof obj.cover === 'string' && obj.cover.startsWith('data:image/')) ? obj.cover : '',
       spine: typeof obj.spine === 'string' ? obj.spine : '',
       spineH: typeof obj.spineH === 'string' ? obj.spineH : '',
       quotes
@@ -2614,6 +2614,10 @@
             if (!ex.oneLine && nb.oneLine) ex.oneLine = nb.oneLine;
             if (!ex.memo && nb.memo) ex.memo = nb.memo;
             if (!ex.genre && nb.genre) ex.genre = nb.genre;
+            if (nb.date && nb.date !== todayStr() && (!ex.date || ex.date === todayStr())) {
+              ex.date = nb.date;
+              ex.startDate = nb.startDate || nb.date;
+            }
             if (nb.isBookClub) ex.isBookClub = true;
             merged++;
           }
