@@ -258,8 +258,9 @@
     .reading-slider-wrap { position: relative; padding: 6px 0 2px; }
   .reading-slider {
     -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
-    border-radius: 99px; outline: none; cursor: pointer; touch-action: pan-x;
+    border-radius: 99px; outline: none; cursor: pointer; touch-action: none;
     background: linear-gradient(to right, var(--text) var(--pct, 0%), var(--line-soft) var(--pct, 0%));
+    position: relative; z-index: 2;
   }
   .reading-slider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
@@ -2246,16 +2247,29 @@
         _sl.style.setProperty('--pct', pv + '%');
         if (q('#baProgPct')) q('#baProgPct').textContent = pv + '%';
         if (b.pages > 0 && q('#baProgPages')) q('#baProgPages').textContent = `${Math.round((pv/100)*b.pages)} / ${b.pages}p`;
+        document.querySelectorAll('.shelf-book').forEach(el => {
+          if (el.dataset.bookId === b.id) {
+            const sp = el.querySelector('.shelf-below-prog > span');
+            if (sp) sp.style.width = pv + '%';
+          }
+        });
       };
-      _sl.addEventListener('input', () => _sync(_sl.value));
-      _sl.addEventListener('change', () => {
+      let _lastSavedPct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
+      const _commit = (silent) => {
         const pv = Math.max(0, Math.min(100, Number(_sl.value) || 0));
+        if (pv === _lastSavedPct) return;
+        _lastSavedPct = pv;
         if (b.pages > 0) b.currentPage = Math.round((pv/100)*b.pages);
         b.progressPct = pv;
+        _sync(pv);
         saveBooks();
         renderHome();
-        showToast(`${pv}%로 저장했어요.`);
-      });
+        if (!silent) showToast(`${pv}%로 저장했어요.`);
+      };
+      _sl.addEventListener('input', () => _sync(_sl.value));
+      _sl.addEventListener('change', () => _commit(false));
+      _sl.addEventListener('pointerup', () => _commit(false));
+      _sl.addEventListener('touchend', () => _commit(false));
     }
     if (b.title && !b.origTitleLabel) {
       fetch(`api/book-titles?title=${encodeURIComponent(b.title)}&author=${encodeURIComponent(b.author || '')}`)
