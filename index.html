@@ -2469,17 +2469,18 @@
     const memo = pick(['memo', '메모', '독서노트', '노트', 'note', 'review']);
     const srcRaw = pick(['source', 'sources', '경로', '읽은 경로', '플랫폼', 'platform']);
     const sources = Array.isArray(obj.sources) ? obj.sources : (srcRaw ? srcRaw.split(/[,·/]/).map(s => s.trim()).filter(Boolean) : []);
-    const clubRaw = pick(['isBookClub', '독서모임', '모임']);
-    const isBookClub = obj.isBookClub === true || /^(true|1|y|yes|예|o|✓|독서모임)$/i.test(clubRaw);
+    const isbn = pick(['isbn13', 'isbn', 'ISBN13', 'ISBN']).replace(/[^0-9Xx]/g, '');
+    const clubRaw = pick(['isBookClub', '독서모임', '모임', '구분']);
+    const isBookClub = obj.isBookClub === true || /^(true|1|y|yes|예|o|✓|독서모임)$/i.test(clubRaw) || /모임|읽기/.test(clubRaw);
     let quotes = [];
     if (Array.isArray(obj.quotes)) {
       quotes = obj.quotes;
     } else {
-      const qTxt = pick(['quote', 'quotes', '구절', '문장', '인상 깊은 구절']);
+      const qTxt = pick(['quote', 'quotes', '구절', '문장', '뽑은문장', '인상 깊은 구절']);
       if (qTxt) quotes = [{ id: uid('q'), text: qTxt, page: '', review: '', tags: [] }];
     }
     return normalizeBook({
-      id: uid('imp'), title, author, publisher, pages, currentPage, status,
+      id: uid('imp'), title, author, publisher, isbn, pages, currentPage, status,
       startDate, date, genre, rating, oneLine, memo, sources, isBookClub,
       color: obj.color || hashColor(title),
       cover: (typeof obj.cover === 'string' && obj.cover.startsWith('data:image/')) ? obj.cover : '',
@@ -2501,7 +2502,7 @@
     const delim = lower.endsWith('.tsv') ? '\t' : ',';
     const rows = parseDelimitedText(cleaned, delim);
     if (rows.length < 2) return [];
-    const headers = rows[0].map(h => String(h || '').trim());
+    const headers = rows[0].map(h => String(h || '').replace(/^\uFEFF/, '').trim());
     return rows.slice(1).map(cols => {
       const o = {};
       headers.forEach((h, i) => { if (h) o[h] = cols[i] != null ? cols[i] : ''; });
@@ -2525,11 +2526,19 @@
         if (!b || (b.cover && String(b.cover).startsWith('data:image/'))) continue;
         showToast(`표지 불러오는 중... (${i + 1}/${total}) ${b.title}`);
         try {
-          const cleanAuthor = String(b.author || '').split(/[·,/]/)[0].trim();
-          const q1 = encodeURIComponent((b.title + ' ' + cleanAuthor).trim());
-          let r = await fetch('api/search?q=' + q1);
-          let data = r.ok ? await r.json() : { items: [] };
-          let items = (data && data.items) || [];
+          let items = [];
+          if (b.isbn) {
+            let ri = await fetch('api/search?q=' + encodeURIComponent(b.isbn));
+            let di = ri.ok ? await ri.json() : { items: [] };
+            items = (di && di.items) || [];
+          }
+          if (!items.length) {
+            const cleanAuthor = String(b.author || '').split(/[·,/]/)[0].trim();
+            const q1 = encodeURIComponent((b.title + ' ' + cleanAuthor).trim());
+            let r = await fetch('api/search?q=' + q1);
+            let data = r.ok ? await r.json() : { items: [] };
+            items = (data && data.items) || [];
+          }
           if (!items.length) {
             r = await fetch('api/search?q=' + encodeURIComponent(b.title));
             data = r.ok ? await r.json() : { items: [] };
@@ -2618,6 +2627,7 @@
               ex.date = nb.date;
               ex.startDate = nb.startDate || nb.date;
             }
+            if (!ex.isbn && nb.isbn) ex.isbn = nb.isbn;
             if (nb.isBookClub) ex.isBookClub = true;
             merged++;
           }
