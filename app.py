@@ -229,6 +229,11 @@ def _fetch_spine_pair(gid: str, quality: int = 84):
     try:
         from PIL import Image
         im = Image.open(io.BytesIO(raw)).convert("RGB")
+        # Reject YES24 "이미지 준비중" placeholder images (HTTP 200, >=93% near-white)
+        _chk = im.resize((48, 48))
+        _px = list(_chk.getdata())
+        if sum(1 for c in _px if c[0] > 235 and c[1] > 235 and c[2] > 235) / len(_px) >= 0.93:
+            return "", ""
         if im.height > 800 and im.width > 60:
             nw = max(48, int(round(im.width * (800 / float(im.height)))))
             im = im.resize((nw, 800), Image.LANCZOS)
