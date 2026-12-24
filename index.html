@@ -2491,6 +2491,49 @@
     });
   }
 
+
+  function parseDokmoText(text) {
+    const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+    const out = [];
+    let cur = null;
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      // Match: "1. 2026-03-25 · [정기모임] 희랍어 시간 (한강 / 문학동네 / ISBN 9788954616515)"
+      const m = line.match(/^\d+\.\s*(\d{4}[-./]\d{1,2}[-./]\d{1,2})\s*[·\-]?\s*(?:\[([^\]]+)\]\s*)?(.+?)\s*\(([^)]+)\)\s*$/);
+      if (m) {
+        const dt = m[1].replace(/[./]/g, '-').split('-').map((x, i) => i ? x.padStart(2, '0') : x).join('-');
+        const kind = (m[2] || '').trim();
+        const title = m[3].trim();
+        const metaParts = m[4].split('/').map(s => s.trim()).filter(Boolean);
+        let author = '', publisher = '', isbn = '';
+        metaParts.forEach(part => {
+          const im = part.match(/ISBN\s*[:\-]?\s*([0-9Xx\-]{10,17})/i);
+          if (im) isbn = im[1].replace(/[^0-9Xx]/g, '');
+          else if (!author) author = part;
+          else if (!publisher) publisher = part;
+        });
+        cur = normalizeBook({
+          id: uid('imp'), title, author, publisher, isbn,
+          pages: 0, currentPage: 0, status: 'done',
+          startDate: dt, date: dt, genre: '', rating: 0,
+          oneLine: '', memo: '', sources: [],
+          isBookClub: !kind || /모임|읽기/.test(kind),
+          color: hashColor(title), cover: '', spine: '', spineH: '',
+          quotes: []
+        });
+        out.push(cur);
+        continue;
+      }
+      // Quote line attached to previous book
+      const qm = line.match(/^[“"'「『](.+)[”"'」』]$/);
+      if (cur && qm) {
+        cur.quotes.push({ id: uid('q'), text: qm[1].trim(), page: '', review: '', tags: [] });
+      }
+    }
+    return out;
+  }
+
   function parseImportFileText(fileName, text) {
     const lower = String(fileName || '').toLowerCase();
     const cleaned = String(text || '').replace(/^\uFEFF/, '').trim();
@@ -2502,7 +2545,7 @@
     }
     const delim = lower.endsWith('.tsv') ? '\t' : ',';
     const rows = parseDelimitedText(cleaned, delim);
-    if (rows.length < 2) return [];
+    if (rows.length < 2) return parseDokmoText(cleaned);
     const headers = rows[0].map(h => String(h || '').replace(/^\uFEFF/, '').trim());
     return rows.slice(1).map(cols => {
       const o = {};
@@ -2568,8 +2611,8 @@
     }
   }
 
-  function openMergeImportModal() {
-    pendingMergeBooks = [];
+  function openMergeImportModal(initialList) {
+    pendingMergeBooks = Array.isArray(initialList) ? initialList : [];
     const draw = () => {
       const normTitle = t => String(t || '').replace(/\s+/g, '').toLowerCase();
       const existMap = new Map(books.map(b => [normTitle(b.title), b]));
@@ -2585,6 +2628,11 @@
           <div style="font-size:14.5px;font-weight:700;color:var(--text);">파일 선택하기</div>
           <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">독모, 풍경 JSON · 노션 CSV · 엑셀 CSV/TSV</div>
         </button>
+        <div style="margin-bottom:12px;">
+          <div class="field-label" style="margin-bottom:4px;">또는 독모, 풍경 복사 텍스트 붙여넣기</div>
+          <textarea id="mergePasteBox" placeholder="[mira 님의 독모, 풍경 기록 ...] 그대로 붙여넣기" style="width:100%;min-height:68px;border:1px solid var(--line-mid);border-radius:10px;padding:8px 10px;font-size:12px;background:var(--bg);color:var(--text);resize:vertical;"></textarea>
+          <button type="button" id="btnParsePaste" style="margin-top:6px;width:100%;padding:8px 12px;border-radius:9px;border:1px solid var(--line-mid);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600;">텍스트 읽어오기</button>
+        </div>
         <div style="margin-bottom:10px;">
           <div class="field-label">같은 제목의 책이 있으면</div>
           <div class="form-row-2">
@@ -2602,6 +2650,18 @@
         </div>
       `);
       modalBox.querySelector('#btnPickMergeFile').onclick = () => document.getElementById('importMergeInput').click();
+      const btnPP = modalBox.querySelector('#btnParsePaste');
+      if (btnPP) btnPP.onclick = () => {
+        const raw = (modalBox.querySelector('#mergePasteBox')?.value || '').trim();
+        if (!raw) { showToast('텍스트를 먼저 붙여넣어 주세요.'); return; }
+        let list = [];
+        try { list = parseDokmoText(raw); } catch {}
+        if (!list.length) { try { list = parseImportFileText('paste.csv', raw); } catch {} }
+        if (!list.length) { showToast('책 목록 형식을 찾지 못했어요.'); return; }
+        pendingMergeBooks = list;
+        showToast(`${list.length}권을 읽어왔어요!`);
+        draw();
+      };
       modalBox.querySelector('#mdSkip').onclick = () => { mergeDupMode = 'skip'; draw(); };
       modalBox.querySelector('#mdMerge').onclick = () => { mergeDupMode = 'merge'; draw(); };
       modalBox.querySelector('#mdClub').onchange = e => { mergeMarkClub = e.target.checked; };
@@ -2761,6 +2821,34 @@
   document.querySelectorAll('.nav-btn').forEach(btn => { btn.onclick = () => switchTab(btn.dataset.tab); });
 
   renderAll();
+  (function checkUrlImport() {
+    try {
+      let raw = '';
+      const h = String(location.hash || '');
+      if (h.includes('import=')) raw = h.split('import=')[1].split('&')[0];
+      if (!raw) {
+        const sp = new URLSearchParams(location.search || '');
+        raw = sp.get('import') || '';
+      }
+      if (!raw) return;
+      const b64 = decodeURIComponent(raw).replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+      const bin = atob(b64 + pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const txt = new TextDecoder('utf-8').decode(bytes);
+      const list = parseImportFileText('url.json', txt);
+      if (history && history.replaceState) {
+        history.replaceState(null, '', location.pathname);
+      }
+      if (list && list.length) {
+        mergeMarkClub = true;
+        mergeDupMode = 'merge';
+        openMergeImportModal(list);
+        showToast(`독모, 풍경에서 ${list.length}권이 넘어왔어요!`);
+      }
+    } catch {}
+  })();
 })();
 </script>
 </body>
