@@ -2805,7 +2805,7 @@
   let _resetGen = 0;
   let _autoCoverRunning = false;
   let _abortAutoCover = false;
-  async function autoFetchCoversForBooks(targets) {
+  async function autoFetchCoversForBooks(targets, forceSpine = false) {
     if (_autoCoverRunning || !targets || !targets.length) return;
     _autoCoverRunning = true;
     let filled = 0;
@@ -2816,7 +2816,7 @@
       for (let i = 0; i < total; i++) {
         if (myGen !== _resetGen || _abortAutoCover) break;
         const b = targets[i];
-        if (!b || (b.cover && String(b.cover).startsWith('data:image/'))) continue;
+        if (!b || (!forceSpine && b.cover && String(b.cover).startsWith('data:image/'))) continue;
         showToast(`표지 불러오는 중... (${i + 1}/${total}) ${b.title}`);
         try {
           let items = [];
@@ -2844,9 +2844,11 @@
           const dr = await fetch('api/book/' + encodeURIComponent(match.id));
           if (!dr.ok) continue;
           const det = await dr.json();
-          if (det.coverData) { b.cover = det.coverData; filled++; }
+          let _changed = false;
+          if (det.coverData && (!b.cover || !String(b.cover).startsWith('data:image/') || forceSpine)) { b.cover = det.coverData; _changed = true; }
           if (det.spineData && (forceSpine || !b.spine)) b.spine = det.spineData;
-          if (det.spineHData) b.spineH = det.spineHData;
+          if (det.spineHData) { b.spineH = det.spineHData; _changed = true; }
+          if (_changed) filled++;
           if (det.dominantColor) b.color = det.dominantColor;
           if (!b.pages && det.pages) b.pages = Number(det.pages) || 0;
           if (!b.genre && det.genre) b.genre = det.genre;
