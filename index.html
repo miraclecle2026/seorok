@@ -2248,8 +2248,10 @@
         const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub);
         const favs = arr.filter(b => b.favorite).slice(0, 2);
         const favIds = new Set(favs.map(b => b.id));
-        const covers = favs.map(b => `<button type="button" class="shelf-cover${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.favorite ? '♥' : '♡'}</span>` : ''}</button>`).join('');
-        const spines = arr.filter(b => !favIds.has(b.id)).map((b, i) => {
+        const shelfItemsHTML = arr.map((b, i) => {
+          if (favIds.has(b.id)) {
+            return `<button type="button" class="shelf-cover${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.favorite ? '♥' : '♡'}</span>` : ''}</button>`;
+          }
           const w = Math.round(Math.max(18, Math.min(32, Math.round(16 + (b.pages || 260) / 36))) * 2.2);
           const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 2.2);
           const badge = favPickMode ? `<span class="fav-badge" style="top:4px;left:50%;right:auto;transform:translateX(-50%);pointer-events:none;">${b.favorite ? '♥' : '♡'}</span>` : '';
@@ -2271,7 +2273,7 @@
         return `<div class="year-shelf-block">
           ${headHTML}
           ${isOpen ? `
-          <div class="year-shelf-row${hl ? ' has-hl' : ''}">${covers}${spines}</div>
+          <div class="year-shelf-row${hl ? ' has-hl' : ''}">${shelfItemsHTML}</div>
           <div class="shelf-stats-bar">
             <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">인생작 ${favCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === '5star' ? ' active' : ''}" data-hl-yr="${y}" data-hl="5star">별점 5점 ${fiveCount}권</button>
