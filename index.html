@@ -2211,7 +2211,7 @@
           <div class="year-shelf-head" style="flex-wrap:wrap;gap:4px;"><strong>${y} <span style="font-size:12px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></strong><span style="font-size:11px;color:var(--text-muted);">${metaParts.join(' · ')}</span></div>
           <div class="year-shelf-row${hl ? ' has-hl' : ''}">${covers}${spines}</div>
           <div class="shelf-stats-bar">
-            <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">올해 베스트 ${favCount}권</button>
+            <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">인생작 ${favCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === '5star' ? ' active' : ''}" data-hl-yr="${y}" data-hl="5star">별점 5점 ${fiveCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === 'club' ? ' active' : ''}" data-hl-yr="${y}" data-hl="club">독서모임 ${clubCount}권</button>
           </div>
@@ -2715,7 +2715,7 @@
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="sel-chip${chosenFav?' active':''}" id="finFav">${chosenFav ? '♥ 올해 베스트' : '♡ 올해 베스트'}</button>
+          <button type="button" class="sel-chip${chosenFav?' active':''}" id="finFav">${chosenFav ? '♥ 인생작으로 표시됨' : '♡ 인생작으로 표시'}</button>
           <button type="button" class="sel-chip${chosenClub?' active':''}" id="finClub">${chosenClub ? '✓ 독서모임 도서' : '+ 독서모임 도서'}</button>
         </div>
         <div>
@@ -2740,7 +2740,7 @@
     favBtn.onclick = () => {
       chosenFav = !chosenFav;
       favBtn.classList.toggle('active', chosenFav);
-      favBtn.textContent = chosenFav ? '♥ 올해 베스트' : '♡ 올해 베스트';
+      favBtn.textContent = chosenFav ? '♥ 인생작으로 표시됨' : '♡ 인생작으로 표시';
     };
     const clubBtn = modalBox.querySelector('#finClub');
     clubBtn.onclick = () => {
