@@ -769,7 +769,7 @@
   .tower-stage.multi-col {
     display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-start;
     gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    scrollbar-width: none; touch-action: pan-x pan-y;
   }
   .tower-stage.multi-col::-webkit-scrollbar { display: none; }
   .tower-col {
@@ -1185,7 +1185,11 @@
   <!-- VIEW 3: YEARLY TOWER & FULL SHELF -->
   <section id="viewTower" class="view">
     <div class="sec-head">
-      <h1 class="sec-title" id="towerTitle">2026</h1>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="towerPrev" aria-label="이전 해" style="background:none;border:none;font-size:20px;color:var(--text-sub);padding:2px 6px;cursor:pointer;line-height:1;">‹</button>
+        <h1 class="sec-title" id="towerTitle" style="margin:0;">2026년</h1>
+        <button type="button" id="towerNext" aria-label="다음 해" style="background:none;border:none;font-size:20px;color:var(--text-sub);padding:2px 6px;cursor:pointer;line-height:1;">›</button>
+      </div>
       <div class="seg" role="group" aria-label="책탑 보기 전환">
         <button type="button" id="tModeTower" class="active">책탑</button>
         <button type="button" id="tModeAll">전체 책장</button>
@@ -1195,13 +1199,6 @@
     <div id="towerViewBody">
       <div class="tower-meta">
         <div>총 <strong id="towerCount">0</strong> · <span id="towerPages">0쪽</span></div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          
-          <div class="cal-nav">
-            <button id="towerPrev" aria-label="이전 해">‹</button>
-            <button id="towerNext" aria-label="다음 해">›</button>
-          </div>
-        </div>
       </div>
       <div id="towerStage" class="tower-stage"></div>
       <div class="tower-stats-grid" id="towerStats"></div>
@@ -1209,8 +1206,8 @@
 
     <div id="allShelfBody" style="display:none;">
       <div class="tower-meta">
-        <span style="font-size:11.5px;">연도별 인생작 2권을 표지로 세워둘 수 있어요.</span>
-        <button type="button" class="tpl-chip" id="btnFavPick">♡ 인생작 선택</button>
+        <span style="font-size:11.5px;">올해 베스트 2권에 하트해 표지로 세워둘 수 있어요.</span>
+        <button type="button" class="tpl-chip" id="btnFavPick">♡ 올해 베스트</button>
       </div>
       <div id="allShelfList"></div>
       <div id="allFavQuotesSection"></div>
@@ -2054,6 +2051,8 @@
     document.getElementById('towerViewBody').style.display = towerView === 'tower' ? 'block' : 'none';
     document.getElementById('allShelfBody').style.display = towerView === 'all' ? 'block' : 'none';
     document.getElementById('towerTitle').textContent = towerView === 'tower' ? `${towerYear}년` : '전체 책장';
+    document.getElementById('towerPrev').style.display = towerView === 'tower' ? '' : 'none';
+    document.getElementById('towerNext').style.display = towerView === 'tower' ? '' : 'none';
 
     if (towerView === 'tower') {
       const list = books
@@ -2093,13 +2092,14 @@
         stage.innerHTML = list.map((b, i) => renderFlatBook(b, i)).join('');
         stage.querySelectorAll('.flat-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
       } else {
-        // Fill columns evenly from bottom (oldest) to top (newest)
-        const asc = list.slice().reverse();
-        const buckets = Array.from({ length: cols }, () => []);
-        asc.forEach((b, idx) => buckets[idx % cols].push(b));
+        // Keep most recent 20 books in column 1 (main screen), older books in subsequent columns when swiping right
+        const buckets = [];
+        for (let c = 0; c < cols; c++) {
+          const slice = list.slice(c * 20, (c + 1) * 20);
+          if (slice.length) buckets.push(slice);
+        }
         stage.innerHTML = buckets.map((colBooks, cIdx) => {
-          const desc = colBooks.slice().reverse();
-          return `<div class="tower-col">${desc.map((b, j) => renderFlatBook(b, cIdx * 100 + j)).join('')}</div>`;
+          return `<div class="tower-col">${colBooks.map((b, j) => renderFlatBook(b, cIdx * 100 + j)).join('')}</div>`;
         }).join('');
         stage.scrollLeft = 0;
         stage.querySelectorAll('.flat-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
@@ -2151,7 +2151,7 @@
       };
     } else {
       const favBtn = document.getElementById('btnFavPick');
-      favBtn.textContent = favPickMode ? '✓ 선택 완료' : '♡ 인생작 선택';
+      favBtn.textContent = favPickMode ? '✓ 선택 완료' : '♡ 올해 베스트';
       favBtn.style.borderColor = favPickMode ? '#D94862' : '';
       favBtn.style.color = favPickMode ? '#D94862' : '';
       const done = books.filter(b => b.status === 'done');
@@ -2179,6 +2179,7 @@
         Object.entries(mCnt).forEach(([m, c]) => { if (c > topMC) { topMC = c; topM = `${m}월`; } });
         const favCount = arr.filter(b => b.favorite).length;
         const fiveCount = arr.filter(b => b.rating === 5).length;
+        const clubCount = arr.filter(b => b.isBookClub).length;
         const gCnt = {};
         arr.forEach(b => {
           const g = String(b.genre || '').split(/[,·/]/)[0].trim();
@@ -2193,7 +2194,7 @@
         if (topM) metaParts.push(`많이 읽은 달 ${topM}`);
         if (topG) metaParts.push(`가장 많이 읽은 분야 <span class="shelf-genre-pill">${esc(topG)} · ${topGC}권</span>`);
 
-        const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5);
+        const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub);
         const favs = arr.filter(b => b.favorite).slice(0, 2);
         const favIds = new Set(favs.map(b => b.id));
         const covers = favs.map(b => `<button type="button" class="shelf-cover${b.favorite ? ' fav-ring' : ''}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.favorite ? '♥' : '♡'}</span>` : ''}</button>`).join('');
@@ -2210,8 +2211,9 @@
           <div class="year-shelf-head" style="flex-wrap:wrap;gap:4px;"><strong>${y} <span style="font-size:12px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></strong><span style="font-size:11px;color:var(--text-muted);">${metaParts.join(' · ')}</span></div>
           <div class="year-shelf-row${hl ? ' has-hl' : ''}">${covers}${spines}</div>
           <div class="shelf-stats-bar">
-            <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">인생작 ${favCount}권</button>
+            <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">올해 베스트 ${favCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === '5star' ? ' active' : ''}" data-hl-yr="${y}" data-hl="5star">별점 5점 ${fiveCount}권</button>
+            <button type="button" class="shelf-hl-btn${hl === 'club' ? ' active' : ''}" data-hl-yr="${y}" data-hl="club">독서모임 ${clubCount}권</button>
           </div>
         </div>`;
       }).join('');
@@ -2309,7 +2311,7 @@
             const yr = String(b.date || '').slice(0, 4);
             const curFavs = books.filter(x => x.status === 'done' && String(x.date || '').slice(0, 4) === yr && x.favorite);
             if (!b.favorite && curFavs.length >= 2) {
-              showToast(`${yr}년 인생작은 최대 2권까지 세울 수 있어요.`);
+              showToast(`${yr}년 올해 베스트는 최대 2권까지 세울 수 있어요.`);
               return;
             }
             b.favorite = !b.favorite;
@@ -2526,7 +2528,7 @@
         </div>
       </div>
             <div style="display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:14px;">
-        ${b.status !== 'done' ? `<button type="button" class="act-btn primary" id="actDone" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">완독</button>` : `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>`}
+        ${b.status !== 'done' ? `<button type="button" class="act-btn" id="actDone" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">완독</button>` : `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>`}
         ${b.status === 'planned' ? `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>` : `<button type="button" class="act-btn" id="actWish" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">위시</button>`}
         <button type="button" class="act-btn" id="actEdit" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">수정</button>
         <button type="button" class="act-btn danger" id="actDelete" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">삭제</button>
@@ -2536,7 +2538,7 @@
         <textarea id="iqText" class="field-textarea" placeholder="기억하고 싶은 문장을 적어 보세요" style="min-height:70px;background:var(--bg-card);"></textarea>
         <div class="inline-quote-foot">
           <input type="text" id="iqPage" class="field-input" placeholder="쪽수" inputmode="numeric" style="width:74px;padding:8px 10px;background:var(--bg-card);">
-          <button type="button" class="btn-solid" id="iqSave" style="flex:1;padding:9px 12px;">구절 저장</button>
+          <button type="button" class="act-btn" id="iqSave" style="flex:0 0 auto;padding:7px 14px;font-size:12px;border-color:var(--line-mid);">구절 저장</button>
         </div>
       </div>
       <div id="baQuotesList" style="margin-top:12px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
@@ -2623,7 +2625,7 @@
       saveBooks(); closeModal(); renderAll();
       showToast('읽는 중인 책에 올렸어요.');
     };
-    if (q('#actWish')) q('#actWish').onclick = () => { b.status = 'planned'; saveBooks(); closeModal(); renderAll(); showToast('위시리스트로 되돌렸어요.'); };
+    if (q('#actWish')) q('#actWish').onclick = () => { b.status = 'planned'; b.rating = 0; saveBooks(); closeModal(); renderAll(); showToast('위시리스트로 되돌렸어요.'); };
     q('#actEdit').onclick = () => openManualBookModal(b.status, b);
     const renderBaQuotes = () => {
       const listEl = q('#baQuotesList');
@@ -2713,7 +2715,7 @@
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="sel-chip${chosenFav?' active':''}" id="finFav">${chosenFav ? '♥ 인생작으로 표시됨' : '♡ 인생작으로 표시'}</button>
+          <button type="button" class="sel-chip${chosenFav?' active':''}" id="finFav">${chosenFav ? '♥ 올해 베스트' : '♡ 올해 베스트'}</button>
           <button type="button" class="sel-chip${chosenClub?' active':''}" id="finClub">${chosenClub ? '✓ 독서모임 도서' : '+ 독서모임 도서'}</button>
         </div>
         <div>
@@ -2738,7 +2740,7 @@
     favBtn.onclick = () => {
       chosenFav = !chosenFav;
       favBtn.classList.toggle('active', chosenFav);
-      favBtn.textContent = chosenFav ? '♥ 인생작으로 표시됨' : '♡ 인생작으로 표시';
+      favBtn.textContent = chosenFav ? '♥ 올해 베스트' : '♡ 올해 베스트';
     };
     const clubBtn = modalBox.querySelector('#finClub');
     clubBtn.onclick = () => {
