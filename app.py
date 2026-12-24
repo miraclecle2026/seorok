@@ -313,7 +313,7 @@ def _encode_spine_pair(raw: bytes, quality: int = 84):
         im = im.resize((nw, 1000), Image.LANCZOS)
     buf_v = io.BytesIO()
     im.save(buf_v, format="JPEG", quality=quality, optimize=True)
-    im_h = im.rotate(-90, expand=True)
+    im_h = im.rotate(90, expand=True)
     buf_h = io.BytesIO()
     im_h.save(buf_h, format="JPEG", quality=quality, optimize=True)
     return (
