@@ -1638,7 +1638,7 @@
       const wStart = days[0].key, wEnd = days[6].key;
       const bars = [];
       activeBooks.forEach(b => {
-        const s = b.startDate && b.startDate <= b.date ? b.startDate : b.date;
+        const s = b.status === 'reading' ? (b.startDate || b.date || today) : (b.startDate && b.startDate <= b.date ? b.startDate : b.date);
         const e = b.status === 'reading' ? today : b.date;
         if (s === e || e < wStart || s > wEnd) return;
         const cs = s < wStart ? 0 : days.findIndex(x => x.key === s);
@@ -2039,7 +2039,14 @@
       saveBooks(); closeModal(); renderAll();
       showToast(next ? '맨 앞에 고정했어요!' : '고정을 해제했어요.');
     };
-    if (q('#actReading')) q('#actReading').onclick = () => { b.status = 'reading'; b.startDate = todayStr(); b.date = todayStr(); saveBooks(); closeModal(); renderAll(); showToast('읽는 중인 책에 올렸어요.'); };
+    if (q('#actReading')) q('#actReading').onclick = () => {
+      const wasDone = b.status === 'done';
+      b.status = 'reading';
+      if (!wasDone || !b.startDate) b.startDate = b.startDate || b.date || todayStr();
+      if (!b.date) b.date = b.startDate;
+      saveBooks(); closeModal(); renderAll();
+      showToast('읽는 중인 책에 올렸어요.');
+    };
     if (q('#actWish')) q('#actWish').onclick = () => { b.status = 'planned'; saveBooks(); closeModal(); renderAll(); showToast('위시리스트로 되돌렸어요.'); };
     q('#actEdit').onclick = () => openManualBookModal(b.status, b);
     const renderBaQuotes = () => {
