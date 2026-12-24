@@ -2619,8 +2619,10 @@
       <div id="baQuotesList" style="margin-top:12px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
     `);
     const q = id => modalBox.querySelector(id);
+    const _openBid = b.id;
+    modalBox.dataset.openBookId = _openBid;
     const _fmtMeta = s => String(s || '').replace(/(^|·\s*)여(?=\s*·|\s*$)/g, '$1♀').replace(/(^|·\s*)남(?=\s*·|\s*$)/g, '$1♂');
-    if (b.author && (!b.authorMeta || b.authorMetaVer !== 4 || /(^|·\s*)[여남](?=\s*·|\s*$)/.test(b.authorMeta))) {
+    if (b.author && (!b.authorMeta || b.authorMetaVer !== 5 || /(^|·\s*)[여남](?=\s*·|\s*$)/.test(b.authorMeta))) {
       const _origQ = b.origTitleLabel ? '&orig=' + encodeURIComponent(b.origTitleLabel) : '';
       fetch('api/author?name=' + encodeURIComponent(b.author) + _origQ)
         .then(r => r.ok ? r.json() : null)
@@ -2628,8 +2630,9 @@
           if (d) {
             b.authorMeta = d.label ? _fmtMeta(d.label) : '';
             b.authorAwards = d.awards || '';
-            b.authorMetaVer = 4;
+            b.authorMetaVer = 5;
             saveBooks();
+            if (modalBox.dataset.openBookId !== _openBid) return;
             const el = modalBox.querySelector('#baAuthorMeta');
             if (el) el.textContent = b.authorMeta;
             const awEl = modalBox.querySelector('#baAuthorAwards');
@@ -2681,6 +2684,7 @@
           if (!lbl) return;
           b.origTitleLabel = lbl;
           saveBooks();
+          if (modalBox.dataset.openBookId !== _openBid) return;
           const el = modalBox.querySelector('#baOrigTitle');
           if (el) el.textContent = lbl;
         }).catch(() => {});

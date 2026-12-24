@@ -517,16 +517,26 @@ def _lookup_author_meta(raw_name, orig_title=""):
                     gender = "♂"
                 elif gid == "Q6581072":
                     gender = "♀"
-            if (not years) or years.endswith("–"):
+            if ((not years) or years.endswith("–")):
                 def _yr(prop):
                     arr = claims.get(prop) or []
                     if not arr: return ""
-                    t = str(arr[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("time", ""))
+                    dv = arr[0].get("mainsnak", {}).get("datavalue", {}).get("value", {}) or {}
+                    prec = int(dv.get("precision") or 0)
+                    t = str(dv.get("time", ""))
                     mm = re.search(r'(\d{4})-', t)
-                    return mm.group(1) if mm else ""
+                    if not mm:
+                        return ""
+                    if prec == 8:
+                        return f"{mm.group(1)[:3]}0년대"
+                    if prec and prec < 8:
+                        return ""
+                    return mm.group(1)
                 yb, yd = _yr("P569"), _yr("P570")
-                if yb and yd:
+                if yb and yd and "년대" not in yb and "년대" not in yd:
                     years = f"{yb}–{yd}"
+                elif yb and "년대" in yb:
+                    years = f"{yb} 출생"
                 elif yb:
                     years = f"{yb}–"
             if not nat:
@@ -540,6 +550,21 @@ def _lookup_author_meta(raw_name, orig_title=""):
                         lbl = (cd.get("entities", {}).get(cid, {}).get("labels", {}).get("ko") or {}).get("value", "")
                         if lbl and lbl not in ("대한민국", "한국"):
                             nat = lbl
+            # Clean overly formal/historical country labels for readers
+            NAT_CLEAN = {
+                "그레이트브리튼 아일랜드 연합왕국": "영국",
+                "그레이트브리튼 왕국": "영국",
+                "잉글랜드 왕국": "영국",
+                "독일 제국": "독일",
+                "바이마르 공화국": "독일",
+                "서독": "독일",
+                "오스트리아-헝가리 제국": "오스트리아",
+                "소비에트 연방": "러시아",
+                "소련": "러시아",
+                "미합중국": "미국",
+            }
+            if nat in NAT_CLEAN:
+                nat = NAT_CLEAN[nat]
             # Major literary awards (P166) + year (P585)
             MAJOR_AWARD_QIDS = {
                 "Q37922": "노벨 문학상",
