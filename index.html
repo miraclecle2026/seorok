@@ -1472,7 +1472,7 @@
             renderHome();
             return;
           }
-          openQuoteActions(el.dataset.bookId, el.dataset.quoteId);
+          openQuoteActions(el.dataset.bookId, el.dataset.quoteId, true);
         };
       });
     }
@@ -2303,7 +2303,7 @@
     };
   }
 
-  function openQuoteActions(bookId, quoteId) {
+  function openQuoteActions(bookId, quoteId, readonly = false) {
     const b = books.find(x => x.id === bookId); if (!b) return;
     const q = (b.quotes || []).find(x => x.id === quoteId); if (!q) return;
     openModal(`
@@ -2311,8 +2311,8 @@
       <p style="font-family:var(--font-serif);font-size:13.5px;line-height:1.75;margin:0 0 14px;white-space:pre-wrap;user-select:text;-webkit-user-select:text;">${esc(q.text)}</p>
       <div class="action-list">
         <button type="button" class="action-row" id="qaCopy"><span>문장 복사</span></button>
-        <button type="button" class="action-row" id="qaEdit"><span>수정</span></button>
-        <button type="button" class="action-row danger" id="qaDel"><span>삭제</span></button>
+        ${readonly ? '' : '<button type="button" class="action-row" id="qaEdit"><span>수정</span></button>'}
+        ${readonly ? '' : '<button type="button" class="action-row danger" id="qaDel"><span>삭제</span></button>'}
       </div>
     `);
     modalBox.querySelector('#qaCopy').onclick = () => {
@@ -2321,8 +2321,10 @@
       let ok = false; try { ok = document.execCommand('copy'); } catch {}
       ta.remove(); showToast(ok ? '문장을 복사했어요.' : '위 문장을 길게 눌러 복사해 주세요.');
     };
-    modalBox.querySelector('#qaEdit').onclick = () => openAddQuoteModal(bookId, q);
-    modalBox.querySelector('#qaDel').onclick = () => { b.quotes = b.quotes.filter(x => x.id !== quoteId); saveBooks(); closeModal(); renderAll(); showToast('구절을 삭제했어요.'); };
+    const editBtn = modalBox.querySelector('#qaEdit');
+    const delBtn = modalBox.querySelector('#qaDel');
+    if (editBtn) editBtn.onclick = () => openAddQuoteModal(bookId, q);
+    if (delBtn) delBtn.onclick = () => { b.quotes = b.quotes.filter(x => x.id !== quoteId); saveBooks(); closeModal(); renderAll(); showToast('구절을 삭제했어요.'); };
   }
 
   function showRandomQuote(withSound = false) {
