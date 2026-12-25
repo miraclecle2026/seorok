@@ -1659,7 +1659,9 @@
   let calShowCover = true;
   let shelfHighlight = {}; // { '2026': 'fav' | '5star' | '' }
   let towerYear = new Date().getFullYear();
-  let towerView = 'tower'; // 'tower' | 'all'
+  let towerView = (() => {
+    try { return localStorage.getItem('seorok_tower_view') === 'all' ? 'all' : 'tower'; } catch (e) { return 'tower'; }
+  })(); // 'tower' | 'all'
   let favPickMode = false;
   let awardYear = new Date().getFullYear();
   let expandedQuotes = new Set();
@@ -4406,8 +4408,17 @@
   })();
   document.getElementById('calToday').onclick = () => { const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); renderCalendar(); };
 
-  document.getElementById('tModeTower').onclick = () => { towerView = 'tower'; favPickMode = false; renderTower(); };
-  document.getElementById('tModeAll').onclick = () => { towerView = 'all'; renderTower(); };
+  document.getElementById('tModeTower').onclick = () => {
+    towerView = 'tower';
+    try { localStorage.setItem('seorok_tower_view', 'tower'); } catch (e) {}
+    favPickMode = false;
+    renderTower();
+  };
+  document.getElementById('tModeAll').onclick = () => {
+    towerView = 'all';
+    try { localStorage.setItem('seorok_tower_view', 'all'); } catch (e) {}
+    renderTower();
+  };
   document.getElementById('btnFavPick').onclick = () => { favPickMode = !favPickMode; renderTower(); };
   document.getElementById('towerPrev').onclick = () => { towerYear -= 1; renderTower(); };
   document.getElementById('towerNext').onclick = () => { towerYear += 1; renderTower(); };
