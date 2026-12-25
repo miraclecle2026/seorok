@@ -131,9 +131,14 @@ def book_detail(gid: str):
                 pages = int(mp.group(1).replace(",", ""))
                 if pages > 5000:
                     pages = 0
-            mi = re.search(r"97[89]\d{10}", html)
+            mi = (
+                re.search(r'<th[^>]*>\s*ISBN13\s*</th>\s*<td[^>]*>\s*(97[89]\d{10})', html, re.I | re.S)
+                or re.search(r'<meta[^>]+property="books:isbn"[^>]+content="(97[89]\d{10})"', html, re.I)
+                or re.search(r'ISBN13[^0-9]{0,20}(97[89]\d{10})', html, re.I)
+                or re.search(r"97[89]\d{10}", html)
+            )
             if mi:
-                isbn = mi.group(0)
+                isbn = mi.group(1) if mi.lastindex else mi.group(0)
             # Parse real YES24 bookstore category breadcrumb (first <li> inside infoset_goodsCate)
             mc = re.search(r'<div id="infoset_goodsCate"[^>]*>.*?<ul[^>]*>\s*<li[^>]*>(.*?)</li>', html, re.S)
             if mc:

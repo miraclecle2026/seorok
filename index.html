@@ -1579,6 +1579,7 @@
     b.isBookClub = !!b.isBookClub;
     b.clubName = b.isBookClub ? String(b.clubName || '').trim() : '';
     b.isForeign = !!b.isForeign || /원서|외국도서/.test(String(b.genre || ''));
+    b.yes24Id = String(b.yes24Id || '').replace(/[^0-9]/g, '');
     b.pinned = !!b.pinned;
     if (Array.isArray(b.sources)) {
       b.sources = b.sources.map(s => String(s || '').trim()).filter(Boolean).map(s => s === '빌림' ? '지인 빌림' : s);
@@ -3545,7 +3546,7 @@
         id: uid('book'), title: it.title, author: finalAuthor, publisher: it.publisher,
         pages, currentPage: defaultStatus === 'done' ? pages : 0, status: defaultStatus,
         startDate: (modalBox.querySelector('#scDate')?.value || todayStr()), date: (defaultStatus === 'done' ? (modalBox.querySelector('#scDate')?.value || todayStr()) : todayStr()), genre: Array.from(chosenGenres).join(', '),
-        isbn: detail.isbn || '', cover: detail.coverData || '', spine: detail.spineData || '', spineH: detail.spineHData || '',
+        isbn: detail.isbn || '', yes24Id: String(it.id || ''), cover: detail.coverData || '', spine: detail.spineData || '', spineH: detail.spineHData || '',
         isBookClub: !!modalBox.querySelector('#scClub')?.checked,
         clubName: modalBox.querySelector('#scClub')?.checked ? (modalBox.querySelector('#scClubName')?.value || '').trim() : '',
         isForeign: !!it.isForeign,
@@ -3912,22 +3913,43 @@
         if (spState) spState.textContent = '책등 찾는 중...';
         try {
           const cleanAuth = curAuth.split(/[·,/]/)[0].trim();
-          let items = [];
-          let r = await fetch('api/search?q=' + encodeURIComponent((curTitle + ' ' + cleanAuth).trim()) + domParam);
-          let d = r.ok ? await r.json() : { items: [] };
-          items = (d && d.items) || [];
-          if (!items.length) {
-            r = await fetch('api/search?q=' + encodeURIComponent(curTitle) + domParam);
-            d = r.ok ? await r.json() : { items: [] };
-            items = (d && d.items) || [];
+          let targetId = b.yes24Id ? String(b.yes24Id) : '';
+          if (!targetId) {
+            let items = [];
+            if (b.isbn) {
+              const ri = await fetch('api/search?q=' + encodeURIComponent(b.isbn) + domParam);
+              const di = ri.ok ? await ri.json() : { items: [] };
+              items = (di && di.items) || [];
+            }
+            if (!items.length) {
+              let r = await fetch('api/search?q=' + encodeURIComponent((curTitle + ' ' + cleanAuth).trim()) + domParam);
+              let d = r.ok ? await r.json() : { items: [] };
+              items = (d && d.items) || [];
+            }
+            if (!items.length) {
+              let r = await fetch('api/search?q=' + encodeURIComponent(curTitle) + domParam);
+              let d = r.ok ? await r.json() : { items: [] };
+              items = (d && d.items) || [];
+            }
+            if (!items.length) {
+              if (spState) spState.textContent = '검색 결과 없음';
+              return;
+            }
+            const nt = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+            const nTitle = nt(curTitle);
+            const nAuth = nt(cleanAuth);
+            const match = items.find(it => nt(it.title) === nTitle && (!nAuth || nt(it.author).includes(nAuth)))
+              || items.find(it => nt(it.title) === nTitle)
+              || items.find(it => nt(it.title).includes(nTitle) && (!nAuth || nt(it.author).includes(nAuth)))
+              || items.find(it => nt(it.title).includes(nTitle) || nTitle.includes(nt(it.title)))
+              || null;
+            if (!match || !match.id) {
+              if (spState) spState.textContent = '정확한 판본 없음';
+              return;
+            }
+            targetId = String(match.id);
           }
-          if (!items.length) {
-            if (spState) spState.textContent = '검색 결과 없음';
-            return;
-          }
-          const nt = s => String(s || '').replace(/\s+/g, '').toLowerCase();
-          const match = items.find(it => nt(it.title).includes(nt(curTitle)) || nt(curTitle).includes(nt(it.title))) || items[0];
-          const dr = await fetch('api/book/' + encodeURIComponent(match.id) + `?isForeign=${isF ? '1' : '0'}&title=${encodeURIComponent(curTitle)}&author=${encodeURIComponent(curAuth)}`);
+          const dr = await fetch('api/book/' + encodeURIComponent(targetId) + `?isForeign=${isF ? '1' : '0'}&title=${encodeURIComponent(curTitle)}&author=${encodeURIComponent(curAuth)}`);
           if (!dr.ok) { if (spState) spState.textContent = '불러오기 실패'; return; }
           const det = await dr.json();
           if (det.spineData) {
@@ -4386,31 +4408,43 @@
         try {
           const isF = !!b.isForeign || (!/[가-힣]/.test(String(b.title || '')) && /[A-Za-z]{2,}/.test(String(b.title || '')));
           const domParam = isF ? '&domain=FOREIGN' : '';
-          let items = [];
-          if (b.isbn) {
-            let ri = await fetch('api/search?q=' + encodeURIComponent(b.isbn) + domParam);
-            let di = ri.ok ? await ri.json() : { items: [] };
-            items = (di && di.items) || [];
+          let matchId = b.yes24Id ? String(b.yes24Id) : '';
+          let match = null;
+          if (!matchId) {
+            let items = [];
+            if (b.isbn) {
+              let ri = await fetch('api/search?q=' + encodeURIComponent(b.isbn) + domParam);
+              let di = ri.ok ? await ri.json() : { items: [] };
+              items = (di && di.items) || [];
+            }
+            if (!items.length) {
+              const cleanAuthor = String(b.author || '').split(/[·,/]/)[0].trim();
+              const q1 = encodeURIComponent((b.title + ' ' + cleanAuthor).trim());
+              let r = await fetch('api/search?q=' + q1 + domParam);
+              let data = r.ok ? await r.json() : { items: [] };
+              items = (data && data.items) || [];
+            }
+            if (!items.length) {
+              r = await fetch('api/search?q=' + encodeURIComponent(b.title) + domParam);
+              data = r.ok ? await r.json() : { items: [] };
+              items = (data && data.items) || [];
+            }
+            if (!items.length) continue;
+            const nt = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+            const nTitle = nt(b.title);
+            const nAuth = nt(String(b.author || '').split(/[·,/]/)[0]);
+            match = items.find(it => nt(it.title) === nTitle && (!nAuth || nt(it.author).includes(nAuth)))
+              || items.find(it => nt(it.title) === nTitle)
+              || items.find(it => nt(it.title).includes(nTitle) && (!nAuth || nt(it.author).includes(nAuth)))
+              || items.find(it => nt(it.title).includes(nTitle) || nTitle.includes(nt(it.title)))
+              || null;
+            if (!match || !match.id) continue;
+            matchId = String(match.id);
           }
-          if (!items.length) {
-            const cleanAuthor = String(b.author || '').split(/[·,/]/)[0].trim();
-            const q1 = encodeURIComponent((b.title + ' ' + cleanAuthor).trim());
-            let r = await fetch('api/search?q=' + q1 + domParam);
-            let data = r.ok ? await r.json() : { items: [] };
-            items = (data && data.items) || [];
-          }
-          if (!items.length) {
-            r = await fetch('api/search?q=' + encodeURIComponent(b.title) + domParam);
-            data = r.ok ? await r.json() : { items: [] };
-            items = (data && data.items) || [];
-          }
-          if (!items.length) continue;
-          const nt = s => String(s || '').replace(/\s+/g, '').toLowerCase();
-          const match = items.find(it => nt(it.title).includes(nt(b.title)) || nt(b.title).includes(nt(it.title))) || items[0];
-          if (!match || !match.id) continue;
-          const dr = await fetch('api/book/' + encodeURIComponent(match.id) + `?isForeign=${isF ? '1' : '0'}&title=${encodeURIComponent(b.title || '')}&author=${encodeURIComponent(b.author || '')}`);
+          const dr = await fetch('api/book/' + encodeURIComponent(matchId) + `?isForeign=${isF ? '1' : '0'}&title=${encodeURIComponent(b.title || '')}&author=${encodeURIComponent(b.author || '')}`);
           if (!dr.ok) continue;
           const det = await dr.json();
+          if (!b.yes24Id && matchId) b.yes24Id = matchId;
           let _changed = false;
           const hasValidCover = !!(b.cover && String(b.cover).startsWith('data:image/'));
           if (det.coverData && !hasValidCover) { b.cover = det.coverData; _changed = true; }
@@ -4421,7 +4455,7 @@
           if (isF && det.author && /[A-Za-z]/.test(det.author)) b.author = det.author;
           if (!b.pages && det.pages) b.pages = Number(det.pages) || 0;
           if (!b.genre && det.genre) b.genre = det.genre;
-          if (!b.publisher && (det.publisher || match.publisher)) b.publisher = det.publisher || match.publisher;
+          if (!b.publisher && (det.publisher || (match && match.publisher))) b.publisher = det.publisher || (match && match.publisher);
           if (myGen !== _resetGen || _abortAutoCover) break;
           saveBooks(); renderAll();
         } catch {}
