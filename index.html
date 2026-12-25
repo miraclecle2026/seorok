@@ -4027,11 +4027,15 @@
         <div style="font-size:15px;font-weight:700;">책등 맞춰 자르기</div>
         <button type="button" id="scCropApply" style="background:#fff;color:#111;border:none;border-radius:999px;font-size:14px;font-weight:700;padding:6px 14px;cursor:pointer;">적용</button>
       </div>
-      <div style="font-size:12px;color:rgba(255,255,255,0.68);text-align:center;margin-bottom:8px;">드래그해서 옮기고, 아래 막대로 확대·회전해 가운데 책등 틀에 맞춰 주세요.</div>
+      <div id="scCropHint" style="font-size:12px;color:rgba(255,255,255,0.68);text-align:center;margin-bottom:8px;">드래그해서 옮기고, 아래 막대로 확대·회전해 가운데 책등 틀에 맞춰 주세요.</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button type="button" id="scModeRect" style="flex:1;background:#fff;color:#111;border:none;border-radius:8px;padding:7px;font-size:13px;font-weight:700;cursor:pointer;">맞춤 틀</button>
+        <button type="button" id="scModePersp" style="flex:1;background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:7px;font-size:13px;font-weight:600;cursor:pointer;">원근 보정 (4점)</button>
+      </div>
       <div id="scCropStage" style="flex:1;min-height:220px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;background:#0b0b0d;">
         <canvas id="scCropCanvas" style="display:block;width:100%;height:100%;touch-action:none;cursor:grab;"></canvas>
       </div>
-      <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+      <div id="scRectControls" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="font-size:12px;width:44px;color:rgba(255,255,255,0.8);">확대</span>
           <input id="scCropZoom" type="range" min="0.4" max="5" step="0.02" value="1" style="flex:1;">
@@ -4047,6 +4051,9 @@
           <button type="button" id="scCropReset" style="flex:1;background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px;font-size:13px;cursor:pointer;">초기화</button>
         </div>
       </div>
+      <div id="scPerspControls" style="margin-top:12px;display:none;gap:8px;">
+        <button type="button" id="scPerspReset" style="flex:1;background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:9px;font-size:13px;cursor:pointer;">4점 초기화</button>
+      </div>
     `;
     document.body.appendChild(ov);
 
@@ -4058,9 +4065,30 @@
     const rotInp = ov.querySelector('#scCropRot');
     const rotVal = ov.querySelector('#scCropRotVal');
 
+    const hintEl = ov.querySelector('#scCropHint');
+    const modeRectBtn = ov.querySelector('#scModeRect');
+    const modePerspBtn = ov.querySelector('#scModePersp');
+    const rectCtrls = ov.querySelector('#scRectControls');
+    const perspCtrls = ov.querySelector('#scPerspControls');
+
+    let mode = 'rect';
     let cw = 320, ch = 360, dpr = Math.min(2, window.devicePixelRatio || 1);
     let fw = 54, fh = 310;
     let baseScale = 1, zoom = 1, rotDeg = 0, ox = 0, oy = 0;
+    let pScale = 1, pOffX = 0, pOffY = 0;
+    let quad = null; // [{x,y}, ...] in canvas CSS coords (TL, TR, BR, BL)
+    let activeCorner = -1;
+
+    function resetQuad() {
+      const iw = img.width * pScale, ih = img.height * pScale;
+      const dx = iw * 0.18, dy = ih * 0.08;
+      quad = [
+        { x: pOffX + iw / 2 - dx, y: pOffY + dy },
+        { x: pOffX + iw / 2 + dx, y: pOffY + dy },
+        { x: pOffX + iw / 2 + dx, y: pOffY + ih - dy },
+        { x: pOffX + iw / 2 - dx, y: pOffY + ih - dy },
+      ];
+    }
 
     function layout() {
       const r = stage.getBoundingClientRect();
@@ -4071,6 +4099,10 @@
       fh = Math.min(ch - 36, 360);
       fw = Math.max(40, Math.round(fh * 0.165));
       baseScale = Math.max(fw / img.width, fh / img.height);
+      pScale = Math.min((cw - 28) / img.width, (ch - 28) / img.height);
+      pOffX = (cw - img.width * pScale) / 2;
+      pOffY = (ch - img.height * pScale) / 2;
+      if (!quad) resetQuad();
       draw();
     }
 
@@ -4079,6 +4111,39 @@
       ctx.clearRect(0, 0, cw, ch);
       ctx.fillStyle = '#0b0b0d';
       ctx.fillRect(0, 0, cw, ch);
+      if (mode === 'persp') {
+        ctx.drawImage(img, pOffX, pOffY, img.width * pScale, img.height * pScale);
+        if (quad) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, cw, ch);
+          ctx.moveTo(quad[0].x, quad[0].y);
+          ctx.lineTo(quad[3].x, quad[3].y);
+          ctx.lineTo(quad[2].x, quad[2].y);
+          ctx.lineTo(quad[1].x, quad[1].y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(0,0,0,0.48)';
+          ctx.fill('evenodd');
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(quad[0].x, quad[0].y);
+          for (let i = 1; i < 4; i++) ctx.lineTo(quad[i].x, quad[i].y);
+          ctx.closePath();
+          ctx.stroke();
+          quad.forEach((pt, idx) => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
+            ctx.fillStyle = idx === activeCorner ? '#4F8BFF' : '#FFFFFF';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#111111';
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+        return;
+      }
       ctx.save();
       ctx.translate(cw / 2 + ox, ch / 2 + oy);
       ctx.rotate(rotDeg * Math.PI / 180);
@@ -4094,6 +4159,72 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.92)';
       ctx.lineWidth = 2;
       ctx.strokeRect(fx, fy, fw, fh);
+    }
+
+    function setMode(m) {
+      mode = m;
+      const isP = m === 'persp';
+      modeRectBtn.style.background = isP ? 'rgba(255,255,255,0.14)' : '#fff';
+      modeRectBtn.style.color = isP ? '#fff' : '#111';
+      modePerspBtn.style.background = isP ? '#fff' : 'rgba(255,255,255,0.14)';
+      modePerspBtn.style.color = isP ? '#111' : '#fff';
+      rectCtrls.style.display = isP ? 'none' : 'flex';
+      perspCtrls.style.display = isP ? 'flex' : 'none';
+      hintEl.textContent = isP
+        ? '4개 흰 점을 책등 네 모서리에 맞추면 비스듬한 책등을 직사각형으로 똑바로 펴 줘요.'
+        : '드래그해서 옮기고, 아래 막대로 확대·회전해 가운데 책등 틀에 맞춰 주세요.';
+      if (isP && !quad) resetQuad();
+      draw();
+    }
+    modeRectBtn.onclick = () => setMode('rect');
+    modePerspBtn.onclick = () => setMode('persp');
+    ov.querySelector('#scPerspReset').onclick = () => { resetQuad(); draw(); };
+
+    // Solve 8x8 linear system for homography (src rect -> dst quad)
+    function computeHomography(srcPts, dstPts) {
+      const A = [], B = [];
+      for (let i = 0; i < 4; i++) {
+        const sx = srcPts[i].x, sy = srcPts[i].y;
+        const dx = dstPts[i].x, dy = dstPts[i].y;
+        A.push([sx, sy, 1, 0, 0, 0, -dx * sx, -dx * sy]); B.push(dx);
+        A.push([0, 0, 0, sx, sy, 1, -dy * sx, -dy * sy]); B.push(dy);
+      }
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        let maxR = i;
+        for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[maxR][i])) maxR = r;
+        [A[i], A[maxR]] = [A[maxR], A[i]];
+        [B[i], B[maxR]] = [B[maxR], B[i]];
+        const piv = A[i][i] || 1e-12;
+        for (let j = i; j < n; j++) A[i][j] /= piv;
+        B[i] /= piv;
+        for (let r = 0; r < n; r++) {
+          if (r === i) continue;
+          const f = A[r][i];
+          for (let j = i; j < n; j++) A[r][j] -= f * A[i][j];
+          B[r] -= f * B[i];
+        }
+      }
+      return [B[0], B[1], B[2], B[3], B[4], B[5], B[6], B[7], 1];
+    }
+
+    function avgEdgeColor(canvasEl) {
+      try {
+        const sctx = canvasEl.getContext('2d');
+        const w = canvasEl.width, h = canvasEl.height;
+        const data = sctx.getImageData(0, 0, w, h).data;
+        let rr = 0, gg = 0, bb = 0, cnt = 0;
+        const sample = (x, y) => {
+          const i = (y * w + x) * 4;
+          if (data[i + 3] < 200) return;
+          if (data[i] > 250 && data[i + 1] > 250 && data[i + 2] > 250) return;
+          rr += data[i]; gg += data[i + 1]; bb += data[i + 2]; cnt++;
+        };
+        for (let y = 0; y < h; y += Math.max(1, Math.floor(h / 40))) { sample(2, y); sample(w - 3, y); }
+        for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 16))) { sample(x, 2); sample(x, h - 3); }
+        if (!cnt) return '#F2F0EC';
+        return `rgb(${Math.round(rr / cnt)},${Math.round(gg / cnt)},${Math.round(bb / cnt)})`;
+      } catch { return '#F2F0EC'; }
     }
 
     zoomInp.oninput = () => {
@@ -4121,16 +4252,38 @@
 
     let dragging = false, sx = 0, sy = 0, sox = 0, soy = 0;
     cv.onpointerdown = e => {
+      const r = cv.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      if (mode === 'persp' && quad) {
+        let best = -1, bestD = 32;
+        quad.forEach((pt, idx) => {
+          const d = Math.hypot(pt.x - px, pt.y - py);
+          if (d < bestD) { bestD = d; best = idx; }
+        });
+        if (best >= 0) {
+          activeCorner = best;
+          cv.setPointerCapture(e.pointerId);
+          draw();
+        }
+        return;
+      }
       dragging = true; sx = e.clientX; sy = e.clientY; sox = ox; soy = oy;
       cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
     };
     cv.onpointermove = e => {
+      if (mode === 'persp' && activeCorner >= 0 && quad) {
+        const r = cv.getBoundingClientRect();
+        quad[activeCorner].x = Math.max(4, Math.min(cw - 4, e.clientX - r.left));
+        quad[activeCorner].y = Math.max(4, Math.min(ch - 4, e.clientY - r.top));
+        draw();
+        return;
+      }
       if (!dragging) return;
       ox = sox + (e.clientX - sx);
       oy = soy + (e.clientY - sy);
       draw();
     };
-    const endDrag = () => { dragging = false; cv.style.cursor = 'grab'; };
+    const endDrag = () => { dragging = false; activeCorner = -1; cv.style.cursor = 'grab'; draw(); };
     cv.onpointerup = endDrag;
     cv.onpointercancel = endDrag;
 
@@ -4142,17 +4295,68 @@
       const out = document.createElement('canvas');
       out.width = outW; out.height = outH;
       const octx = out.getContext('2d');
-      octx.fillStyle = '#FFFFFF';
-      octx.fillRect(0, 0, outW, outH);
-      octx.translate(outW / 2 + ox * k, outH / 2 + oy * k);
-      octx.rotate(rotDeg * Math.PI / 180);
-      const s = baseScale * zoom * k;
-      octx.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s);
+      if (mode === 'persp' && quad) {
+        const imgQuad = quad.map(pt => ({ x: (pt.x - pOffX) / pScale, y: (pt.y - pOffY) / pScale }));
+        const topW = Math.hypot(imgQuad[1].x - imgQuad[0].x, imgQuad[1].y - imgQuad[0].y);
+        const botW = Math.hypot(imgQuad[2].x - imgQuad[3].x, imgQuad[2].y - imgQuad[3].y);
+        const leftH = Math.hypot(imgQuad[3].x - imgQuad[0].x, imgQuad[3].y - imgQuad[0].y);
+        const rightH = Math.hypot(imgQuad[2].x - imgQuad[1].x, imgQuad[2].y - imgQuad[1].y);
+        const estRatio = Math.max(0.06, Math.min(0.45, ((topW + botW) / 2) / Math.max(1, (leftH + rightH) / 2)));
+        const pw = Math.max(40, Math.round(outH * estRatio));
+        out.width = pw; out.height = outH;
+        const srcC = document.createElement('canvas');
+        srcC.width = img.width; srcC.height = img.height;
+        srcC.getContext('2d').drawImage(img, 0, 0);
+        const sData = srcC.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+        const dstImg = octx.createImageData(pw, outH);
+        const dData = dstImg.data;
+        const H = computeHomography([{ x: 0, y: 0 }, { x: pw, y: 0 }, { x: pw, y: outH }, { x: 0, y: outH }], imgQuad);
+        for (let y = 0; y < outH; y++) {
+          for (let x = 0; x < pw; x++) {
+            const denom = H[6] * x + H[7] * y + H[8];
+            const sxp = (H[0] * x + H[1] * y + H[2]) / denom;
+            const syp = (H[3] * x + H[4] * y + H[5]) / denom;
+            const di = (y * pw + x) * 4;
+            if (sxp >= 0 && syp >= 0 && sxp < img.width - 1 && syp < img.height - 1) {
+              const x0 = Math.floor(sxp), y0 = Math.floor(syp);
+              const fx = sxp - x0, fy = syp - y0;
+              const i00 = (y0 * img.width + x0) * 4;
+              const i10 = i00 + 4;
+              const i01 = i00 + img.width * 4;
+              const i11 = i01 + 4;
+              for (let c = 0; c < 3; c++) {
+                dData[di + c] = Math.round(
+                  sData[i00 + c] * (1 - fx) * (1 - fy) +
+                  sData[i10 + c] * fx * (1 - fy) +
+                  sData[i01 + c] * (1 - fx) * fy +
+                  sData[i11 + c] * fx * fy
+                );
+              }
+              dData[di + 3] = 255;
+            } else {
+              dData[di] = 242; dData[di + 1] = 240; dData[di + 2] = 236; dData[di + 3] = 255;
+            }
+          }
+        }
+        octx.putImageData(dstImg, 0, 0);
+      } else {
+        const tmp = document.createElement('canvas');
+        tmp.width = outW; tmp.height = outH;
+        const tctx = tmp.getContext('2d');
+        tctx.translate(outW / 2 + ox * k, outH / 2 + oy * k);
+        tctx.rotate(rotDeg * Math.PI / 180);
+        const s = baseScale * zoom * k;
+        tctx.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s);
+        octx.fillStyle = avgEdgeColor(tmp);
+        octx.fillRect(0, 0, outW, outH);
+        octx.drawImage(tmp, 0, 0);
+      }
+      const fwOut = out.width, fhOut = out.height;
       const spineData = out.toDataURL('image/jpeg', 0.85);
       const chv = document.createElement('canvas');
-      chv.width = outH; chv.height = outW;
+      chv.width = fhOut; chv.height = fwOut;
       const ctxh = chv.getContext('2d');
-      ctxh.translate(outH, 0);
+      ctxh.translate(fhOut, 0);
       ctxh.rotate(Math.PI / 2);
       ctxh.drawImage(out, 0, 0);
       const spineHData = chv.toDataURL('image/jpeg', 0.85);
