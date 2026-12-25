@@ -4329,21 +4329,23 @@
         if (!b || (!forceSpine && b.cover && String(b.cover).startsWith('data:image/'))) continue;
         showToast(`표지 불러오는 중... (${i + 1}/${total}) ${b.title}`);
         try {
+          const isF = !!b.isForeign || (!/[가-힣]/.test(String(b.title || '')) && /[A-Za-z]{2,}/.test(String(b.title || '')));
+          const domParam = isF ? '&domain=FOREIGN' : '';
           let items = [];
           if (b.isbn) {
-            let ri = await fetch('api/search?q=' + encodeURIComponent(b.isbn));
+            let ri = await fetch('api/search?q=' + encodeURIComponent(b.isbn) + domParam);
             let di = ri.ok ? await ri.json() : { items: [] };
             items = (di && di.items) || [];
           }
           if (!items.length) {
             const cleanAuthor = String(b.author || '').split(/[·,/]/)[0].trim();
             const q1 = encodeURIComponent((b.title + ' ' + cleanAuthor).trim());
-            let r = await fetch('api/search?q=' + q1);
+            let r = await fetch('api/search?q=' + q1 + domParam);
             let data = r.ok ? await r.json() : { items: [] };
             items = (data && data.items) || [];
           }
           if (!items.length) {
-            r = await fetch('api/search?q=' + encodeURIComponent(b.title));
+            r = await fetch('api/search?q=' + encodeURIComponent(b.title) + domParam);
             data = r.ok ? await r.json() : { items: [] };
             items = (data && data.items) || [];
           }
@@ -4351,15 +4353,17 @@
           const nt = s => String(s || '').replace(/\s+/g, '').toLowerCase();
           const match = items.find(it => nt(it.title).includes(nt(b.title)) || nt(b.title).includes(nt(it.title))) || items[0];
           if (!match || !match.id) continue;
-          const dr = await fetch('api/book/' + encodeURIComponent(match.id));
+          const dr = await fetch('api/book/' + encodeURIComponent(match.id) + `?isForeign=${isF ? '1' : '0'}&title=${encodeURIComponent(b.title || '')}&author=${encodeURIComponent(b.author || '')}`);
           if (!dr.ok) continue;
           const det = await dr.json();
           let _changed = false;
-          if (det.coverData && (!b.cover || !String(b.cover).startsWith('data:image/') || forceSpine)) { b.cover = det.coverData; _changed = true; }
-          if (det.spineData && (forceSpine || !b.spine)) b.spine = det.spineData;
-          if (det.spineHData) { b.spineH = det.spineHData; _changed = true; }
+          const hasValidCover = !!(b.cover && String(b.cover).startsWith('data:image/'));
+          if (det.coverData && !hasValidCover) { b.cover = det.coverData; _changed = true; }
+          if (det.spineData && (forceSpine || !b.spine)) { b.spine = det.spineData; _changed = true; }
+          if (det.spineHData && (forceSpine || !b.spineH)) { b.spineH = det.spineHData; _changed = true; }
           if (_changed) filled++;
-          if (det.dominantColor) b.color = det.dominantColor;
+          if (det.dominantColor && !hasValidCover) b.color = det.dominantColor;
+          if (isF && det.author && /[A-Za-z]/.test(det.author)) b.author = det.author;
           if (!b.pages && det.pages) b.pages = Number(det.pages) || 0;
           if (!b.genre && det.genre) b.genre = det.genre;
           if (!b.publisher && (det.publisher || match.publisher)) b.publisher = det.publisher || match.publisher;
