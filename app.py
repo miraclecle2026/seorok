@@ -320,37 +320,50 @@ def _fetch_spine_pair(gid: str, quality: int = 84):
 def _fetch_aladin_spine_bytes(title: str, author: str = "", isbn: str = "", isbn_only: bool = False):
     import urllib.parse
     queries = []
+    def _add_q(q):
+        q = re.sub(r"\s+", " ", str(q or "")).strip()
+        if q and q not in queries:
+            queries.append(q)
     if isbn:
         clean_isbn = re.sub(r"[^0-9X]", "", str(isbn))
         if clean_isbn:
-            queries.append(clean_isbn)
+            _add_q(clean_isbn)
     if not isbn_only:
         t = re.sub(r"\s+", " ", str(title or "")).strip()
+        short_t = re.split(r"\s*[:(（–—]\s*", t)[0].strip() if t else ""
         a = re.split(r"[·,/]", str(author or ""))[0].strip()
         if t and a:
-            queries.append(f"{t} {a}")
+            _add_q(f"{t} {a}")
         if t:
-            queries.append(t)
+            _add_q(t)
+        if short_t and short_t != t:
+            if a:
+                _add_q(f"{short_t} {a}")
+            _add_q(short_t)
     for q in queries:
-        if not q:
-            continue
         try:
             url = "https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord=" + urllib.parse.quote(q)
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             html = urllib.request.urlopen(req, timeout=6).read().decode("utf-8", "ignore")
-            m = re.search(r'https://image\.aladin\.co\.kr/product/(\d+)/(\d+)/cover[^/"\x27\s]*/([a-zA-Z0-9]+)_[0-9a-zA-Z]+\.jpg', html)
-            if not m:
+            matches = re.findall(r'https://image\.aladin\.co\.kr/product/(\d+)/(\d+)/cover[^/"\x27\s]*/([a-zA-Z0-9]+)_[0-9a-zA-Z]+\.jpg', html)
+            if not matches:
                 continue
-            p1, p2, code = m.group(1), m.group(2), m.group(3)
-            for folder in ("spine", "spineflip"):
-                su = f"https://image.aladin.co.kr/product/{p1}/{p2}/{folder}/{code}_d.jpg"
-                try:
-                    sr = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=5)
-                    raw = sr.read()
-                    if len(raw) > 1500:
-                        return raw
-                except Exception:
+            seen_codes = set()
+            for p1, p2, code in matches:
+                if code in seen_codes:
                     continue
+                seen_codes.add(code)
+                for folder in ("spine", "spineflip"):
+                    su = f"https://image.aladin.co.kr/product/{p1}/{p2}/{folder}/{code}_d.jpg"
+                    try:
+                        sr = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=5)
+                        raw = sr.read()
+                        if len(raw) > 1500:
+                            return raw
+                    except Exception:
+                        continue
+                if len(seen_codes) >= 6:
+                    break
         except Exception:
             continue
     return None
