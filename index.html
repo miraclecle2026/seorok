@@ -2529,11 +2529,9 @@
       stage.classList.toggle('cols-2', cols === 2);
       stage.classList.toggle('cols-3', cols === 3);
       const renderFlatBook = (b, i) => {
-        const hBase = 14;
-        const hMin = 18;
-        const hMax = 38;
+        const pgs = Math.max(40, Number(b.pages) || 220);
         const maxSpH = 46;
-        const h = Math.max(hMin, Math.min(hMax, Math.round(hBase + (b.pages || 260) / 24)));
+        const h = Math.max(14, Math.min(34, Math.round(8 + pgs * 0.036)));
         const wPct = 86 + ((b.title.length * 11 + i * 7) % 13);
         const offX = (i % 2 === 0 ? -1 : 1) * (2 + (i * 3) % 5);
         if (b.spineH) {
@@ -2741,7 +2739,8 @@
           if (bestIds.has(b.id)) {
             return `<button type="button" class="shelf-cover${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.yearBest ? '♥' : '♡'}</span>` : ''}</button>`;
           }
-          const w = Math.round(Math.max(18, Math.min(32, Math.round(16 + (b.pages || 260) / 36))) * 2.2);
+          const pgs = Math.max(40, Number(b.pages) || 220);
+          const w = Math.max(18, Math.min(54, Math.round(10 + pgs * 0.06)));
           const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 2.2);
           const tc = tiltCls[i];
           const badge = favPickMode ? `<span class="fav-badge" style="top:4px;left:50%;right:auto;transform:translateX(-50%);pointer-events:none;">${b.yearBest ? '♥' : '♡'}</span>` : '';
@@ -2750,7 +2749,10 @@
           }
           const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
           const isLatinSpine = !!b.isForeign || (!/[가-힣]/.test(String(b.title || '')) && /[A-Za-z]{2,}/.test(String(b.title || '')));
-          return `<button type="button" class="spine${isLatinSpine ? ' is-latin' : ''}${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(authorOnly(b.author))}</span>${badge}</button>`;
+          const tFs = w <= 22 ? '9px' : (w <= 28 ? '10px' : '11px');
+          const aFs = w <= 22 ? '8px' : '9px';
+          const spPad = w <= 22 ? '10px 1px' : '12px 2px';
+          return `<button type="button" class="spine${isLatinSpine ? ' is-latin' : ''}${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;padding:${spPad};background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title" style="font-size:${tFs};max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(b.title)}</span><span class="spine-author" style="font-size:${aFs};max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(authorOnly(b.author))}</span>${badge}</button>`;
         }).join('');
         const headHTML = isCurrentYr
           ? `<div class="year-shelf-toggle" style="cursor:default;">
