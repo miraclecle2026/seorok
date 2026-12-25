@@ -371,6 +371,25 @@
     writing-mode: vertical-rl; text-orientation: mixed;
     font-size: 8px; opacity: 0.78; max-height: 36px; overflow: hidden; white-space: nowrap;
   }
+  .spine.is-latin {
+    position: relative;
+    box-shadow: inset 1px 0 0 rgba(255,255,255,0.22), inset -1px 0 0 rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.10);
+  }
+  .spine.is-latin::before,
+  .spine.is-latin::after {
+    content: ""; position: absolute; left: 16%; right: 16%; height: 1px;
+    background: currentColor; opacity: 0.28; pointer-events: none;
+  }
+  .spine.is-latin::before { top: 12px; }
+  .spine.is-latin::after { bottom: 12px; }
+  .spine.is-latin .spine-title {
+    font-family: 'Hahmlet', Georgia, 'Times New Roman', serif;
+    font-weight: 600; letter-spacing: 0.03em; line-height: 1.1;
+  }
+  .spine.is-latin .spine-author {
+    font-family: 'Hahmlet', Georgia, 'Times New Roman', serif;
+    font-weight: 400; letter-spacing: 0.04em; opacity: 0.82;
+  }
   .spine-band { position: absolute; left: 0; right: 0; height: 12px; bottom: 24px; background: rgba(255,255,255,0.22); pointer-events: none; }
 
   /* ── Quote section (Simple + Post-it modes) ── */
@@ -2692,7 +2711,8 @@
             return `<button type="button" class="spine has-spine${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;position:relative;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}">${badge}</button>`;
           }
           const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
-          return `<button type="button" class="spine${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(authorOnly(b.author))}</span>${badge}</button>`;
+          const isLatinSpine = !!b.isForeign || (!/[가-힣]/.test(String(b.title || '')) && /[A-Za-z]{2,}/.test(String(b.title || '')));
+          return `<button type="button" class="spine${isLatinSpine ? ' is-latin' : ''}${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(authorOnly(b.author))}</span>${badge}</button>`;
         }).join('');
         const headHTML = isCurrentYr
           ? `<div class="year-shelf-toggle" style="cursor:default;">
@@ -3602,7 +3622,7 @@
               resEl.querySelectorAll('button').forEach(x => x.disabled = true);
               let detail = { pages: 0, isbn: '', genre: '', coverData: '', spineData: '', spineHData: '', dominantColor: '' };
               try {
-                const dr = await fetch(`api/book/${encodeURIComponent(it.id)}`);
+                const dr = await fetch(`api/book/${encodeURIComponent(it.id)}?isForeign=${it.isForeign ? '1' : '0'}&title=${encodeURIComponent(it.title || '')}&author=${encodeURIComponent(it.author || '')}`);
                 if (dr.ok) detail = await dr.json();
               } catch {}
               const isClub = !!modalBox.querySelector('#srBookClub')?.checked;
@@ -3620,7 +3640,7 @@
 
   function openManualBookModal(defaultStatus = 'reading', existing = null) {
     const b = existing || { title: '', author: '', publisher: '', pages: '', currentPage: 0, status: defaultStatus, startDate: todayStr(), date: todayStr(), genre: '', color: hashColor(Date.now().toString()), cover: '', memo: '', rating: 0 };
-    let chosenColor = b.color || PALETTE[0], chosenCover = b.cover || '', chosenRating = b.rating || 0;
+    let chosenColor = b.color || PALETTE[0], chosenCover = b.cover || '', chosenSpine = b.spine || '', chosenSpineH = b.spineH || '', chosenRating = b.rating || 0;
 
     openModal(`
       <div class="modal-head"><h3 class="modal-title">${existing ? '책 정보 · 독서 노트' : '직접 책 추가'}</h3><button class="modal-close" aria-label="닫기">×</button></div>
@@ -3671,6 +3691,15 @@
           <label class="field-label">책등 · 테마 색상</label>
           <div class="swatch-row" id="swatchRow">${PALETTE.slice(0, 12).map(c => `<button type="button" class="swatch${c.toLowerCase()===chosenColor.toLowerCase()?' active':''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
         </div>` : ''}
+        <div>
+          <label class="field-label">책등 사진 (선택 · 직접 찍어 올리기)</label>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button type="button" class="btn-ghost" id="btnPickSpine">책등 선택</button>
+            <span id="spineState" style="font-size:12px;color:var(--text-muted);">${chosenSpine ? '책등 등록됨' : '없음 (자동 생성)'}</span>
+            <button type="button" class="helper-link" id="btnClearSpine" style="display:${chosenSpine ? 'inline' : 'none'};">지우기</button>
+          </div>
+          <input type="file" id="mbSpineFile" accept="image/*" style="display:none;">
+        </div>
         <div>
           <label class="field-label">독서 노트</label>
           <div class="tpl-chips">
@@ -3787,6 +3816,49 @@
     };
     const clr = modalBox.querySelector('#btnClearCover');
     if (clr) clr.onclick = () => { chosenCover = ''; modalBox.querySelector('#coverState').textContent = '없음'; clr.style.display = 'none'; };
+    const spBtn = modalBox.querySelector('#btnPickSpine');
+    const spInp = modalBox.querySelector('#mbSpineFile');
+    const spState = modalBox.querySelector('#spineState');
+    const spClr = modalBox.querySelector('#btnClearSpine');
+    if (spBtn && spInp) {
+      spBtn.onclick = () => spInp.click();
+      spInp.onchange = () => {
+        const f = spInp.files && spInp.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const maxH = 760;
+            let tw = img.width, th = img.height;
+            if (th > maxH) { tw = Math.max(36, Math.round(tw * (maxH / th))); th = maxH; }
+            const cv = document.createElement('canvas');
+            cv.width = tw; cv.height = th;
+            cv.getContext('2d').drawImage(img, 0, 0, tw, th);
+            chosenSpine = cv.toDataURL('image/jpeg', 0.82);
+            const ch = document.createElement('canvas');
+            ch.width = th; ch.height = tw;
+            const ctxh = ch.getContext('2d');
+            ctxh.translate(th, 0);
+            ctxh.rotate(Math.PI / 2);
+            ctxh.drawImage(cv, 0, 0);
+            chosenSpineH = ch.toDataURL('image/jpeg', 0.82);
+            if (spState) spState.textContent = '책등 사진 선택됨';
+            if (spClr) spClr.style.display = 'inline';
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(f);
+        spInp.value = '';
+      };
+    }
+    if (spClr) {
+      spClr.onclick = () => {
+        chosenSpine = ''; chosenSpineH = '';
+        if (spState) spState.textContent = '없음 (자동 생성)';
+        spClr.style.display = 'none';
+      };
+    }
     const mbWrap = modalBox.querySelector('#mbDatePicker');
     const bindMbDp = (btnId, inpId) => {
       const btn = modalBox.querySelector(btnId), inp = modalBox.querySelector(inpId);
@@ -3830,8 +3902,8 @@
           return on ? ((modalBox.querySelector('#mbBorrowedFrom')?.value || '').trim()) : '';
         })(),
         oneLine: modalBox.querySelector('#mbOneLine').value.trim(),
-        spine: existing ? existing.spine : '',
-        spineH: existing ? existing.spineH : '',
+        spine: chosenSpine,
+        spineH: chosenSpineH,
         memo: modalBox.querySelector('#mbMemo').value,
         quotes: existing ? existing.quotes : []
       });

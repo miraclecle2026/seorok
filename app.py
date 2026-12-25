@@ -146,10 +146,14 @@ def book_detail(gid: str):
     spine_data, spine_h_data = _fetch_spine_pair(gid)
     # aladin_spine_hooked
     if not spine_data:
+        _req_foreign = str(request.args.get("isForeign", "")).strip() in ("1", "true", "yes")
+        _title_arg = locals().get("title") or request.args.get("title", "")
+        _looks_latin = bool(_title_arg) and not re.search(r"[가-힣]", _title_arg) and bool(re.search(r"[A-Za-z]{2,}", _title_arg))
         _araw = _fetch_aladin_spine_bytes(
-            locals().get("title") or request.args.get("title", ""),
+            _title_arg,
             locals().get("author") or request.args.get("author", ""),
-            locals().get("isbn") or request.args.get("isbn", ""),
+            locals().get("isbn") or request.args.get("isbn", "") or isbn,
+            isbn_only=(_req_foreign or _looks_latin),
         )
         if _araw:
             spine_data, spine_h_data = _encode_spine_pair(_araw)
@@ -286,17 +290,20 @@ def _fetch_spine_pair(gid: str, quality: int = 84):
 
 
 
-def _fetch_aladin_spine_bytes(title: str, author: str = "", isbn: str = ""):
+def _fetch_aladin_spine_bytes(title: str, author: str = "", isbn: str = "", isbn_only: bool = False):
     import urllib.parse
     queries = []
     if isbn:
-        queries.append(re.sub(r"[^0-9X]", "", str(isbn)))
-    t = re.sub(r"\s+", " ", str(title or "")).strip()
-    a = re.split(r"[·,/]", str(author or ""))[0].strip()
-    if t and a:
-        queries.append(f"{t} {a}")
-    if t:
-        queries.append(t)
+        clean_isbn = re.sub(r"[^0-9X]", "", str(isbn))
+        if clean_isbn:
+            queries.append(clean_isbn)
+    if not isbn_only:
+        t = re.sub(r"\s+", " ", str(title or "")).strip()
+        a = re.split(r"[·,/]", str(author or ""))[0].strip()
+        if t and a:
+            queries.append(f"{t} {a}")
+        if t:
+            queries.append(t)
     for q in queries:
         if not q:
             continue
