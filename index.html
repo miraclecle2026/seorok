@@ -2231,6 +2231,11 @@
     const byEnd = new Map();
     const byStart = new Map();
     const foreignStartKeys = new Set();
+    const isLongForeignDone = b => {
+      if (!b || !b.isForeign || b.status !== 'done' || !b.startDate || !b.date || b.startDate >= b.date) return false;
+      const ms = new Date(b.date + 'T00:00:00') - new Date(b.startDate + 'T00:00:00');
+      return (ms / 86400000) > 15;
+    };
     activeBooks.forEach(b => {
       const k = b.status === 'reading' ? (b.startDate || b.date) : b.date;
       if (!byEnd.has(k)) byEnd.set(k, []);
@@ -2240,7 +2245,7 @@
         if (sk) {
           if (!byStart.has(sk)) byStart.set(sk, []);
           byStart.get(sk).push(b);
-          if (b.isForeign && sk !== b.date) {
+          if (isLongForeignDone(b)) {
             if (!byEnd.has(sk)) byEnd.set(sk, []);
             byEnd.get(sk).push(b);
             foreignStartKeys.add(`${sk}::${b.id}`);
@@ -2271,7 +2276,7 @@
       const wStart = days[0].key, wEnd = days[6].key;
       const bars = [];
       activeBooks.forEach(b => {
-        if (b.isForeign && b.status === 'done') return;
+        if (isLongForeignDone(b)) return;
         const s = b.status === 'reading' ? (b.startDate || b.date || today) : (b.startDate && b.startDate <= b.date ? b.startDate : b.date);
         const e = b.status === 'reading' ? today : b.date;
         if (s === e || e < wStart || s > wEnd) return;
