@@ -819,14 +819,14 @@
   .cal-span-bar {
     position: absolute; height: 6px; border-radius: 3px; z-index: 1; opacity: 0.36; pointer-events: none;
   }
-  .cal-bar-flower-wrap {
-    position: absolute; left: -7px; top: 50%; transform: translateY(-50%);
-    z-index: 3; width: 15px; height: 15px; pointer-events: auto;
-    display: flex; align-items: center; justify-content: center;
+  .cal-start-marker {
+    position: absolute; z-index: 3; width: 15px; height: 15px;
+    border: none; background: none; padding: 0;
+    transform: translate(-50%, -50%); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.18));
   }
-  .cal-bar-flower-wrap .cal-flower-btn {
-    opacity: 1;
-  }
+  .cal-start-marker svg { width: 15px; height: 15px; display: block; overflow: visible; }
   .cal-dot-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 3px; }
   .cal-dot { width: 8px; height: 8px; border-radius: 2px; cursor: pointer; }
 
@@ -2027,6 +2027,10 @@
             if (el.classList.contains('is-reading')) el.style.setProperty('--bar-c', bestHex);
             else el.style.background = bestHex;
           });
+          document.querySelectorAll(`.cal-start-marker[data-bar-book="${CSS.escape(book.id)}"]`).forEach(el => {
+            el.style.color = bestHex;
+            el.innerHTML = calMarkerSVG(bestHex, book.id);
+          });
         } catch {}
       };
       img.src = book.cover;
@@ -2062,6 +2066,45 @@
     '2027-10-03': '개천절', '2027-10-04': '대체휴일', '2027-10-09': '한글날', '2027-10-11': '대체휴일',
     '2027-12-25': '성탄절', '2027-12-27': '대체휴일'
   };
+
+  function calMarkerKind(hex, seed) {
+    const s = String(hex || '').trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(s)) {
+      const r = parseInt(s.slice(1,3),16)/255, g = parseInt(s.slice(3,5),16)/255, b = parseInt(s.slice(5,7),16)/255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      const sat = mx === 0 ? 0 : d / mx;
+      if (sat >= 0.16) {
+        let h = 0;
+        if (d > 0) {
+          if (mx === r) h = ((g - b) / d) % 6;
+          else if (mx === g) h = (b - r) / d + 2;
+          else h = (r - g) / d + 4;
+          h = (h * 60 + 360) % 360;
+        }
+        if (h >= 75 && h < 170) return 'sprout';
+        if (h >= 170 && h < 245) return 'dot';
+        if ((h >= 245 && h < 330) || (h >= 45 && h < 75)) return 'sparkle';
+        return 'ribbon';
+      }
+    }
+    const kinds = ['dot', 'ribbon', 'sparkle', 'sprout'];
+    let n = 0; for (const ch of String(seed || '')) n = (n * 31 + ch.charCodeAt(0)) & 0x7fffffff;
+    return kinds[n % 4];
+  }
+  function calMarkerSVG(hex, seed) {
+    const c = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex : '#537EC5';
+    const k = calMarkerKind(c, seed);
+    if (k === 'ribbon') {
+      return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2.5h8v12.5L9 11.7 5 15V2.5Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+    }
+    if (k === 'sparkle') {
+      return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5L11.2 6.8L16.5 9L11.2 11.2L9 16.5L6.8 11.2L1.5 9L6.8 6.8Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+    }
+    if (k === 'sprout') {
+      return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 14.5V8.5" stroke="${esc(c)}" stroke-width="2" stroke-linecap="round"/><ellipse cx="5.7" cy="6.8" rx="3.4" ry="2.2" transform="rotate(-24 5.7 6.8)" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><ellipse cx="12.3" cy="6.8" rx="3.4" ry="2.2" transform="rotate(24 12.3 6.8)" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/></svg>`;
+    }
+    return `<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="2"/></svg>`;
+  }
 
   function renderCalendar() {
     document.getElementById('calTitle').textContent = `${calYear}년 ${calMonth + 1}월`;
@@ -2121,11 +2164,11 @@
         const right = bar.e > wEnd ? 0 : (100 - (((bar.ce + 0.5) / 7) * 100));
         const isR = bar.book.status === 'reading';
         const bc = barColorFor(bar.book);
-        const isStartInWeek = !isR && showFlowers && (bar.s >= wStart);
-        const startFlower = isStartInWeek
-          ? `<span class="cal-bar-flower-wrap"><button type="button" class="cal-flower-btn" data-book-id="${esc(bar.book.id)}" title="${esc(bar.book.title)} 읽기 시작">${flowerSVG(bar.book.color)}</button></span>`
+        const topPx = 48 + idx * 8;
+        const marker = (!isR && bar.s >= wStart)
+          ? `<button type="button" class="cal-start-marker" data-book-id="${esc(bar.book.id)}" data-bar-book="${esc(bar.book.id)}" style="left:${left.toFixed(2)}%;top:${topPx + 3}px;color:${esc(bc)};" title="${esc(bar.book.title)} 읽기 시작" aria-label="${esc(bar.book.title)} 읽기 시작">${calMarkerSVG(bc, bar.book.id)}</button>`
           : '';
-        return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" data-bar-book="${esc(bar.book.id)}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${48 + idx * 8}px;${isR ? `--bar-c:${esc(bc)};` : `background:${esc(bc)};`}">${startFlower}</div>`;
+        return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" data-bar-book="${esc(bar.book.id)}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${topPx}px;${isR ? `--bar-c:${esc(bc)};` : `background:${esc(bc)};`}"></div>${marker}`;
       }).join('') : '';
       return `<div class="cal-week${!calShowCover ? ' compact' : ''}">
         ${barHTML}
