@@ -3717,18 +3717,18 @@
           <div><label class="field-label">완독일 / 기준일</label><button type="button" class="field-input" id="mbDateBtn" style="text-align:left;cursor:pointer;">${formatKoDate(b.date || todayStr())}</button><input id="mbDate" type="hidden" value="${esc(b.date || todayStr())}"></div>
         </div>
         <div id="mbDatePicker" style="display:none;margin:-4px 0 6px;"></div>
-        ${!existing ? `<div>
+        <div>
           <label class="field-label">표지 이미지 (선택 · 색상 자동 추출)</label>
           <div style="display:flex;align-items:center;gap:10px;">
             <button type="button" class="btn-ghost" id="btnPickCover">사진 선택</button>
             <span id="coverState" style="font-size:12px;color:var(--text-muted);">${chosenCover ? '표지 등록됨' : '없음'}</span>
-            ${chosenCover ? `<button type="button" class="helper-link" id="btnClearCover">지우기</button>` : ''}
+            <button type="button" class="helper-link" id="btnClearCover" style="display:${chosenCover ? 'inline' : 'none'};">지우기</button>
           </div>
         </div>
         <div>
           <label class="field-label">책등 · 테마 색상</label>
           <div class="swatch-row" id="swatchRow">${PALETTE.slice(0, 12).map(c => `<button type="button" class="swatch${c.toLowerCase()===chosenColor.toLowerCase()?' active':''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
-        </div>` : ''}
+        </div>
         <div>
           <label class="field-label">책등 사진 (선택 · 직접 찍어 올리기)</label>
           <div style="display:flex;align-items:center;gap:10px;">
@@ -3849,6 +3849,8 @@
         if (extractedHex) chosenColor = extractedHex;
         const st = modalBox.querySelector('#coverState');
         if (st) st.textContent = extractedHex ? '표지 · 메인 컬러 추출됨' : '표지 선택됨';
+        const cbtn = modalBox.querySelector('#btnClearCover');
+        if (cbtn) cbtn.style.display = 'inline';
       };
       document.getElementById('coverFileInput').click();
     };
