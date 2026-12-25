@@ -1435,7 +1435,7 @@
     nonlit: '[핵심 주장]\n\n[새로 알게 된 사실]\n\n[적용해 볼 점]\n\n[더 찾아볼 키워드]\n'
   };
 
-  const READ_SOURCES = ['밀리의 서재', 'yes24북클럽', '도서관 대여', '종이책', '전자책', '빌림', '웹사이트'];
+  const READ_SOURCES = ['도서관 대여', '구매', '전자책', '밀리의 서재', 'yes24북클럽', '토론도서 단체대출', '종이책', '지인 빌림', '웹사이트'];
   const DEFAULT_Q_KEYWORDS = ['브랜딩', '생산성', '일잘러', '저축', '투자', '주식', '글쓰기', '심리', '정신건강', '창작', '환경', '동물', '인권', '사랑', '아름다운표현', '삶', '철학', '인간관계', '인문사회', '표현'];
 
   function uid(prefix) {
@@ -1543,14 +1543,14 @@
     b.isBookClub = !!b.isBookClub;
     b.pinned = !!b.pinned;
     if (Array.isArray(b.sources)) {
-      b.sources = b.sources.map(s => String(s || '').trim()).filter(Boolean);
+      b.sources = b.sources.map(s => String(s || '').trim()).filter(Boolean).map(s => s === '빌림' ? '지인 빌림' : s);
     } else if (typeof b.source === 'string' && b.source.trim()) {
-      b.sources = b.source.split(/[,·/]/).map(s => s.trim()).filter(Boolean);
+      b.sources = b.source.split(/[,·/]/).map(s => s.trim()).filter(Boolean).map(s => s === '빌림' ? '지인 빌림' : s);
     } else {
       b.sources = [];
     }
     b.borrowedFrom = String(b.borrowedFrom || '').trim();
-    b.source = b.sources.map(s => (s === '빌림' && b.borrowedFrom) ? `빌림(${b.borrowedFrom})` : s).join(' · ');
+    b.source = b.sources.map(s => (s === '지인 빌림' && b.borrowedFrom) ? `지인 빌림(${b.borrowedFrom})` : s).join(' · ');
     b.oneLine = String(b.oneLine || '').trim();
     b.spine = String(b.spine || '');
     b.spineH = String(b.spineH || '');
@@ -2915,7 +2915,7 @@
             })()}</div>
           </div>
           <div class="bl-sub">${esc([authorOnly(b.author), b.publisher, b.pages ? `${b.pages}p` : '', b.rating ? starsText(b.rating) : ''].filter(Boolean).join(' · '))}</div>
-          ${(gs.length || (b.sources && b.sources.length)) ? `<div class="bl-tags">${gs.map(g => `<span class="bl-tag">${esc(g)}</span>`).join('')}${(b.sources || []).map(s => `<span class="bl-tag">${esc((s === '빌림' && b.borrowedFrom) ? `빌림(${b.borrowedFrom})` : s)}</span>`).join('')}</div>` : ''}
+          ${(gs.length || (b.sources && b.sources.length)) ? `<div class="bl-tags">${gs.map(g => `<span class="bl-tag">${esc(g)}</span>`).join('')}${(b.sources || []).map(s => `<span class="bl-tag">${esc((s === '지인 빌림' && b.borrowedFrom) ? `지인 빌림(${b.borrowedFrom})` : s)}</span>`).join('')}</div>` : ''}
           ${b.oneLine ? `<div class="bl-one">“${esc(b.oneLine)}”</div>` : ''}
         </div>
       </button>`;
@@ -3230,7 +3230,7 @@
         <div>
           <label class="field-label">어디서 읽었나요? (복수 선택 가능)</label>
           <div class="chip-grid" id="finSources">${READ_SOURCES.map(s => `<button type="button" class="sel-chip${chosenSources.has(s)?' active':''}" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-          <div id="finBorrowWrap" style="display:${chosenSources.has('빌림')?'block':'none'};margin-top:8px;">
+          <div id="finBorrowWrap" style="display:${chosenSources.has('지인 빌림')?'block':'none'};margin-top:8px;">
             <input class="field-input" id="finBorrowedFrom" value="${esc(b.borrowedFrom || '')}" placeholder="누구에게 빌렸나요? (예: 미라 님)">
           </div>
         </div>
@@ -3254,7 +3254,7 @@
       if (chosenSources.has(s)) chosenSources.delete(s); else chosenSources.add(s);
       el.classList.toggle('active', chosenSources.has(s));
       const bw = modalBox.querySelector('#finBorrowWrap');
-      if (bw) bw.style.display = chosenSources.has('빌림') ? 'block' : 'none';
+      if (bw) bw.style.display = chosenSources.has('지인 빌림') ? 'block' : 'none';
     });
     const favBtn = modalBox.querySelector('#finFav');
     favBtn.onclick = () => {
@@ -3288,8 +3288,8 @@
       b.date = chosenFinDate || todayStr();
       b.rating = chosenRating;
       b.sources = Array.from(chosenSources);
-      b.borrowedFrom = chosenSources.has('빌림') ? ((modalBox.querySelector('#finBorrowedFrom')?.value || '').trim()) : '';
-      b.source = b.sources.map(s => (s === '빌림' && b.borrowedFrom) ? `빌림(${b.borrowedFrom})` : s).join(' · ');
+      b.borrowedFrom = chosenSources.has('지인 빌림') ? ((modalBox.querySelector('#finBorrowedFrom')?.value || '').trim()) : '';
+      b.source = b.sources.map(s => (s === '지인 빌림' && b.borrowedFrom) ? `지인 빌림(${b.borrowedFrom})` : s).join(' · ');
       b.favorite = chosenFav;
       b.isBookClub = chosenClub;
       b.oneLine = modalBox.querySelector('#finOneLine').value.trim();
@@ -3553,7 +3553,7 @@
         <div>
           <label class="field-label">읽은 경로 (복수 선택 가능)</label>
           <div class="chip-grid" id="mbSources">${READ_SOURCES.map(s => `<button type="button" class="sel-chip${(b.sources||[]).includes(s)?' active':''}" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-          <div id="mbBorrowWrap" style="display:${(b.sources||[]).includes('빌림')?'block':'none'};margin-top:8px;">
+          <div id="mbBorrowWrap" style="display:${(b.sources||[]).includes('지인 빌림')?'block':'none'};margin-top:8px;">
             <input class="field-input" id="mbBorrowedFrom" value="${esc(b.borrowedFrom || '')}" placeholder="누구에게 빌렸나요? (예: 미라 님)">
           </div>
         </div>
@@ -3600,7 +3600,7 @@
     modalBox.querySelectorAll('#mbSources button').forEach(el => {
       el.onclick = () => {
         el.classList.toggle('active');
-        const hasBorrow = Array.from(modalBox.querySelectorAll('#mbSources button.active')).some(x => x.dataset.s === '빌림');
+        const hasBorrow = Array.from(modalBox.querySelectorAll('#mbSources button.active')).some(x => x.dataset.s === '지인 빌림');
         const bw = modalBox.querySelector('#mbBorrowWrap');
         if (bw) bw.style.display = hasBorrow ? 'block' : 'none';
       };
@@ -3735,7 +3735,7 @@
         isBookClub: !!modalBox.querySelector('#mbClub')?.checked,
         sources: Array.from(modalBox.querySelectorAll('#mbSources button.active')).map(el => el.dataset.s),
         borrowedFrom: (() => {
-          const on = Array.from(modalBox.querySelectorAll('#mbSources button.active')).some(x => x.dataset.s === '빌림');
+          const on = Array.from(modalBox.querySelectorAll('#mbSources button.active')).some(x => x.dataset.s === '지인 빌림');
           return on ? ((modalBox.querySelector('#mbBorrowedFrom')?.value || '').trim()) : '';
         })(),
         oneLine: modalBox.querySelector('#mbOneLine').value.trim(),
