@@ -146,14 +146,12 @@ def book_detail(gid: str):
     spine_data, spine_h_data = _fetch_spine_pair(gid)
     # aladin_spine_hooked
     if not spine_data:
-        _req_foreign = str(request.args.get("isForeign", "")).strip() in ("1", "true", "yes")
         _title_arg = locals().get("title") or request.args.get("title", "")
-        _looks_latin = bool(_title_arg) and not re.search(r"[가-힣]", _title_arg) and bool(re.search(r"[A-Za-z]{2,}", _title_arg))
         _araw = _fetch_aladin_spine_bytes(
             _title_arg,
             locals().get("author") or request.args.get("author", ""),
             locals().get("isbn") or request.args.get("isbn", "") or isbn,
-            isbn_only=(_req_foreign or _looks_latin),
+            isbn_only=False,
         )
         if _araw:
             spine_data, spine_h_data = _encode_spine_pair(_araw)
