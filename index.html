@@ -859,13 +859,6 @@
     96%      { opacity: 0; transform: scaleY(0.2) translateY(2px); }
     100%     { opacity: 1; transform: scaleY(1) translateY(0px); }
   }
-  .cal-start-marker.is-clover svg {
-    animation: calCloverSpin 8s linear infinite;
-  }
-  @keyframes calCloverSpin {
-    0%   { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
   .cal-dot-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 3px; }
   .cal-dot { width: 8px; height: 8px; border-radius: 2px; cursor: pointer; }
 
@@ -2067,7 +2060,21 @@
             else el.style.background = bestHex;
           });
           document.querySelectorAll(`.cal-start-marker[data-bar-book="${CSS.escape(book.id)}"]`).forEach(el => {
+            const newKind = calMarkerKind(bestHex, book.id);
             el.style.color = bestHex;
+            el.classList.remove('is-clover');
+            const wasWhale = el.classList.contains('is-whale');
+            if (newKind === 'dot') {
+              el.classList.add('is-whale');
+            } else {
+              el.classList.remove('is-whale');
+              el.style.animation = 'none';
+              el.removeAttribute('data-whale-seg');
+            }
+            if (wasWhale && newKind !== 'dot' && el.dataset.isCont === '1') {
+              el.remove();
+              return;
+            }
             el.innerHTML = calMarkerSVG(bestHex, book.id);
           });
         } catch {}
@@ -2261,7 +2268,7 @@
           ? `left:${left.toFixed(2)}%;top:${topPx + 3}px;color:${esc(bc)};animation:${wm.kfName} ${wm.dur.toFixed(2)}s linear 1 forwards;`
           : `left:${left.toFixed(2)}%;top:${topPx + 3}px;color:${esc(bc)};`;
         const marker = mKind
-          ? `<button type="button" class="cal-start-marker${isWhale ? ' is-whale' : ''}${isClover ? ' is-clover' : ''}" data-book-id="${esc(bar.book.id)}" data-bar-book="${esc(bar.book.id)}"${wm ? ` data-whale-seg="${esc(wm.segKey)}"` : ''} style="${markerStyle}" title="${esc(bar.book.title)} 읽기 시작" aria-label="${esc(bar.book.title)} 읽기 시작">${calMarkerSVG(bc, bar.book.id)}</button>`
+          ? `<button type="button" class="cal-start-marker${isWhale ? ' is-whale' : ''}" data-book-id="${esc(bar.book.id)}" data-bar-book="${esc(bar.book.id)}" data-is-cont="${isStartInWeek ? '0' : '1'}"${wm ? ` data-whale-seg="${esc(wm.segKey)}"` : ''} style="${markerStyle}" title="${esc(bar.book.title)} 읽기 시작" aria-label="${esc(bar.book.title)} 읽기 시작">${calMarkerSVG(bc, bar.book.id)}</button>`
           : '';
         return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" data-bar-book="${esc(bar.book.id)}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${topPx}px;${isR ? `--bar-c:${esc(bc)};` : `background:${esc(bc)};`}"></div>${marker}`;
       }).join('') : '';
