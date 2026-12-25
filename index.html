@@ -3779,14 +3779,6 @@
         </div>
         <div id="mbDatePicker" style="display:none;margin:-4px 0 6px;"></div>
         <div>
-          <label class="field-label">표지 이미지 (선택 · 색상 자동 추출)</label>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <button type="button" class="btn-ghost" id="btnPickCover">사진 선택</button>
-            <span id="coverState" style="font-size:12px;color:var(--text-muted);">${chosenCover ? '표지 등록됨' : '없음'}</span>
-            <button type="button" class="helper-link" id="btnClearCover" style="display:${chosenCover ? 'inline' : 'none'};">지우기</button>
-          </div>
-        </div>
-        <div>
           <label class="field-label">독서 노트</label>
           <div class="tpl-chips">
             <button type="button" class="tpl-chip" id="tplLit">+ 문학 노트</button>
@@ -3888,22 +3880,6 @@
     modalBox.querySelector('#tplNon').onclick = () => appendAndExpand(NOTE_TEMPLATES.nonlit);
     const expBtn = modalBox.querySelector('#btnExpandMemo');
     if (expBtn) expBtn.onclick = () => openNoteFs(modalBox.querySelector('#mbMemo').value, true);
-    modalBox.querySelectorAll('#swatchRow .swatch').forEach(sw => {
-      sw.onclick = () => { chosenColor = sw.dataset.c; modalBox.querySelectorAll('#swatchRow .swatch').forEach(x => x.classList.toggle('active', x === sw)); };
-    });
-    if (modalBox.querySelector('#btnPickCover')) modalBox.querySelector('#btnPickCover').onclick = () => {
-      pendingCoverCallback = (dataUrl, extractedHex) => {
-        chosenCover = dataUrl;
-        if (extractedHex) chosenColor = extractedHex;
-        const st = modalBox.querySelector('#coverState');
-        if (st) st.textContent = extractedHex ? '표지 · 메인 컬러 추출됨' : '표지 선택됨';
-        const cbtn = modalBox.querySelector('#btnClearCover');
-        if (cbtn) cbtn.style.display = 'inline';
-      };
-      document.getElementById('coverFileInput').click();
-    };
-    const clr = modalBox.querySelector('#btnClearCover');
-    if (clr) clr.onclick = () => { chosenCover = ''; modalBox.querySelector('#coverState').textContent = '없음'; clr.style.display = 'none'; };
     const mbWrap = modalBox.querySelector('#mbDatePicker');
     const bindMbDp = (btnId, inpId) => {
       const btn = modalBox.querySelector(btnId), inp = modalBox.querySelector(inpId);
