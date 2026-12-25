@@ -2645,14 +2645,12 @@
             mPgs[m] = (mPgs[m] || 0) + (b.pages || 0);
           }
         });
-        const topMC = Object.values(mCnt).reduce((mx, c) => Math.max(mx, c), 0);
-        const topMNums = topMC > 0
-          ? Object.entries(mCnt)
-              .filter(([, c]) => c === topMC)
-              .sort((a, b) => (mPgs[b[0]] || 0) - (mPgs[a[0]] || 0) || Number(a[0]) - Number(b[0]))
-              .map(([m]) => Number(m))
-          : [];
-        const topMLabel = topMNums.length ? `${topMNums.map(m => `<button type="button" data-jump-yr="${y}" data-jump-mo="${m}" style="background:none;border:none;font:inherit;color:inherit;padding:0;cursor:pointer;">${m}월</button>`).join(', ')} · ${topMC}권` : '';
+        const topMEntry = Object.keys(mCnt)
+          .map(m => [Number(m), mPgs[m] || 0, mCnt[m] || 0])
+          .sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0] - b[0])[0];
+        const topMLabel = topMEntry
+          ? `<button type="button" data-jump-yr="${y}" data-jump-mo="${topMEntry[0]}" style="background:none;border:none;font:inherit;color:inherit;padding:0;cursor:pointer;">${topMEntry[0]}월</button> · ${topMEntry[1] > 0 ? `${topMEntry[1].toLocaleString()}쪽` : `${topMEntry[2]}권`}`
+          : '';
         const favCount = arr.filter(b => b.favorite).length;
         const fiveCount = arr.filter(b => b.rating === 5).length;
         const clubCount = arr.filter(b => b.isBookClub).length;
