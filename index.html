@@ -2059,6 +2059,7 @@
             if (el.classList.contains('is-reading')) el.style.setProperty('--bar-c', bestHex);
             else el.style.background = bestHex;
           });
+          let upgradedToWhale = false;
           document.querySelectorAll(`.cal-start-marker[data-bar-book="${CSS.escape(book.id)}"]`).forEach(el => {
             const newKind = calMarkerKind(bestHex, book.id);
             el.style.color = bestHex;
@@ -2066,6 +2067,7 @@
             const wasWhale = el.classList.contains('is-whale');
             if (newKind === 'dot') {
               el.classList.add('is-whale');
+              if (!wasWhale) upgradedToWhale = true;
             } else {
               el.classList.remove('is-whale');
               el.style.animation = 'none';
@@ -2077,6 +2079,9 @@
             }
             el.innerHTML = calMarkerSVG(bestHex, book.id);
           });
+          if (upgradedToWhale && $('#viewCal') && $('#viewCal').classList.contains('active')) {
+            renderCalendar();
+          }
         } catch {}
       };
       img.src = book.cover;
