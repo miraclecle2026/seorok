@@ -2844,24 +2844,25 @@
     return awardsMap[k];
   }
 
-  let listQuery = '', listStatus = '', listClubOnly = false, listRatingMin = 0, listSourceFilter = '', listGenreFilter = '', listSort = 'date';
+  let listQuery = '', listStatus = '', listClubOnly = false, listForeignOnly = false, listRatingMin = 0, listSourceFilter = '', listGenreFilter = '', listSort = 'date';
 
   function renderListTab() {
     const statusBox = document.getElementById('listStatusChips');
     if (!statusBox) return;
-    const statuses = [['', '전체'], ['reading', '읽는 중'], ['done', '완독'], ['planned', '읽을 책'], ['club', '독서모임']];
+    const statuses = [['', '전체'], ['reading', '읽는 중'], ['done', '완독'], ['planned', '읽을 책'], ['club', '독서모임'], ['foreign', '원서']];
     statusBox.style.display = 'flex';
     statusBox.style.flexWrap = 'nowrap';
     statusBox.style.overflowX = 'auto';
     statusBox.style.gap = '6px';
     statusBox.style.scrollbarWidth = 'none';
     statusBox.innerHTML = statuses.map(([k, lbl]) => {
-      const act = k === 'club' ? listClubOnly : listStatus === k;
+      const act = k === 'club' ? listClubOnly : (k === 'foreign' ? listForeignOnly : listStatus === k);
       return `<button type="button" class="sel-chip${act ? ' active' : ''}" data-lst="${k}" style="white-space:nowrap;flex-shrink:0;padding:5px 11px;font-size:12px;">${lbl}</button>`;
     }).join('');
     statusBox.querySelectorAll('button').forEach(btn => btn.onclick = () => {
       const k = btn.dataset.lst;
       if (k === 'club') listClubOnly = !listClubOnly;
+      else if (k === 'foreign') listForeignOnly = !listForeignOnly;
       else listStatus = k;
       renderListTab();
     });
@@ -2876,6 +2877,7 @@
     let arr = books.filter(b => {
       if (listStatus && b.status !== listStatus) return false;
       if (listClubOnly && !b.isBookClub) return false;
+      if (listForeignOnly && !b.isForeign) return false;
       if (listRatingMin && (b.rating || 0) < listRatingMin) return false;
       if (listSourceFilter && !(b.sources || []).includes(listSourceFilter)) return false;
       if (listGenreFilter) {
@@ -2906,7 +2908,7 @@
         <div class="bl-cover">${coverHTML(b, 'cal-cover-mini')}</div>
         <div class="bl-body">
           <div class="bl-top">
-            <div class="bl-title">${esc(b.title)}${b.isBookClub ? `<span class="club-badge">${esc(b.clubName || '독서모임')}</span>` : ''}</div>
+            <div class="bl-title">${esc(b.title)}${b.isBookClub ? `<span class="club-badge">${esc(b.clubName || '독서모임')}</span>` : ''}${b.isForeign ? `<span class="club-badge" style="background:var(--bg-soft);color:var(--text-sub);">원서</span>` : ''}</div>
             <div class="bl-status">${(() => {
               const fmtDot = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(0, 10).replace(/-/g, '.') : '';
               if (b.status === 'done') {
