@@ -3871,22 +3871,12 @@
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            const maxH = 760;
-            let tw = img.width, th = img.height;
-            if (th > maxH) { tw = Math.max(36, Math.round(tw * (maxH / th))); th = maxH; }
-            const cv = document.createElement('canvas');
-            cv.width = tw; cv.height = th;
-            cv.getContext('2d').drawImage(img, 0, 0, tw, th);
-            chosenSpine = cv.toDataURL('image/jpeg', 0.82);
-            const ch = document.createElement('canvas');
-            ch.width = th; ch.height = tw;
-            const ctxh = ch.getContext('2d');
-            ctxh.translate(th, 0);
-            ctxh.rotate(Math.PI / 2);
-            ctxh.drawImage(cv, 0, 0);
-            chosenSpineH = ch.toDataURL('image/jpeg', 0.82);
-            if (spState) spState.textContent = '책등 사진 선택됨';
-            if (spClr) spClr.style.display = 'inline';
+            openSpineCropModal(img, (spineData, spineHData) => {
+              chosenSpine = spineData;
+              chosenSpineH = spineHData;
+              if (spState) spState.textContent = '책등 사진 잘라 넣음 (저장 누르면 반영)';
+              if (spClr) spClr.style.display = 'inline';
+            });
           };
           img.src = ev.target.result;
         };
@@ -4023,6 +4013,154 @@
       else books.unshift(updated);
       saveBooks(); closeModal(); renderAll(); showToast(existing ? '수정했어요.' : `「${updated.title}」 추가했어요!`);
     };
+  }
+
+  function openSpineCropModal(img, onApply) {
+    const prev = document.getElementById('spineCropOverlay');
+    if (prev) prev.remove();
+    const ov = document.createElement('div');
+    ov.id = 'spineCropOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(16,16,18,0.94);display:flex;flex-direction:column;color:#fff;padding:env(safe-area-inset-top,14px) 16px calc(env(safe-area-inset-bottom,16px) + 12px);box-sizing:border-box;touch-action:none;';
+    ov.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0 10px;">
+        <button type="button" id="scCropCancel" style="background:none;border:none;color:#ddd;font-size:15px;padding:6px 4px;cursor:pointer;">취소</button>
+        <div style="font-size:15px;font-weight:700;">책등 맞춰 자르기</div>
+        <button type="button" id="scCropApply" style="background:#fff;color:#111;border:none;border-radius:999px;font-size:14px;font-weight:700;padding:6px 14px;cursor:pointer;">적용</button>
+      </div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.68);text-align:center;margin-bottom:8px;">드래그해서 옮기고, 아래 막대로 확대·회전해 가운데 책등 틀에 맞춰 주세요.</div>
+      <div id="scCropStage" style="flex:1;min-height:220px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;background:#0b0b0d;">
+        <canvas id="scCropCanvas" style="display:block;width:100%;height:100%;touch-action:none;cursor:grab;"></canvas>
+      </div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:12px;width:44px;color:rgba(255,255,255,0.8);">확대</span>
+          <input id="scCropZoom" type="range" min="0.4" max="5" step="0.02" value="1" style="flex:1;">
+          <span id="scCropZoomVal" style="font-size:11px;width:36px;text-align:right;color:rgba(255,255,255,0.7);">1.0x</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:12px;width:44px;color:rgba(255,255,255,0.8);">회전</span>
+          <input id="scCropRot" type="range" min="-180" max="180" step="0.5" value="0" style="flex:1;">
+          <span id="scCropRotVal" style="font-size:11px;width:36px;text-align:right;color:rgba(255,255,255,0.7);">0°</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="scCropRot90" style="flex:1;background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px;font-size:13px;cursor:pointer;">90° 회전</button>
+          <button type="button" id="scCropReset" style="flex:1;background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px;font-size:13px;cursor:pointer;">초기화</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+
+    const stage = ov.querySelector('#scCropStage');
+    const cv = ov.querySelector('#scCropCanvas');
+    const ctx = cv.getContext('2d');
+    const zoomInp = ov.querySelector('#scCropZoom');
+    const zoomVal = ov.querySelector('#scCropZoomVal');
+    const rotInp = ov.querySelector('#scCropRot');
+    const rotVal = ov.querySelector('#scCropRotVal');
+
+    let cw = 320, ch = 360, dpr = Math.min(2, window.devicePixelRatio || 1);
+    let fw = 54, fh = 310;
+    let baseScale = 1, zoom = 1, rotDeg = 0, ox = 0, oy = 0;
+
+    function layout() {
+      const r = stage.getBoundingClientRect();
+      cw = Math.max(200, Math.round(r.width));
+      ch = Math.max(200, Math.round(r.height));
+      cv.width = Math.round(cw * dpr);
+      cv.height = Math.round(ch * dpr);
+      fh = Math.min(ch - 36, 360);
+      fw = Math.max(40, Math.round(fh * 0.165));
+      baseScale = Math.max(fw / img.width, fh / img.height);
+      draw();
+    }
+
+    function draw() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = '#0b0b0d';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.save();
+      ctx.translate(cw / 2 + ox, ch / 2 + oy);
+      ctx.rotate(rotDeg * Math.PI / 180);
+      const s = baseScale * zoom;
+      ctx.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s);
+      ctx.restore();
+      const fx = (cw - fw) / 2, fy = (ch - fh) / 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.58)';
+      ctx.fillRect(0, 0, cw, fy);
+      ctx.fillRect(0, fy + fh, cw, ch - (fy + fh));
+      ctx.fillRect(0, fy, fx, fh);
+      ctx.fillRect(fx + fw, fy, cw - (fx + fw), fh);
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fx, fy, fw, fh);
+    }
+
+    zoomInp.oninput = () => {
+      zoom = parseFloat(zoomInp.value) || 1;
+      zoomVal.textContent = zoom.toFixed(1) + 'x';
+      draw();
+    };
+    rotInp.oninput = () => {
+      rotDeg = parseFloat(rotInp.value) || 0;
+      rotVal.textContent = Math.round(rotDeg) + '°';
+      draw();
+    };
+    ov.querySelector('#scCropRot90').onclick = () => {
+      rotDeg = ((rotDeg + 90 + 180) % 360) - 180;
+      rotInp.value = String(rotDeg);
+      rotVal.textContent = Math.round(rotDeg) + '°';
+      draw();
+    };
+    ov.querySelector('#scCropReset').onclick = () => {
+      zoom = 1; rotDeg = 0; ox = 0; oy = 0;
+      zoomInp.value = '1'; zoomVal.textContent = '1.0x';
+      rotInp.value = '0'; rotVal.textContent = '0°';
+      draw();
+    };
+
+    let dragging = false, sx = 0, sy = 0, sox = 0, soy = 0;
+    cv.onpointerdown = e => {
+      dragging = true; sx = e.clientX; sy = e.clientY; sox = ox; soy = oy;
+      cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+    };
+    cv.onpointermove = e => {
+      if (!dragging) return;
+      ox = sox + (e.clientX - sx);
+      oy = soy + (e.clientY - sy);
+      draw();
+    };
+    const endDrag = () => { dragging = false; cv.style.cursor = 'grab'; };
+    cv.onpointerup = endDrag;
+    cv.onpointercancel = endDrag;
+
+    ov.querySelector('#scCropCancel').onclick = () => ov.remove();
+    ov.querySelector('#scCropApply').onclick = () => {
+      const outH = 760;
+      const k = outH / fh;
+      const outW = Math.max(36, Math.round(fw * k));
+      const out = document.createElement('canvas');
+      out.width = outW; out.height = outH;
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#FFFFFF';
+      octx.fillRect(0, 0, outW, outH);
+      octx.translate(outW / 2 + ox * k, outH / 2 + oy * k);
+      octx.rotate(rotDeg * Math.PI / 180);
+      const s = baseScale * zoom * k;
+      octx.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s);
+      const spineData = out.toDataURL('image/jpeg', 0.85);
+      const chv = document.createElement('canvas');
+      chv.width = outH; chv.height = outW;
+      const ctxh = chv.getContext('2d');
+      ctxh.translate(outH, 0);
+      ctxh.rotate(Math.PI / 2);
+      ctxh.drawImage(out, 0, 0);
+      const spineHData = chv.toDataURL('image/jpeg', 0.85);
+      ov.remove();
+      if (typeof onApply === 'function') onApply(spineData, spineHData);
+    };
+
+    requestAnimationFrame(layout);
   }
 
   function openAddQuoteModal(presetBookId = null, editQuote = null) {
