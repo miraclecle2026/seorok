@@ -88,7 +88,6 @@ def search_books():
         if err and not items:
             return jsonify(items=[], error=err)
         auto_foreign = False
-        # 국내 검색에서 영어 제목인데 결과가 적으면 자동으로 원서도 함께 찾아준다
         if domain == "BOOK" and len(items) < 3 and re.search(r"[A-Za-z]{2,}", q):
             f_items, _ = _yes24_search_domain(q, "FOREIGN", limit=8)
             if f_items:
@@ -861,6 +860,7 @@ def api_book_titles():
     author = request.args.get("author", "").strip()
     return jsonify(_lookup_book_titles(title, author))
 
+
 @app.get("/api/author")
 def api_author():
     name = (request.args.get("name") or "").strip()
@@ -869,3 +869,141 @@ def api_author():
 
 if __name__ == "__main__":
     app.run()
+
+
+
+# --- Optional server-side site password gate (set SITE_PASSWORD in Render env) ---
+import hashlib, hmac, os
+from flask import make_response, redirect, request as _req
+
+_SITE_PW = os.environ.get("SITE_PASSWORD", "").strip()
+_COOKIE_NAME = "seorok_auth"
+_PUBLIC_PATHS = {
+    "/unlock", "/logout",
+    "/icon.png", "/icon-192.png", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+    "/manifest.json",
+}
+
+def _auth_token():
+    secret = (os.environ.get("SECRET_KEY") or ("seorok-gate:" + _SITE_PW)).encode("utf-8")
+    return hmac.new(secret, _SITE_PW.encode("utf-8"), hashlib.sha256).hexdigest()
+
+def _is_unlocked():
+    if not _SITE_PW:
+        return True
+    tok = _req.cookies.get(_COOKIE_NAME, "")
+    return bool(tok) and hmac.compare_digest(tok, _auth_token())
+
+_LOCK_HTML = """<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="서록">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<title>서록 (書錄)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+    background: #FFFFFF; color: #181818; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    padding: 24px;
+  }
+  .card { width: 100%; max-width: 320px; text-align: center; }
+  .title { font-size: 32px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: #8C8B85; margin-bottom: 28px; }
+  input {
+    width: 100%; padding: 13px 14px; border: 1px solid #D8D6D0; border-radius: 10px;
+    font-size: 15px; outline: none; text-align: center; background: #FAF9F6; color: #181818;
+  }
+  input:focus { border-color: #181818; background: #FFFFFF; }
+  button {
+    width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 10px;
+    background: #181818; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .err { margin-top: 12px; font-size: 13px; color: #B91C1C; }
+</style>
+</head>
+<body>
+  <form class="card" method="POST" action="/unlock">
+    <div class="title">서록</div>
+    <div class="sub">(書錄) · 비밀번호를 입력해 주세요</div>
+    <input type="password" name="pw" placeholder="비밀번호" autofocus required>
+    <button type="submit">열기</button>
+    __ERR__
+  </form>
+</body>
+</html>"""
+
+@app.before_request
+def _check_site_password():
+    if not _SITE_PW:
+        return None
+    if _req.path in _PUBLIC_PATHS:
+        return None
+    if _is_unlocked():
+        return None
+    if _req.path.startswith("/api/"):
+        return jsonify({"error": "unauthorized"}), 401
+    return make_response(_LOCK_HTML.replace("__ERR__", ""), 401)
+
+@app.post("/unlock")
+def _unlock():
+    if not _SITE_PW:
+        return redirect("/")
+    pw = (_req.form.get("pw") or "").strip()
+    if hmac.compare_digest(pw, _SITE_PW):
+        resp = make_response(redirect("/"))
+        from datetime import datetime, timedelta, timezone
+        _exp = datetime(2027, 12, 31, 23, 59, 59, tzinfo=timezone(timedelta(hours=9)))
+        _max_age = max(60, min(int((_exp - datetime.now(timezone.utc)).total_seconds()), 60 * 60 * 24 * 400))
+        resp.set_cookie(
+            _COOKIE_NAME, _auth_token(),
+            max_age=_max_age,
+            expires=_exp,
+            httponly=True, samesite="Lax", secure=True,
+        )
+        return resp
+    return make_response(_LOCK_HTML.replace("__ERR__", '<div class="err">비밀번호가 맞지 않아요.</div>'), 401)
+
+@app.get("/logout")
+def _logout():
+    resp = make_response(redirect("/"))
+    resp.delete_cookie(_COOKIE_NAME)
+    return resp
+
+# --- Standalone web hosting routes (Render / Railway / local) ---
+import os
+from flask import send_from_directory
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+@app.get("/")
+def serve_index():
+    return send_from_directory(BASE_DIR, "index.html")
+
+@app.get("/windchime.mp3")
+def serve_chime():
+    return send_from_directory(BASE_DIR, "windchime.mp3")
+
+@app.get("/icon.png")
+def serve_icon():
+    return send_from_directory(BASE_DIR, "icon.png", mimetype="image/png")
+
+@app.get("/icon-192.png")
+def serve_icon_192():
+    return send_from_directory(BASE_DIR, "icon-192.png", mimetype="image/png")
+
+@app.get("/apple-touch-icon.png")
+@app.get("/apple-touch-icon-precomposed.png")
+def serve_apple_icon():
+    return send_from_directory(BASE_DIR, "apple-touch-icon.png", mimetype="image/png")
+
+@app.get("/manifest.json")
+def serve_manifest():
+    return send_from_directory(BASE_DIR, "manifest.json", mimetype="application/manifest+json")
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
