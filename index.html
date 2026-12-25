@@ -4203,8 +4203,9 @@
     const srcRaw = pick(['source', 'sources', '경로', '읽은 경로', '플랫폼', 'platform']);
     const sources = Array.isArray(obj.sources) ? obj.sources : (srcRaw ? srcRaw.split(/[,·/]/).map(s => s.trim()).filter(Boolean) : []);
     const isbn = pick(['isbn13', 'isbn', 'ISBN13', 'ISBN']).replace(/[^0-9Xx]/g, '');
+    const clubName = pick(['clubName', 'bookClubName', 'club', '독서모임명', '모임명', '독서모임이름']).trim();
     const clubRaw = pick(['isBookClub', '독서모임', '모임', '구분']);
-    const isBookClub = obj.isBookClub === true || /^(true|1|y|yes|예|o|✓|독서모임)$/i.test(clubRaw) || /모임|읽기/.test(clubRaw);
+    const isBookClub = Boolean(clubName) || obj.isBookClub === true || /^(true|1|y|yes|예|o|✓|독서모임)$/i.test(clubRaw) || /모임|읽기/.test(clubRaw);
     let quotes = [];
     if (Array.isArray(obj.quotes)) {
       quotes = obj.quotes;
@@ -4214,7 +4215,7 @@
     }
     return normalizeBook({
       id: uid('imp'), title, author, publisher, isbn, pages, currentPage, status,
-      startDate, date, genre, rating, oneLine, memo, sources, isBookClub,
+      startDate, date, genre, rating, oneLine, memo, sources, isBookClub, clubName,
       color: obj.color || hashColor(title),
       cover: (typeof obj.cover === 'string' && obj.cover.startsWith('data:image/')) ? obj.cover : '',
       spine: typeof obj.spine === 'string' ? obj.spine : '',
@@ -4454,6 +4455,7 @@
             }
             if (!ex.isbn && nb.isbn) ex.isbn = nb.isbn;
             if (nb.isBookClub) ex.isBookClub = true;
+            if (nb.clubName && !ex.clubName) ex.clubName = nb.clubName;
             merged++;
           }
         });
