@@ -3070,7 +3070,8 @@
       if (_allQ.length > 0) spotQuoteId = pickRandomQuoteId(_allQ, spotQuoteId);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
-  
+  }
+
   const STORAGE_KEY_BACKUP_Q = 'seorok_backup_q_ack';
   function getQuarterInfo(d = new Date()) {
     const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
@@ -3126,7 +3127,6 @@
   renderAll();
   hydrateFromIDB();
   setTimeout(checkQuarterBackupReminder, 1200);
-  }
 
   /* ── Modals ── */
   const backdrop = document.getElementById('modalBackdrop');
