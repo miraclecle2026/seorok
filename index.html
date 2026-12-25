@@ -324,8 +324,11 @@
     transition: max-height 0.55s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.4s ease, margin 0.4s ease;
   }
   #wishArea.collapsed { max-height: 0 !important; opacity: 0; pointer-events: none; margin: 0 !important; }
-  .wish-toggle-btn { background: none; border: none; padding: 0; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-  .wish-chev { font-size: 11px; color: var(--text-muted); transition: transform 0.3s ease; display: inline-block; }
+  .wish-toggle-btn { background: none; border: none; padding: 0; font-family: inherit; display: inline-flex; align-items: baseline; gap: 0; line-height: 1.4; cursor: pointer; }
+  .wish-toggle-btn .wish-word { margin-left: 0; color: inherit; font-weight: inherit; }
+  .wish-toggle-btn .wish-accent { margin-left: 0; color: var(--text); font-weight: 700; }
+  .wish-toggle-btn #wishCount { margin-left: 6px; color: var(--text-sub); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.4; }
+  .wish-chev { font-size: 10px; line-height: 1; margin-left: 5px; color: var(--text-muted); transition: transform 0.3s ease; display: inline-block; vertical-align: middle; transform-origin: center center; }
   .wish-chev.closed { transform: rotate(-90deg); }
   .wish-thumb-row {
     display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px;
@@ -1284,7 +1287,7 @@
 
     <section class="wishlist-section">
       <div class="sub-head">
-        <button type="button" class="sub-label wish-toggle-btn" id="btnWishToggle" aria-expanded="true">읽을 <span style="margin-left:0;color:var(--text);font-weight:700;">책</span> <span id="wishCount">0권</span> <span class="wish-chev" id="wishChev">▾</span></button>
+        <button type="button" class="sub-label wish-toggle-btn" id="btnWishToggle" aria-expanded="true"><span class="wish-word">읽을 <span class="wish-accent">책</span></span><span id="wishCount">0권</span><span class="wish-chev" id="wishChev">▾</span></button>
         <button class="plus-btn" id="btnAddWish" aria-label="읽을 책 추가">+</button>
       </div>
       <div id="wishArea"></div>
