@@ -444,12 +444,6 @@
   .cal-sticker-info { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(1.4deg); }
   .cal-sticker.is-draggable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: box-shadow 0.14s ease; }
   .cal-sticker.is-dragging { cursor: grabbing; z-index: 30; box-shadow: 0 12px 26px rgba(0,0,0,0.28); }
-  .cal-pos-reset {
-    background: none; border: 1px solid var(--line-mid); border-radius: 99px;
-    padding: 3px 9px; font-size: 11px; font-weight: 600; color: var(--text-sub);
-    margin-right: 6px; cursor: pointer;
-  }
-  .cal-pos-reset:active { background: var(--bg-soft); }
   .cal-sticker-title { font-size: 13.5px; font-weight: 800; color: #181816; margin-bottom: 2px; }
   .cal-sticker-meta { font-size: 11px; color: #3D3D38; font-weight: 500; }
   .cal-sticker-date { font-size: 11px; color: #2D2D29; font-weight: 700; margin-top: 3px; }
@@ -2363,14 +2357,10 @@
     const pos = (b.stickerPos && typeof b.stickerPos === 'object') ? b.stickerPos : {};
     const cPos = (pos.comment && Number.isFinite(pos.comment.x) && Number.isFinite(pos.comment.y)) ? pos.comment : { x: 0, y: 0 };
     const iPos = (pos.info && Number.isFinite(pos.info.x) && Number.isFinite(pos.info.y)) ? pos.info : { x: 0, y: 0 };
-    const hasCustomPos = (cPos.x !== 0 || cPos.y !== 0 || iPos.x !== 0 || iPos.y !== 0);
     openModal(`
       <div class="modal-head" style="margin-bottom:8px;">
         <span style="font-size:12px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? '독서모임' : '독서 메모장'}</span>
-        <div style="display:flex;align-items:center;">
-          <button type="button" class="cal-pos-reset" id="calPosReset" style="display:${hasCustomPos ? '' : 'none'};">원위치</button>
-          <button class="modal-close" aria-label="닫기">×</button>
-        </div>
+        <button class="modal-close" aria-label="닫기">×</button>
       </div>
       <div class="cal-poster-wrap" id="calPosterWrap">
         ${coverHTML(b, 'cal-cover-mini')}
@@ -2388,18 +2378,6 @@
       <div style="text-align:center;font-size:11px;color:var(--text-muted);margin-top:6px;">포스트잇을 꾹 눌러 원하는 위치로 옮겨 보세요</div>
     `);
     const wrap = document.getElementById('calPosterWrap');
-    const resetBtn = document.getElementById('calPosReset');
-    if (resetBtn) {
-      resetBtn.onclick = () => {
-        delete b.stickerPos;
-        saveBooks();
-        wrap.querySelectorAll('.cal-sticker.is-draggable').forEach(el => {
-          el.style.setProperty('--dx', '0px');
-          el.style.setProperty('--dy', '0px');
-        });
-        resetBtn.style.display = 'none';
-      };
-    }
     if (wrap) {
       wrap.querySelectorAll('.cal-sticker.is-draggable').forEach(el => {
         const key = el.dataset.stk;
@@ -2440,7 +2418,6 @@
           if (!b.stickerPos || typeof b.stickerPos !== 'object') b.stickerPos = {};
           b.stickerPos[key] = { x: nx, y: ny };
           saveBooks();
-          if (resetBtn) resetBtn.style.display = '';
         };
         el.addEventListener('pointerup', finish);
         el.addEventListener('pointercancel', finish);
