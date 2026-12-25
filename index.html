@@ -843,6 +843,23 @@
   .cal-span-bar {
     position: absolute; height: 6px; border-radius: 3px; z-index: 1; opacity: 0.36; pointer-events: none;
   }
+  .cal-cover.is-foreign-start {
+    position: relative; overflow: visible;
+  }
+  .cal-cover.is-foreign-start > .cal-cover-mini,
+  .cal-cover.is-foreign-start > img,
+  .cal-cover.is-foreign-start > .cover-fb {
+    opacity: 0.42; filter: saturate(0.65); border-radius: 3px; overflow: hidden;
+  }
+  .cal-start-pill {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 2px 6px; border-radius: 999px;
+    font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.2;
+    color: #FFFFFF; white-space: nowrap; z-index: 4;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.22);
+    border: 1.2px solid rgba(255,255,255,0.85);
+    pointer-events: none;
+  }
   .cal-start-marker {
     position: absolute; z-index: 3; width: 20px; height: 20px;
     border: none; background: none; padding: 0;
@@ -2100,6 +2117,9 @@
             if (el.classList.contains('is-reading')) el.style.setProperty('--bar-c', bestHex);
             else el.style.background = bestHex;
           });
+          document.querySelectorAll(`.cal-start-pill[data-pill-book="${CSS.escape(book.id)}"]`).forEach(el => {
+            el.style.background = bestHex;
+          });
           let upgradedToWhale = false;
           document.querySelectorAll(`.cal-start-marker[data-bar-book="${CSS.escape(book.id)}"]`).forEach(el => {
             const newKind = calMarkerKind(bestHex, book.id);
@@ -2210,6 +2230,7 @@
     const activeBooks = books.filter(b => b.status === 'done' || b.status === 'reading');
     const byEnd = new Map();
     const byStart = new Map();
+    const foreignStartKeys = new Set();
     activeBooks.forEach(b => {
       const k = b.status === 'reading' ? (b.startDate || b.date) : b.date;
       if (!byEnd.has(k)) byEnd.set(k, []);
@@ -2219,6 +2240,11 @@
         if (sk) {
           if (!byStart.has(sk)) byStart.set(sk, []);
           byStart.get(sk).push(b);
+          if (b.isForeign && sk !== b.date) {
+            if (!byEnd.has(sk)) byEnd.set(sk, []);
+            byEnd.get(sk).push(b);
+            foreignStartKeys.add(`${sk}::${b.id}`);
+          }
         }
       }
     });
@@ -2245,6 +2271,7 @@
       const wStart = days[0].key, wEnd = days[6].key;
       const bars = [];
       activeBooks.forEach(b => {
+        if (b.isForeign && b.status === 'done') return;
         const s = b.status === 'reading' ? (b.startDate || b.date || today) : (b.startDate && b.startDate <= b.date ? b.startDate : b.date);
         const e = b.status === 'reading' ? today : b.date;
         if (s === e || e < wStart || s > wEnd) return;
@@ -2323,10 +2350,17 @@
         ${barHTML}
         ${days.map(d => {
           const list = byEnd.get(d.key) || [];
+          const renderCalBook = b => {
+            const isFStart = foreignStartKeys.has(`${d.key}::${b.id}`);
+            if (isFStart) {
+              return `<button type="button" class="cal-cover is-foreign-start" data-book-id="${esc(b.id)}" title="${esc(b.title)} 읽기 시작" aria-label="${esc(b.title)} 읽기 시작">${coverHTML(b, 'cal-cover-mini')}<span class="cal-start-pill" data-pill-book="${esc(b.id)}" style="background:${esc(barColorFor(b))};">START</span></button>`;
+            }
+            return `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`;
+          };
           const inner = calShowCover
             ? (list.length >= 2
-                ? `<div class="cal-covers"><button type="button" class="cal-cover-stack" data-day-key="${esc(d.key)}" style="width:38px;height:54px;" aria-label="${esc(d.key)} 완독 ${list.length}권"><span class="cal-cover" style="width:38px;height:54px;display:block;">${coverHTML(list[0], 'cal-cover-mini')}</span><span class="cal-stack-badge">+${list.length - 1}</span></button></div>`
-                : `<div class="cal-covers">${list.map(b => `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`).join('')}</div>`)
+                ? `<div class="cal-covers"><button type="button" class="cal-cover-stack" data-day-key="${esc(d.key)}" style="width:38px;height:54px;" aria-label="${esc(d.key)} ${list.length}권"><span class="cal-cover${foreignStartKeys.has(`${d.key}::${list[0].id}`) ? ' is-foreign-start' : ''}" style="width:38px;height:54px;display:block;">${coverHTML(list[0], 'cal-cover-mini')}${foreignStartKeys.has(`${d.key}::${list[0].id}`) ? `<span class="cal-start-pill" data-pill-book="${esc(list[0].id)}" style="background:${esc(barColorFor(list[0]))};">START</span>` : ''}</span><span class="cal-stack-badge">+${list.length - 1}</span></button></div>`
+                : `<div class="cal-covers">${list.map(renderCalBook).join('')}</div>`)
             : `<div class="cal-dot-row">${list.map(b => `<button type="button" class="cal-dot" data-book-id="${esc(b.id)}" style="background:${esc(b.color)}"></button>`).join('')}</div>`;
           const hol = KR_HOLIDAYS[d.key] || '';
           return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}${hol ? ' is-hol' : ''}"><div class="cal-day-head"><div class="cal-day-num">${p(d.date.getDate())}</div></div>${hol ? `<div class="cal-hol-lbl" title="${esc(hol)}">${esc(hol)}</div>` : ''}${inner}</div>`;
