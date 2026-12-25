@@ -112,10 +112,18 @@ def book_detail(gid: str):
     pages = 0
     isbn = ""
     genre = ""
+    orig_author = ""
     try:
         r = SESSION.get(url, timeout=7)
         if r.status_code == 200:
             html = r.text
+            ma_meta = re.search(r'<meta\s+name="author"\s+content="([^"]+)"', html, re.I)
+            if ma_meta:
+                orig_author = _strip_tags(ma_meta.group(1))
+            if not orig_author:
+                ma_span = re.search(r'<span\s+class="goods_auth"[^>]*>(.*?)</span>', html, re.S | re.I)
+                if ma_span:
+                    orig_author = _strip_tags(ma_span.group(1))
             mp = re.search(r"<td[^>]*>\s*([\d,]+)\s*쪽", html)
             if not mp:
                 mp = re.search(r"([\d,]+)\s*쪽", html)
@@ -155,11 +163,27 @@ def book_detail(gid: str):
         )
         if _araw:
             spine_data, spine_h_data = _encode_spine_pair(_araw)
+    _req_foreign = str(request.args.get("isForeign", "")).strip() in ("1", "true", "yes")
+    _title_arg = locals().get("title") or request.args.get("title", "")
+    _looks_latin = bool(_title_arg) and not re.search(r"[가-힣]", _title_arg) and bool(re.search(r"[A-Za-z]{2,}", _title_arg))
+    if (_req_foreign or _looks_latin) and isbn and (not orig_author or not re.search(r"[A-Za-z]", orig_author)):
+        try:
+            ol_url = f"https://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data"
+            ol_r = SESSION.get(ol_url, timeout=4)
+            if ol_r.status_code == 200:
+                ol_data = ol_r.json().get(f"ISBN:{isbn}", {})
+                ol_auths = [str(a.get("name", "")).strip() for a in (ol_data.get("authors") or []) if a.get("name")]
+                if ol_auths:
+                    orig_author = ", ".join(ol_auths[:3])
+        except Exception:
+            pass
+
     return jsonify(
         id=gid,
         pages=pages,
         isbn=isbn,
         genre=genre,
+        author=orig_author,
         coverData=cover_data,
         spineData=spine_data,
         spineHData=spine_h_data,
