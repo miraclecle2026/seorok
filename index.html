@@ -814,9 +814,23 @@
   .year-shelf-head strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
   .year-shelf-row {
     display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; scrollbar-width: none;
-    padding: 20px 4px 0; border-bottom: 1.5px solid var(--line); min-height: 316px;
+    padding: 24px 10px 0; border-bottom: 1.5px solid var(--line); min-height: 316px;
   }
   .year-shelf-row::-webkit-scrollbar { display: none; }
+  .year-shelf-row .spine { transform-origin: bottom center; }
+  .year-shelf-row .spine.tilt-r1 { transform-origin: bottom right; transform: rotate(3.5deg); margin-right: 12px; z-index: 2; }
+  .year-shelf-row .spine.tilt-r2 { transform-origin: bottom right; transform: rotate(7deg); margin-right: 12px; z-index: 1; }
+  .year-shelf-row .spine.tilt-l1 { transform-origin: bottom left; transform: rotate(-3.5deg); margin-left: 12px; z-index: 2; }
+  .year-shelf-row .spine.tilt-l2 { transform-origin: bottom left; transform: rotate(-7deg); margin-left: 12px; z-index: 1; }
+  .year-shelf-row .spine.tilt-sr { transform-origin: bottom right; transform: rotate(3deg); margin-right: 10px; z-index: 1; }
+  .year-shelf-row .spine.tilt-sl { transform-origin: bottom left; transform: rotate(-3deg); margin-left: 10px; z-index: 1; }
+  .year-shelf-row .spine.tilt-grp-l { transform-origin: bottom left; transform: rotate(-3.5deg); margin-left: -1px; z-index: 1; }
+  .year-shelf-row .spine.tilt-grp-l.tilt-grp-lead { margin-left: 11px; }
+  .year-shelf-row .spine.tilt-grp-r { transform-origin: bottom right; transform: rotate(3.5deg); margin-right: -1px; z-index: 1; }
+  .year-shelf-row .spine.tilt-grp-r.tilt-grp-tail { margin-right: 2px; }
+  .year-shelf-row .spine.tilt-fade-1 { transform-origin: bottom right; transform: rotate(2.2deg); z-index: 1; }
+  .year-shelf-row .spine.tilt-fade-2 { transform-origin: bottom right; transform: rotate(1.2deg); z-index: 1; }
+  .year-shelf-row .spine.tilt-fade-3 { transform-origin: bottom right; transform: rotate(0.5deg); z-index: 1; }
   .year-shelf-row .spine-title { font-size: 16px; max-height: 212px; }
   .year-shelf-row .spine-author { font-size: 12px; max-height: 75px; }
   .shelf-cover {
@@ -2253,18 +2267,81 @@
         const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub);
         const bests = arr.filter(b => b.yearBest).slice(0, 2);
         const bestIds = new Set(bests.map(b => b.id));
+        const bestIndices = arr.map((b, idx) => bestIds.has(b.id) ? idx : -1).filter(idx => idx >= 0);
+        const tiltCls = new Array(arr.length).fill('');
+        // 0순위(절대 고정): 맨 앞 3권, 맨 마지막 책, 올해 베스트 표지 본인, 올해 베스트 바로 양옆(±1)
+        const isNextToBest = idx => bestIndices.some(bi => Math.abs(idx - bi) === 1);
+        const isLocked = idx => idx < 3 || idx >= arr.length - 1 || bestIds.has(arr[idx].id) || isNextToBest(idx);
+        // 1순위: 올해 베스트 오른쪽 물결 (2~4번째: 왼쪽 3권 → 5~6번째: 오른쪽 2권 → 7~8번째: 점점 세워짐), 왼쪽 2번째는 오른쪽 살짝
+        const setTiltIfFree = (idx, cls) => {
+          if (idx < 3 || idx >= arr.length - 1 || isLocked(idx) || tiltCls[idx]) return false;
+          tiltCls[idx] = cls;
+          return true;
+        };
+        // Pass 1A: 메인 물결(베스트 오른쪽 2·3·4번째 총 3권 오른쪽 +3.5° 나란히) 먼저 적용
+        for (const bi of bestIndices) {
+          // 왼쪽 2번째 (살짝 오른쪽)
+          setTiltIfFree(bi - 2, ' tilt-r1');
+          // 오른쪽 2·3·4번째: 오른쪽으로 연달아 3권 (+3.5°)
+          const rPlaced = [2, 3, 4].map(off => bi + off).filter(idx => !isLocked(idx) && idx < arr.length - 1);
+          rPlaced.forEach((idx, k) => setTiltIfFree(idx, ' tilt-grp-r' + (k === rPlaced.length - 1 ? ' tilt-grp-tail' : '')));
+        }
+        // Pass 1B: 그다음 책부터 점점점 똑바로 (+2.2° → +1.2° → +0.5°)
+        for (const bi of bestIndices) {
+          setTiltIfFree(bi + 5, ' tilt-fade-1');
+          setTiltIfFree(bi + 6, ' tilt-fade-2');
+          setTiltIfFree(bi + 7, ' tilt-fade-3');
+        }
+        const hasNearTilt = (idx, radius) => {
+          for (let k = Math.max(0, idx - radius); k <= Math.min(arr.length - 1, idx + radius); k++) {
+            if (tiltCls[k] || bestIds.has(arr[k].id)) return true;
+          }
+          return false;
+        };
+        // 2순위: 10권마다 다음 3권 (11~13, 21~23, 31~33번째…) 같은 각도로 나란히 기울기
+        const isLeftTilted = cls => cls.includes('tilt-l1') || cls.includes('tilt-l2') || cls.includes('tilt-sl') || cls.includes('tilt-grp-l');
+        for (let base = 10; base < arr.length - 1; base += 10) {
+          for (let off = 0; off < 3; off++) {
+            const idx = base + off;
+            if (idx >= arr.length - 1) break;
+            if (tiltCls[idx] || isLocked(idx)) continue;
+            const prevSameLeft = idx > 0 && isLeftTilted(tiltCls[idx - 1]);
+            tiltCls[idx] = ' tilt-grp-l' + (prevSameLeft ? '' : ' tilt-grp-lead');
+          }
+        }
+        // 3순위: 인생작 · 별점 5점 옆 1권 (인생작/5점 본인 말고 바로 옆 책 1권만 살짝 기대게)
+        for (let idx = 1; idx < arr.length - 1; idx++) {
+          const b = arr[idx];
+          if (!(b.favorite || b.rating === 5) || bestIds.has(b.id)) continue;
+          const right = idx + 1;
+          const left = idx - 1;
+          if (!isLocked(right) && !tiltCls[right] && !hasNearTilt(right, 1)) {
+            tiltCls[right] = ' tilt-sl';
+          } else if (!isLocked(left) && !tiltCls[left] && !hasNearTilt(left, 1)) {
+            tiltCls[left] = ' tilt-sr';
+          }
+        }
+        // 4순위: 6~8권마다 은은한 리듬 (주변 2칸 안에 다른 기울기·표지가 없을 때만)
+        for (let idx = 2; idx < arr.length - 2; idx++) {
+          if (tiltCls[idx] || isLocked(idx)) continue;
+          const step = 6 + ((String(arr[idx].title || '').length + Number(y || 0)) % 3); // 6, 7, 8
+          if (idx % step === 0 && !hasNearTilt(idx, 2)) {
+            tiltCls[idx] = (Math.floor(idx / step) % 2 === 0) ? ' tilt-sl' : ' tilt-sr';
+          }
+        }
         const shelfItemsHTML = arr.map((b, i) => {
           if (bestIds.has(b.id)) {
             return `<button type="button" class="shelf-cover${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b)}${favPickMode ? `<span class="fav-badge">${b.yearBest ? '♥' : '♡'}</span>` : ''}</button>`;
           }
           const w = Math.round(Math.max(18, Math.min(32, Math.round(16 + (b.pages || 260) / 36))) * 2.2);
           const h = Math.round((118 + ((b.title.length * 5 + i * 9) % 16)) * 2.2);
+          const tc = tiltCls[i];
           const badge = favPickMode ? `<span class="fav-badge" style="top:4px;left:50%;right:auto;transform:translateX(-50%);pointer-events:none;">${b.yearBest ? '♥' : '♡'}</span>` : '';
           if (b.spine) {
-            return `<button type="button" class="spine has-spine${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;position:relative;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}">${badge}</button>`;
+            return `<button type="button" class="spine has-spine${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:auto;height:${h}px;padding:0;position:relative;" aria-label="${esc(b.title)}"><img class="spine-img" src="${esc(b.spine)}" alt="${esc(b.title)}">${badge}</button>`;
           }
           const fg = isLightHex(b.color) ? '#181818' : '#FFFFFF';
-          return `<button type="button" class="spine${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(authorOnly(b.author))}</span>${badge}</button>`;
+          return `<button type="button" class="spine${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title">${esc(b.title)}</span><span class="spine-author">${esc(authorOnly(b.author))}</span>${badge}</button>`;
         }).join('');
         const headHTML = isCurrentYr
           ? `<div class="year-shelf-toggle" style="cursor:default;">
