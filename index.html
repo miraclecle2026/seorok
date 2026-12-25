@@ -324,7 +324,7 @@
     transition: max-height 0.55s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.4s ease, margin 0.4s ease;
   }
   #wishArea.collapsed { max-height: 0 !important; opacity: 0; pointer-events: none; margin: 0 !important; }
-  .wish-toggle-btn { background: none; border: none; padding: 0; font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .wish-toggle-btn { background: none; border: none; padding: 0; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   .wish-chev { font-size: 11px; color: var(--text-muted); transition: transform 0.3s ease; display: inline-block; }
   .wish-chev.closed { transform: rotate(-90deg); }
   .wish-thumb-row {
@@ -1284,16 +1284,15 @@
 
     <section class="wishlist-section">
       <div class="sub-head">
-        <button type="button" class="sub-label wish-toggle-btn" id="btnWishToggle" aria-expanded="true">읽고 싶은 책 <span id="wishCount">0권</span> <span class="wish-chev" id="wishChev">▾</span></button>
-        <button class="plus-btn" id="btnAddWish" aria-label="위시리스트 책 추가">+</button>
+        <button type="button" class="sub-label wish-toggle-btn" id="btnWishToggle" aria-expanded="true">읽을 <span style="margin-left:0;color:var(--text);font-weight:700;">책</span> <span id="wishCount">0권</span> <span class="wish-chev" id="wishChev">▾</span></button>
+        <button class="plus-btn" id="btnAddWish" aria-label="읽을 책 추가">+</button>
       </div>
       <div id="wishArea"></div>
     </section>
 
     <section class="quote-section">
-      <div class="sec-head">
-        <h2 class="sec-title">기억할 문장</h2>
-
+      <div class="sub-head">
+        <div class="sub-label">기<span style="margin-left:0;color:var(--text);font-weight:700;">록</span>한 문장</div>
       </div>
       <span id="quoteTotal" style="display:none;"></span>
 
@@ -1824,12 +1823,21 @@
     // 올해 통계 요약 스트립
     const pagesYr = doneThisYear.reduce((s, b) => s + (b.pages || 0), 0);
     const monthCounts = {};
+    const monthPages = {};
     doneThisYear.forEach(b => {
       const m = parseInt(String(b.date || '').slice(5, 7), 10);
-      if (m >= 1 && m <= 12) monthCounts[m] = (monthCounts[m] || 0) + 1;
+      if (m >= 1 && m <= 12) {
+        monthCounts[m] = (monthCounts[m] || 0) + 1;
+        monthPages[m] = (monthPages[m] || 0) + (b.pages || 0);
+      }
     });
-    let topMonth = '-', topMonthCnt = 0;
-    Object.entries(monthCounts).forEach(([m, c]) => { if (c > topMonthCnt) { topMonthCnt = c; topMonth = `${m}월`; } });
+    let topMonth = '-', topMonthNum = 0, topMonthCnt = 0, topMonthPgs = -1;
+    Object.entries(monthCounts).forEach(([m, c]) => {
+      const pg = monthPages[m] || 0;
+      if (c > topMonthCnt || (c === topMonthCnt && pg > topMonthPgs)) {
+        topMonthCnt = c; topMonthPgs = pg; topMonthNum = Number(m); topMonth = `${m}월`;
+      }
+    });
     const monthNowCnt = doneThisYear.filter(b => String(b.date || '').startsWith(thisMonthStr)).length;
     const genreCounts = {};
     doneThisYear.forEach(b => {
@@ -1840,12 +1848,17 @@
     Object.entries(genreCounts).forEach(([g, c]) => { if (c > topGenreCnt) { topGenreCnt = c; topGenre = g; } });
     const hs = document.getElementById('homeStatsStrip');
     if (hs) {
+      const curYrNum = Number(thisMonthStr.slice(0, 4));
+      const curMoNum = Number(thisMonthStr.slice(5, 7));
       hs.innerHTML = `
         <div class="hs-cell"><div class="hs-val">${pagesYr.toLocaleString()}p</div><div class="hs-lbl">읽은 쪽수</div></div>
-        <div class="hs-cell"><div class="hs-val">${topMonth}</div><div class="hs-lbl">많이 읽은 달</div></div>
-        <div class="hs-cell"><div class="hs-val">${monthNowCnt}권</div><div class="hs-lbl">이번 달</div></div>
+        ${topMonthNum ? `<button type="button" class="hs-cell" data-jump-yr="${curYrNum}" data-jump-mo="${topMonthNum}" style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;padding:2px 0;text-align:center;"><div class="hs-val">${topMonth}</div><div class="hs-lbl">많이 읽은 달</div></button>` : `<div class="hs-cell"><div class="hs-val">${topMonth}</div><div class="hs-lbl">많이 읽은 달</div></div>`}
+        <button type="button" class="hs-cell" data-jump-yr="${curYrNum}" data-jump-mo="${curMoNum}" style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;padding:2px 0;text-align:center;"><div class="hs-val">${monthNowCnt}권</div><div class="hs-lbl">이번 달</div></button>
         <div class="hs-cell"><div class="hs-val">${esc(topGenre)}</div><div class="hs-lbl">주요 분야</div></div>
       `;
+      hs.querySelectorAll('[data-jump-yr]').forEach(el => {
+        el.onclick = () => jumpToCalendar(Number(el.dataset.jumpYr), Number(el.dataset.jumpMo));
+      });
     }
 
     const reading = books.filter(b => b.status === 'reading').sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
@@ -2508,7 +2521,7 @@
       document.getElementById('towerStats').innerHTML = `
         <div class="stat-cell"><div class="stat-val">${list.length}</div><div class="stat-lbl">완독</div></div>
         <div class="stat-cell"><div class="stat-val">${avgPages}p</div><div class="stat-lbl">평균 쪽수</div></div>
-        <button type="button" class="stat-cell" id="btnTowerQuotes" style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;padding:2px 0;text-align:center;"><div class="stat-val" style="text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-mid);">${qCount}</div><div class="stat-lbl">기록한 구절 ▸</div></button>
+        <button type="button" class="stat-cell" id="btnTowerQuotes" style="background:none;border:none;font:inherit;color:inherit;cursor:pointer;padding:2px 0;text-align:center;"><div class="stat-val">${qCount}</div><div class="stat-lbl">기록한 구절 ▸</div></button>
       `;
       const tqb = document.getElementById('btnTowerQuotes');
       if (tqb) tqb.onclick = () => {
@@ -2559,10 +2572,22 @@
         const hl = shelfHighlight[y] || '';
         const yrPages = arr.reduce((s, b) => s + (b.pages || 0), 0);
         const mCnt = {};
-        arr.forEach(b => { const m = parseInt(String(b.date || '').slice(5, 7), 10); if (m >= 1 && m <= 12) mCnt[m] = (mCnt[m] || 0) + 1; });
+        const mPgs = {};
+        arr.forEach(b => {
+          const m = parseInt(String(b.date || '').slice(5, 7), 10);
+          if (m >= 1 && m <= 12) {
+            mCnt[m] = (mCnt[m] || 0) + 1;
+            mPgs[m] = (mPgs[m] || 0) + (b.pages || 0);
+          }
+        });
         const topMC = Object.values(mCnt).reduce((mx, c) => Math.max(mx, c), 0);
-        const topMs = topMC > 0 ? Object.entries(mCnt).filter(([, c]) => c === topMC).sort((a, b) => Number(a[0]) - Number(b[0])).map(([m]) => `${m}월`) : [];
-        const topMLabel = topMs.length ? `${topMs.join(', ')} · ${topMC}권` : '';
+        const topMNums = topMC > 0
+          ? Object.entries(mCnt)
+              .filter(([, c]) => c === topMC)
+              .sort((a, b) => (mPgs[b[0]] || 0) - (mPgs[a[0]] || 0) || Number(a[0]) - Number(b[0]))
+              .map(([m]) => Number(m))
+          : [];
+        const topMLabel = topMNums.length ? `${topMNums.map(m => `<button type="button" data-jump-yr="${y}" data-jump-mo="${m}" style="background:none;border:none;font:inherit;color:inherit;padding:0;cursor:pointer;">${m}월</button>`).join(', ')} · ${topMC}권` : '';
         const favCount = arr.filter(b => b.favorite).length;
         const fiveCount = arr.filter(b => b.rating === 5).length;
         const clubCount = arr.filter(b => b.isBookClub).length;
@@ -2745,7 +2770,7 @@
               </div>` : ''}
             </div>
             ${fiveGridHTML}
-            ${allQs.length ? `<div class="fq-sub-head">기억할 구절 <span>${allQs.length}개</span></div>${quotesHTML}` : ''}
+            ${allQs.length ? `<div class="fq-sub-head">기록한 구절 <span>${allQs.length}개</span></div>${quotesHTML}` : ''}
           </div>` : '';
 
         const mc = fqBox.querySelector('#fqModeCard');
@@ -2765,6 +2790,12 @@
           if (window._expandedShelfYears.has(yr)) window._expandedShelfYears.delete(yr);
           else window._expandedShelfYears.add(yr);
           renderTower();
+        };
+      });
+      box.querySelectorAll('[data-jump-yr]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          jumpToCalendar(Number(btn.dataset.jumpYr), Number(btn.dataset.jumpMo));
         };
       });
       box.querySelectorAll('[data-hl-yr]').forEach(btn => {
@@ -2809,7 +2840,7 @@
   function renderListTab() {
     const statusBox = document.getElementById('listStatusChips');
     if (!statusBox) return;
-    const statuses = [['', '전체'], ['reading', '읽는 중'], ['done', '완독'], ['planned', '위시'], ['club', '독서모임']];
+    const statuses = [['', '전체'], ['reading', '읽는 중'], ['done', '완독'], ['planned', '읽을 책'], ['club', '독서모임']];
     statusBox.style.display = 'flex';
     statusBox.style.flexWrap = 'nowrap';
     statusBox.style.overflowX = 'auto';
@@ -2859,7 +2890,7 @@
       rowsEl.innerHTML = `<div class="empty-inline">조건에 맞는 책이 없어요.</div>`;
       return;
     }
-    const statusLabel = s => s === 'done' ? '완독' : (s === 'reading' ? '읽는 중' : '읽고 싶은 책');
+    const statusLabel = s => s === 'done' ? '완독' : (s === 'reading' ? '읽는 중' : '읽을 책');
     rowsEl.innerHTML = arr.map(b => {
       const gs = String(b.genre || '').split(',').map(x => x.trim()).filter(Boolean);
       return `<button type="button" class="bl-row" data-book-id="${esc(b.id)}">
@@ -2890,6 +2921,14 @@
   }
 
   function renderAll() { renderHome(); renderCalendar(); renderTower(); renderListTab(); }
+
+  function jumpToCalendar(year, month1) {
+    if (!year || !month1) return;
+    calYear = year;
+    calMonth = Math.max(0, Math.min(11, month1 - 1));
+    switchTab('cal');
+    renderCalendar();
+  }
 
   function switchTab(tab) {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -3003,13 +3042,13 @@
       </div>
             <div style="display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:14px;">
         ${b.status !== 'done' ? `<button type="button" class="act-btn" id="actDone" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">완독</button>` : `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>`}
-        ${b.status === 'planned' ? `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>` : `<button type="button" class="act-btn" id="actWish" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">위시</button>`}
+        ${b.status === 'planned' ? `<button type="button" class="act-btn" id="actReading" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽는 중</button>` : `<button type="button" class="act-btn" id="actWish" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">읽을 책</button>`}
         <button type="button" class="act-btn" id="actEdit" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">편집/수정</button>
         <button type="button" class="act-btn danger" id="actDelete" style="flex:1;min-width:0;padding:9px 4px;font-size:12.5px;">삭제</button>
       </div>
       <div class="inline-quote-box">
         <div class="inline-quote-head"><span>구절 바로 추가</span><span id="iqCountLbl" style="font-weight:500;color:var(--text-muted);">${(b.quotes||[]).length}개 저장됨</span></div>
-        <textarea id="iqText" class="field-textarea" placeholder="기억하고 싶은 문장을 적어 보세요" style="min-height:70px;background:var(--bg-card);"></textarea>
+        <textarea id="iqText" class="field-textarea" placeholder="기록할 문장을 적어 보세요" style="min-height:70px;background:var(--bg-card);"></textarea>
         <div class="inline-quote-foot">
           <input type="text" id="iqPage" class="field-input" placeholder="쪽수" inputmode="numeric" style="width:74px;padding:8px 10px;background:var(--bg-card);">
           <button type="button" class="act-btn" id="iqSave" style="flex:0 0 auto;padding:7px 14px;font-size:12px;border-color:var(--line-mid);">구절 저장</button>
@@ -3103,7 +3142,7 @@
       saveBooks(); closeModal(); renderAll();
       showToast('읽는 중인 책에 올렸어요.');
     };
-    if (q('#actWish')) q('#actWish').onclick = () => { b.status = 'planned'; b.rating = 0; saveBooks(); closeModal(); renderAll(); showToast('위시리스트로 되돌렸어요.'); };
+    if (q('#actWish')) q('#actWish').onclick = () => { b.status = 'planned'; b.rating = 0; saveBooks(); closeModal(); renderAll(); showToast('읽을 책으로 옮겼어요.'); };
     q('#actEdit').onclick = () => openManualBookModal(b.status, b);
     const renderBaQuotes = () => {
       const listEl = q('#baQuotesList');
@@ -3357,7 +3396,7 @@
     const chosenGenres = new Set(storeCats);
     const allChipGenres = Array.from(new Set([...storeCats, ...GENRE_PRESETS]));
     let isClub = !!initialClub;
-    const statusLabel = defaultStatus === 'done' ? '완독으로 추가' : (defaultStatus === 'reading' ? '읽는 중으로 추가' : '위시리스트에 추가');
+    const statusLabel = defaultStatus === 'done' ? '완독으로 추가' : (defaultStatus === 'reading' ? '읽는 중으로 추가' : '읽을 책에 추가');
     openModal(`
       <div class="modal-head"><h3 class="modal-title">책 추가 확인</h3><button class="modal-close" aria-label="닫기">×</button></div>
       <div class="sr-confirm-box">
@@ -3445,7 +3484,7 @@
   }
 
   function openSearchModal(defaultStatus = 'reading') {
-    const label = defaultStatus === 'reading' ? '읽는 중인 책 추가' : (defaultStatus === 'done' ? '완독한 책 추가' : '위시리스트 추가');
+    const label = defaultStatus === 'reading' ? '읽는 중인 책 추가' : (defaultStatus === 'done' ? '완독한 책 추가' : '읽을 책 추가');
     openModal(`
       <div class="modal-head"><h3 class="modal-title">${label}</h3><button class="modal-close" aria-label="닫기">×</button></div>
       <div class="mode-tabs"><button type="button" class="mode-tab active">책 검색</button><button type="button" class="mode-tab" id="tabManual">직접 입력</button></div>
@@ -3504,7 +3543,7 @@
           <div><label class="field-label">출판사</label><input class="field-input" id="mbPub" value="${esc(b.publisher)}" placeholder="출판사"></div>
         </div>
         <div class="form-row-2">
-          <div><label class="field-label">상태</label><select class="field-select" id="mbStatus"><option value="reading"${b.status==='reading'?' selected':''}>읽는 중</option><option value="planned"${b.status==='planned'?' selected':''}>위시리스트</option><option value="done"${b.status==='done'?' selected':''}>완독</option></select></div>
+          <div><label class="field-label">상태</label><select class="field-select" id="mbStatus"><option value="reading"${b.status==='reading'?' selected':''}>읽는 중</option><option value="planned"${b.status==='planned'?' selected':''}>읽을 책</option><option value="done"${b.status==='done'?' selected':''}>완독</option></select></div>
           <div><label class="field-label">분류</label><select class="field-select" id="mbGenre"><option value="문학"${b.genre==='문학'?' selected':''}>문학</option><option value="비문학"${b.genre==='비문학'?' selected':''}>비문학</option><option value="에세이"${b.genre==='에세이'?' selected':''}>에세이</option><option value="기타"${!['문학','비문학','에세이'].includes(b.genre)?' selected':''}>기타</option></select></div>
         </div>
         <div><label class="field-label">별점</label><div class="star-picker" id="starPicker">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn${n<=chosenRating?' on':''}" data-n="${n}">★</button>`).join('')}</div></div>
@@ -3718,7 +3757,7 @@
     openModal(`
       <div class="modal-head"><h3 class="modal-title">${editQuote ? '구절 수정' : '구절 추가'}</h3><button class="modal-close" aria-label="닫기">×</button></div>
       <div class="form-grid">
-        <div><label class="field-label">구절</label><textarea class="field-textarea" id="qText" placeholder="기억하고 싶은 문장" style="min-height:92px;">${editQuote ? esc(editQuote.text) : ''}</textarea></div>
+        <div><label class="field-label">구절</label><textarea class="field-textarea" id="qText" placeholder="기록할 문장" style="min-height:92px;">${editQuote ? esc(editQuote.text) : ''}</textarea></div>
         <div><label class="field-label">리뷰</label><textarea class="field-textarea" id="qReview" placeholder="이 구절에 대한 생각 (선택)" style="min-height:56px;">${editQuote ? esc(editQuote.review || '') : ''}</textarea></div>
         <div>
           <label class="field-label">키워드</label>
@@ -3939,7 +3978,7 @@
     const rawStatus = pick(['status', '상태', '현황', '독서상태']);
     let status = 'done';
     if (/읽는|reading|진행/.test(rawStatus)) status = 'reading';
-    else if (/위시|planned|예정|읽고 싶|wish/.test(rawStatus)) status = 'planned';
+    else if (/위시|planned|예정|읽고 싶|읽을|wish/.test(rawStatus)) status = 'planned';
     const pages = parseInt((pick(['pages', 'page', '전체 페이지', '총 페이지', '쪽수', '페이지']) || '').replace(/[^0-9]/g, ''), 10) || 0;
     const currentPage = parseInt((pick(['currentPage', '현재 페이지', '읽은 페이지']) || '').replace(/[^0-9]/g, ''), 10) || (status === 'done' ? pages : 0);
     function parseFlexDate(raw) {
