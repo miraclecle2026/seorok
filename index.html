@@ -1541,6 +1541,8 @@
     b.favorite = !!b.favorite;
     b.yearBest = !!b.yearBest;
     b.isBookClub = !!b.isBookClub;
+    b.clubName = b.isBookClub ? String(b.clubName || '').trim() : '';
+    b.isForeign = !!b.isForeign || /원서|외국도서/.test(String(b.genre || ''));
     b.pinned = !!b.pinned;
     if (Array.isArray(b.sources)) {
       b.sources = b.sources.map(s => String(s || '').trim()).filter(Boolean).map(s => s === '빌림' ? '지인 빌림' : s);
@@ -2377,7 +2379,7 @@
     const iPos = (pos.info && Number.isFinite(pos.info.x) && Number.isFinite(pos.info.y)) ? pos.info : { x: 0, y: 0 };
     openModal(`
       <div class="modal-head" style="margin-bottom:8px;">
-        <span style="font-size:12px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? '독서모임' : '독서 메모장'}</span>
+        <span style="font-size:12px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? esc(b.clubName || '독서모임') : '독서 메모장'}</span>
         <button class="modal-close" aria-label="닫기">×</button>
       </div>
       <div class="cal-poster-wrap" id="calPosterWrap">
@@ -2596,6 +2598,7 @@
         const favCount = arr.filter(b => b.favorite).length;
         const fiveCount = arr.filter(b => b.rating === 5).length;
         const clubCount = arr.filter(b => b.isBookClub).length;
+        const foreignCount = arr.filter(b => !!b.isForeign).length;
         const gCnt = {};
         arr.forEach(b => {
           const g = String(b.genre || '').split(/[,·/]/)[0].trim();
@@ -2612,7 +2615,7 @@
         const isCurrentYr = (y === curYrStr);
         const isOpen = isCurrentYr || favPickMode || window._expandedShelfYears.has(y);
 
-        const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub);
+        const isLifted = b => (hl === 'fav' && b.favorite) || (hl === '5star' && b.rating === 5) || (hl === 'club' && b.isBookClub) || (hl === 'foreign' && b.isForeign);
         const bests = arr.filter(b => b.yearBest).slice(0, 2);
         const bestIds = new Set(bests.map(b => b.id));
         const bestIndices = arr.map((b, idx) => bestIds.has(b.id) ? idx : -1).filter(idx => idx >= 0);
@@ -2708,6 +2711,7 @@
             <button type="button" class="shelf-hl-btn${hl === 'fav' ? ' active' : ''}" data-hl-yr="${y}" data-hl="fav">인생작 ${favCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === '5star' ? ' active' : ''}" data-hl-yr="${y}" data-hl="5star">별점 5점 ${fiveCount}권</button>
             <button type="button" class="shelf-hl-btn${hl === 'club' ? ' active' : ''}" data-hl-yr="${y}" data-hl="club">독서모임 ${clubCount}권</button>
+            <button type="button" class="shelf-hl-btn${hl === 'foreign' ? ' active' : ''}" data-hl-yr="${y}" data-hl="foreign">원서 ${foreignCount}권</button>
           </div>` : ''}
         </div>`;
       }).join('');
@@ -2902,7 +2906,7 @@
         <div class="bl-cover">${coverHTML(b, 'cal-cover-mini')}</div>
         <div class="bl-body">
           <div class="bl-top">
-            <div class="bl-title">${esc(b.title)}${b.isBookClub ? `<span class="club-badge">독서모임</span>` : ''}</div>
+            <div class="bl-title">${esc(b.title)}${b.isBookClub ? `<span class="club-badge">${esc(b.clubName || '독서모임')}</span>` : ''}</div>
             <div class="bl-status">${(() => {
               const fmtDot = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(0, 10).replace(/-/g, '.') : '';
               if (b.status === 'done') {
@@ -3017,7 +3021,7 @@
   function openBookActions(bookId) {
     const b = books.find(x => x.id === bookId); if (!b) return;
     openModal(`
-      <div class="modal-head" style="margin-bottom:6px;"><span style="font-size:11.5px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? '독서모임 도서' : '내 서재'}</span><button class="modal-close" aria-label="닫기">×</button></div>
+      <div class="modal-head" style="margin-bottom:6px;"><span style="font-size:11.5px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? esc(b.clubName || '독서모임 도서') : '내 서재'}</span><button class="modal-close" aria-label="닫기">×</button></div>
       <div class="ba-hero">
         <div class="ba-cover">${coverHTML(b)}</div>
         <div class="ba-meta" style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
@@ -3426,6 +3430,7 @@
         </div>
         ${defaultStatus === 'planned' ? '' : `<div class="field"><label class="field-label">${defaultStatus === 'done' ? '완독일' : '시작일'}</label><button type="button" class="field-input" id="scDateBtn" style="text-align:left;display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><span id="scDateTxt">${formatKoDate(todayStr())}</span><span style="color:var(--text-muted);font-size:12px;">변경 ▾</span></button><input type="hidden" id="scDate" value="${todayStr()}"><div id="scDatePicker" style="display:none;"></div></div>`}
         <label class="club-check-row" style="margin:0;"><input type="checkbox" id="scClub"${isClub ? ' checked' : ''}> 독서모임에서 같이 읽는 책</label>
+        ${clubNamePanelHTML('sc', isClub, '')}
         <div class="form-row-2">
           <button type="button" class="btn-ghost" id="scBack">다시 검색</button>
           <button type="button" class="btn-solid" id="scConfirm">${statusLabel}</button>
@@ -3442,6 +3447,7 @@
       });
     };
     bindGenreChips();
+    bindClubNamePanel(modalBox, 'sc');
     modalBox.querySelector('#scAddGenre').onclick = () => {
       const val = modalBox.querySelector('#scCustomGenre').value.trim();
       if (!val) return;
@@ -3481,6 +3487,8 @@
         startDate: (modalBox.querySelector('#scDate')?.value || todayStr()), date: (defaultStatus === 'done' ? (modalBox.querySelector('#scDate')?.value || todayStr()) : todayStr()), genre: Array.from(chosenGenres).join(', '),
         isbn: detail.isbn || '', cover: detail.coverData || '', spine: detail.spineData || '', spineH: detail.spineHData || '',
         isBookClub: !!modalBox.querySelector('#scClub')?.checked,
+        clubName: modalBox.querySelector('#scClub')?.checked ? (modalBox.querySelector('#scClubName')?.value || '').trim() : '',
+        isForeign: !!it.isForeign,
         color: detail.dominantColor || hashColor(it.title), quotes: []
       });
       books.unshift(newBook); saveBooks(); closeModal(); renderAll();
@@ -3488,29 +3496,103 @@
     };
   }
 
+  function getSavedClubNames() {
+    const out = [];
+    books.forEach(bk => {
+      const n = String(bk.clubName || '').trim();
+      if (n && !out.includes(n)) out.push(n);
+    });
+    return out;
+  }
+
+  function clubNamePanelHTML(prefix, isOn, currentName) {
+    const saved = getSavedClubNames();
+    const cur = String(currentName || '').trim();
+    const chips = saved.length
+      ? `<div class="chip-grid" id="${prefix}ClubChips" style="margin-bottom:6px;">${saved.map(n => `<button type="button" class="sel-chip${cur === n ? ' active' : ''}" data-club="${esc(n)}">${esc(n)}</button>`).join('')}</div>`
+      : '';
+    return `<div id="${prefix}ClubWrap" style="display:${isOn ? 'block' : 'none'};background:var(--bg-soft);border-radius:10px;padding:10px;margin-top:-2px;">
+      <label class="field-label" style="margin-bottom:5px;">모임 이름 ${saved.length ? '(선택 또는 새로 입력)' : '(선택 사항)'}</label>
+      ${chips}
+      <input class="field-input" id="${prefix}ClubName" value="${esc(cur)}" placeholder="예: 화정모임, 영어원서 모임" style="background:var(--surface);">
+    </div>`;
+  }
+
+  function bindClubNamePanel(root, prefix) {
+    const cb = root.querySelector(`#${prefix}Club`);
+    const wrap = root.querySelector(`#${prefix}ClubWrap`);
+    const inp = root.querySelector(`#${prefix}ClubName`);
+    if (!cb || !wrap) return;
+    cb.addEventListener('change', () => {
+      wrap.style.display = cb.checked ? 'block' : 'none';
+      if (cb.checked && inp && !inp.value.trim()) {
+        const firstChip = wrap.querySelector(`#${prefix}ClubChips button`);
+        if (firstChip && wrap.querySelectorAll(`#${prefix}ClubChips button`).length === 1) {
+          inp.value = firstChip.dataset.club;
+          firstChip.classList.add('active');
+        }
+      }
+    });
+    const chipsWrap = root.querySelector(`#${prefix}ClubChips`);
+    if (chipsWrap && inp) {
+      const syncActive = () => {
+        const v = inp.value.trim();
+        chipsWrap.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.club === v));
+      };
+      chipsWrap.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => {
+          inp.value = (inp.value.trim() === btn.dataset.club) ? '' : btn.dataset.club;
+          syncActive();
+        };
+      });
+      inp.addEventListener('input', syncActive);
+    }
+  }
+
   function openSearchModal(defaultStatus = 'reading') {
+    let searchDomain = 'BOOK';
     const label = defaultStatus === 'reading' ? '읽는 중인 책 추가' : (defaultStatus === 'done' ? '완독한 책 추가' : '읽을 책 추가');
     openModal(`
       <div class="modal-head"><h3 class="modal-title">${label}</h3><button class="modal-close" aria-label="닫기">×</button></div>
       <div class="mode-tabs"><button type="button" class="mode-tab active">책 검색</button><button type="button" class="mode-tab" id="tabManual">직접 입력</button></div>
       <div class="search-row"><input type="text" id="bookSearchInput" class="field-input" placeholder="제목이나 저자로 검색"><button type="button" id="bookSearchBtn" class="btn-solid">검색</button></div>
-      <label class="club-check-row"><input type="checkbox" id="srBookClub"> 독서모임에서 같이 읽는 책으로 추가</label>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <div class="seg" role="group" aria-label="도서 구분" style="padding:2px;">
+          <button type="button" id="srDomBook" class="active" style="padding:4px 12px;font-size:12px;">국내</button>
+          <button type="button" id="srDomForeign" style="padding:4px 12px;font-size:12px;">원서</button>
+        </div>
+        <label class="club-check-row" style="margin:0;"><input type="checkbox" id="srBookClub"> 독서모임 도서</label>
+      </div>
       <div id="searchStatus" style="font-size:12px;color:var(--text-muted);margin-bottom:6px;"></div>
       <div class="search-results" id="searchResults"></div>
     `);
     modalBox.querySelector('#tabManual').onclick = () => openManualBookModal(defaultStatus);
     const inp = modalBox.querySelector('#bookSearchInput'), btn = modalBox.querySelector('#bookSearchBtn'), statusEl = modalBox.querySelector('#searchStatus'), resEl = modalBox.querySelector('#searchResults');
+    const domBookBtn = modalBox.querySelector('#srDomBook'), domForeignBtn = modalBox.querySelector('#srDomForeign');
+    function setSearchDomain(nextDom) {
+      searchDomain = nextDom;
+      domBookBtn.classList.toggle('active', nextDom === 'BOOK');
+      domForeignBtn.classList.toggle('active', nextDom === 'FOREIGN');
+      inp.placeholder = nextDom === 'FOREIGN' ? '원서 제목이나 저자 (예: The Giver)' : '제목이나 저자로 검색';
+      if (inp.value.trim()) doSearch();
+    }
+    domBookBtn.onclick = () => setSearchDomain('BOOK');
+    domForeignBtn.onclick = () => setSearchDomain('FOREIGN');
     async function doSearch() {
       const q = inp.value.trim(); if (!q) { inp.focus(); return; }
-      statusEl.textContent = '검색 중...'; resEl.innerHTML = ''; btn.disabled = true;
+      statusEl.textContent = searchDomain === 'FOREIGN' ? '원서 검색 중...' : '검색 중...'; resEl.innerHTML = ''; btn.disabled = true;
       try {
-        const r = await fetch(`api/search?q=${encodeURIComponent(q)}`);
+        const r = await fetch(`api/search?q=${encodeURIComponent(q)}&domain=${searchDomain}`);
         const data = await r.json();
         const items = data.items || [];
         if (!items.length) statusEl.textContent = data.error || '검색 결과가 없어요. 직접 입력 탭에서 추가해 주세요.';
         else {
-          statusEl.textContent = `${items.length}권 찾았어요. 탭하면 표지·색상·쪽수까지 자동 저장돼요.`;
-          resEl.innerHTML = items.map((it, i) => `<button type="button" class="sr-item" data-idx="${i}"><img class="sr-cover" src="${esc(it.coverUrl)}" alt="${esc(it.title)}" onerror="this.style.visibility='hidden'"><div style="min-width:0;"><div class="sr-title">${esc(it.title)}</div><div class="sr-sub">${esc([it.author, it.publisher].filter(Boolean).join(' · '))}</div></div></button>`).join('');
+          statusEl.textContent = data.autoForeign
+            ? `국내 결과가 적어 원서까지 ${items.length}권 찾았어요. 탭하면 자동 저장돼요.`
+            : (searchDomain === 'FOREIGN'
+              ? `원서 ${items.length}권 찾았어요. 탭하면 표지·색상·쪽수까지 자동 저장돼요.`
+              : `${items.length}권 찾았어요. 탭하면 표지·색상·쪽수까지 자동 저장돼요.`);
+          resEl.innerHTML = items.map((it, i) => `<button type="button" class="sr-item" data-idx="${i}"><img class="sr-cover" src="${esc(it.coverUrl)}" alt="${esc(it.title)}" onerror="this.style.visibility='hidden'"><div style="min-width:0;"><div class="sr-title">${esc(it.title)}</div><div class="sr-sub">${it.isForeign ? '<span style="display:inline-block;padding:0 5px;margin-right:4px;border-radius:4px;background:var(--bg-soft,#f0ece3);color:var(--text,#222);font-size:10px;font-weight:700;vertical-align:1px;">원서</span>' : ''}${esc([it.author, it.publisher].filter(Boolean).join(' · '))}</div></div></button>`).join('');
           resEl.querySelectorAll('.sr-item').forEach(row => {
             row.onclick = async () => {
               const it = items[parseInt(row.dataset.idx, 10)];
@@ -3562,7 +3644,9 @@
         <div style="display:flex;gap:14px;flex-wrap:wrap;">
           <label class="club-check-row" style="margin-bottom:0;"><input type="checkbox" id="mbClub"${b.isBookClub?' checked':''}> 독서모임에서 같이 읽는 책</label>
           <label class="club-check-row" style="margin-bottom:0;"><input type="checkbox" id="mbFav"${b.favorite?' checked':''}> ♥ 인생작</label>
+          <label class="club-check-row" style="margin-bottom:0;"><input type="checkbox" id="mbForeign"${b.isForeign?' checked':''}> 원서</label>
         </div>
+        ${clubNamePanelHTML('mb', !!b.isBookClub, b.clubName || '')}
         <div><label class="field-label">한줄평</label><input class="field-input" id="mbOneLine" value="${esc(b.oneLine || '')}" placeholder="한 문장으로 남겨보세요"></div>
         <div class="form-row-2">
           <div><label class="field-label">전체 쪽수</label><input class="field-input" id="mbPages" type="number" inputmode="numeric" value="${b.pages || ''}" placeholder="300"></div>
@@ -3599,6 +3683,7 @@
     `);
 
     if (!existing && modalBox.querySelector('#tabSearchBack')) modalBox.querySelector('#tabSearchBack').onclick = () => openSearchModal(defaultStatus);
+    bindClubNamePanel(modalBox, 'mb');
     modalBox.querySelectorAll('#mbSources button').forEach(el => {
       el.onclick = () => {
         el.classList.toggle('active');
@@ -3733,8 +3818,10 @@
         genre: modalBox.querySelector('#mbGenre').value,
         color: chosenColor, cover: chosenCover, rating: chosenRating,
         favorite: !!modalBox.querySelector('#mbFav')?.checked,
+        isForeign: !!modalBox.querySelector('#mbForeign')?.checked,
         yearBest: existing ? !!existing.yearBest : false,
         isBookClub: !!modalBox.querySelector('#mbClub')?.checked,
+        clubName: modalBox.querySelector('#mbClub')?.checked ? (modalBox.querySelector('#mbClubName')?.value || '').trim() : '',
         sources: Array.from(modalBox.querySelectorAll('#mbSources button.active')).map(el => el.dataset.s),
         borrowedFrom: (() => {
           const on = Array.from(modalBox.querySelectorAll('#mbSources button.active')).some(x => x.dataset.s === '지인 빌림');
