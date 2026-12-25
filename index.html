@@ -440,8 +440,16 @@
     width: 44px; height: 11px; border-radius: 1px;
     background: rgba(255,255,255,0.62); box-shadow: 0 1px 2px rgba(0,0,0,0.1);
   }
-  .cal-sticker-comment { transform: rotate(-1.6deg); font-family: var(--font-serif); font-size: 12px; }
-  .cal-sticker-info { transform: rotate(1.4deg); }
+  .cal-sticker-comment { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(-1.6deg); font-family: var(--font-serif); font-size: 12px; }
+  .cal-sticker-info { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(1.4deg); }
+  .cal-sticker.is-draggable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: box-shadow 0.14s ease; }
+  .cal-sticker.is-dragging { cursor: grabbing; z-index: 30; box-shadow: 0 12px 26px rgba(0,0,0,0.28); }
+  .cal-pos-reset {
+    background: none; border: 1px solid var(--line-mid); border-radius: 99px;
+    padding: 3px 9px; font-size: 11px; font-weight: 600; color: var(--text-sub);
+    margin-right: 6px; cursor: pointer;
+  }
+  .cal-pos-reset:active { background: var(--bg-soft); }
   .cal-sticker-title { font-size: 13.5px; font-weight: 800; color: #181816; margin-bottom: 2px; }
   .cal-sticker-meta { font-size: 11px; color: #3D3D38; font-weight: 500; }
   .cal-sticker-date { font-size: 11px; color: #2D2D29; font-weight: 700; margin-top: 3px; }
@@ -2352,16 +2360,23 @@
     const rCnt = Math.min(5, Math.max(0, Number(b.rating) || 0));
     const starsHTML = rCnt ? `<div class="cal-star-stickers" aria-hidden="true">${starSpots.slice(0, rCnt).map(s => `<span class="cal-star-st" style="top:${s.top};right:${s.right};transform:rotate(${s.rot});color:${esc(starCol)};">★</span>`).join('')}</div>` : '';
     const stickerTxt = (b.oneLine && String(b.oneLine).trim()) || ((b.quotes && b.quotes.length && b.quotes[0] && b.quotes[0].text) ? String(b.quotes[0].text).trim() : '');
+    const pos = (b.stickerPos && typeof b.stickerPos === 'object') ? b.stickerPos : {};
+    const cPos = (pos.comment && Number.isFinite(pos.comment.x) && Number.isFinite(pos.comment.y)) ? pos.comment : { x: 0, y: 0 };
+    const iPos = (pos.info && Number.isFinite(pos.info.x) && Number.isFinite(pos.info.y)) ? pos.info : { x: 0, y: 0 };
+    const hasCustomPos = (cPos.x !== 0 || cPos.y !== 0 || iPos.x !== 0 || iPos.y !== 0);
     openModal(`
       <div class="modal-head" style="margin-bottom:8px;">
         <span style="font-size:12px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? '독서모임' : '독서 메모장'}</span>
-        <button class="modal-close" aria-label="닫기">×</button>
+        <div style="display:flex;align-items:center;">
+          <button type="button" class="cal-pos-reset" id="calPosReset" style="display:${hasCustomPos ? '' : 'none'};">원위치</button>
+          <button class="modal-close" aria-label="닫기">×</button>
+        </div>
       </div>
-      <div class="cal-poster-wrap">
+      <div class="cal-poster-wrap" id="calPosterWrap">
         ${coverHTML(b, 'cal-cover-mini')}
         <div class="cal-poster-notes">
-          ${stickerTxt ? `<div class="cal-sticker cal-sticker-comment" style="background:${noteBg};"><span class="cal-sticker-tape" style="background:${esc(tapeBg)};"></span>${esc(stickerTxt)}</div>` : ''}
-          <div class="cal-sticker cal-sticker-info" style="background:${infoBg};padding-right:46px;">
+          ${stickerTxt ? `<div class="cal-sticker cal-sticker-comment is-draggable" data-stk="comment" style="background:${noteBg};--dx:${cPos.x}px;--dy:${cPos.y}px;"><span class="cal-sticker-tape" style="background:${esc(tapeBg)};"></span>${esc(stickerTxt)}</div>` : ''}
+          <div class="cal-sticker cal-sticker-info is-draggable" data-stk="info" style="background:${infoBg};padding-right:46px;--dx:${iPos.x}px;--dy:${iPos.y}px;">
             <span class="cal-sticker-tape" style="background:${esc(tapeBg)};"></span>
             ${starsHTML}
             <div class="cal-sticker-title">${esc(b.title)}</div>
@@ -2370,7 +2385,67 @@
           </div>
         </div>
       </div>
+      <div style="text-align:center;font-size:11px;color:var(--text-muted);margin-top:6px;">포스트잇을 꾹 눌러 원하는 위치로 옮겨 보세요</div>
     `);
+    const wrap = document.getElementById('calPosterWrap');
+    const resetBtn = document.getElementById('calPosReset');
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        delete b.stickerPos;
+        saveBooks();
+        wrap.querySelectorAll('.cal-sticker.is-draggable').forEach(el => {
+          el.style.setProperty('--dx', '0px');
+          el.style.setProperty('--dy', '0px');
+        });
+        resetBtn.style.display = 'none';
+      };
+    }
+    if (wrap) {
+      wrap.querySelectorAll('.cal-sticker.is-draggable').forEach(el => {
+        const key = el.dataset.stk;
+        let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0, minDx = -999, maxDx = 999, minDy = -999, maxDy = 999;
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          dragging = true;
+          el.classList.add('is-dragging');
+          el.setPointerCapture(e.pointerId);
+          startX = e.clientX;
+          startY = e.clientY;
+          const cur = (b.stickerPos && b.stickerPos[key]) ? b.stickerPos[key] : { x: 0, y: 0 };
+          origX = Number(cur.x) || 0;
+          origY = Number(cur.y) || 0;
+          const wr = wrap.getBoundingClientRect();
+          const er = el.getBoundingClientRect();
+          minDx = origX + (wr.left + 4 - er.left);
+          maxDx = origX + (wr.right - 4 - er.right);
+          minDy = origY + (wr.top + 4 - er.top);
+          maxDy = origY + (wr.bottom - 4 - er.bottom);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const nx = Math.round(Math.max(minDx, Math.min(maxDx, origX + (e.clientX - startX))));
+          const ny = Math.round(Math.max(minDy, Math.min(maxDy, origY + (e.clientY - startY))));
+          el.style.setProperty('--dx', `${nx}px`);
+          el.style.setProperty('--dy', `${ny}px`);
+        });
+        const finish = (e) => {
+          if (!dragging) return;
+          dragging = false;
+          el.classList.remove('is-dragging');
+          try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+          const nx = parseFloat(el.style.getPropertyValue('--dx')) || 0;
+          const ny = parseFloat(el.style.getPropertyValue('--dy')) || 0;
+          if (!b.stickerPos || typeof b.stickerPos !== 'object') b.stickerPos = {};
+          b.stickerPos[key] = { x: nx, y: ny };
+          saveBooks();
+          if (resetBtn) resetBtn.style.display = '';
+        };
+        el.addEventListener('pointerup', finish);
+        el.addEventListener('pointercancel', finish);
+      });
+    }
   }
 
   /* ── Render Tower & Full Shelf ── */
