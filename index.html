@@ -820,13 +820,13 @@
     position: absolute; height: 6px; border-radius: 3px; z-index: 1; opacity: 0.36; pointer-events: none;
   }
   .cal-start-marker {
-    position: absolute; z-index: 3; width: 15px; height: 15px;
+    position: absolute; z-index: 3; width: 17px; height: 17px;
     border: none; background: none; padding: 0;
     transform: translate(-50%, -50%); cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
     filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.18));
   }
-  .cal-start-marker svg { width: 15px; height: 15px; display: block; overflow: visible; }
+  .cal-start-marker svg { width: 17px; height: 17px; display: block; overflow: visible; }
   .cal-dot-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 3px; }
   .cal-dot { width: 8px; height: 8px; border-radius: 2px; cursor: pointer; }
 
@@ -2101,9 +2101,9 @@
       return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.5L11.2 6.8L16.5 9L11.2 11.2L9 16.5L6.8 11.2L1.5 9L6.8 6.8Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
     }
     if (k === 'sprout') {
-      return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 14.5V8.5" stroke="${esc(c)}" stroke-width="2" stroke-linecap="round"/><ellipse cx="5.7" cy="6.8" rx="3.4" ry="2.2" transform="rotate(-24 5.7 6.8)" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><ellipse cx="12.3" cy="6.8" rx="3.4" ry="2.2" transform="rotate(24 12.3 6.8)" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/></svg>`;
+      return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 9.5C9 12.2 8.2 14.3 6.8 15.8" stroke="${esc(c)}" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="9" cy="5.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="13.0" cy="9.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="9" cy="13.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="5.0" cy="9.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="9" cy="9" r="2.2" fill="${esc(c)}"/><circle cx="9" cy="9" r="0.9" fill="#FFFFFF" opacity="0.65"/></svg>`;
     }
-    return `<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="2"/></svg>`;
+    return `<svg viewBox="0 0 22 20" aria-hidden="true"><path d="M9.5 4.2c-.3-1.4-1.3-2.2-2.2-2m3.4 2c.2-1.4 1.1-2.2 2-2" fill="none" stroke="${esc(c)}" stroke-width="1.2" stroke-linecap="round"/><path d="M3.2 12.2c0-3.3 2.7-5.8 6.4-5.8 3.2 0 5.4 1.8 6.4 4.3.7-.3 1.8-1.4 2.4-2.4.5.8.7 1.8.4 2.8.8.4 1.5.9 1.7 1.8-.9.6-2.1.6-3 .2-1.1 1.6-3.2 2.9-6.6 2.9-4.5 0-7.7-1.6-7.7-3.8Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="1.1" stroke-linejoin="round"/><circle cx="7.4" cy="11.2" r="1" fill="#FFFFFF"/><path d="M5.6 13.8c1.1.7 2.8.9 4.5.5" fill="none" stroke="#FFFFFF" stroke-width="0.9" stroke-linecap="round" opacity="0.75"/></svg>`;
   }
 
   function renderCalendar() {
