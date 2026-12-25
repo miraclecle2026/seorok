@@ -829,22 +829,22 @@
   .cal-start-marker svg { width: 20px; height: 20px; display: block; overflow: visible; }
   .cal-start-marker.is-whale {
     width: 24px; height: 20px;
-    animation: calWhaleSwim 6.8s ease-in-out infinite;
+    filter: none;
   }
   .cal-start-marker.is-whale svg {
     width: 24px; height: 20px;
-    animation: calWhaleBob 2.8s ease-in-out infinite;
-  }
-  @keyframes calWhaleSwim {
-    0%   { left: var(--swim-from); opacity: 0; }
-    6%   { opacity: 1; }
-    88%  { left: var(--swim-to); opacity: 1; }
-    96%  { left: var(--swim-to); opacity: 0; }
-    100% { left: var(--swim-from); opacity: 0; }
+    transform-origin: center center;
   }
   @keyframes calWhaleBob {
-    0%, 100% { transform: scaleX(1.02) scaleY(0.98) translateY(0.8px) rotate(-2.5deg); }
-    50%      { transform: scaleX(0.97) scaleY(1.03) translateY(-2.0px) rotate(2deg); }
+    0%   { transform: translateY(0px) rotate(0deg); }
+    16%  { transform: translateY(3.6px) rotate(5deg); }
+    36%  { transform: translateY(-5.6px) rotate(-7.5deg); }
+    46%  { transform: translateY(-6.2px) rotate(-1deg); }
+    54%  { transform: translateY(-3.2px) rotate(8deg); }
+    66%  { transform: translateY(4.6px) rotate(8.5deg); }
+    79%  { transform: translateY(-2.4px) rotate(-5.5deg); }
+    92%  { transform: translateY(-0.5px) rotate(-1deg); }
+    100% { transform: translateY(0px) rotate(0deg); }
   }
   .cal-start-marker.is-whale .whale-spout {
     transform-box: view-box;
@@ -852,12 +852,12 @@
     opacity: 1;
   }
   @keyframes calWhaleSpout {
-    0%, 36%  { opacity: 0; transform: scaleY(0.2) translateY(2px); }
-    43%      { opacity: 1; transform: scaleY(1.35) translateY(-3px); }
-    50%      { opacity: 0.95; transform: scaleY(1.05) translateY(-4.5px); }
-    58%      { opacity: 0; transform: scaleY(0.6) translateY(-6.5px); }
-    96%      { opacity: 0; transform: scaleY(0.2) translateY(2px); }
-    100%     { opacity: 1; transform: scaleY(1) translateY(0px); }
+    0%, 38%  { opacity: 0; transform: scale(0.35, 0.15); }
+    45%      { opacity: 1; transform: scale(1.08, 1.16); }
+    52%      { opacity: 0.9; transform: scale(1.02, 1.0); }
+    60%      { opacity: 0; transform: scale(0.75, 0.45); }
+    95%      { opacity: 0; transform: scale(0.35, 0.15); }
+    100%     { opacity: 1; transform: scale(1, 1); }
   }
   .cal-dot-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 3px; }
   .cal-dot { width: 8px; height: 8px; border-radius: 2px; cursor: pointer; }
@@ -2149,7 +2149,7 @@
     if (k === 'sprout') {
       return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 9.5C9 12.2 8.2 14.3 6.8 15.8" stroke="${esc(c)}" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="9" cy="5.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="13.0" cy="9.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="9" cy="13.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="5.0" cy="9.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="9" cy="9" r="2.2" fill="${esc(c)}"/><circle cx="9" cy="9" r="0.9" fill="#FFFFFF" opacity="0.65"/></svg>`;
     }
-    return `<svg viewBox="0 0 22 18" aria-hidden="true"><g class="whale-spout"><path d="M13.0 6.8C12.7 4.3 11.2 3.4 10.2 4.2M13.0 6.8C13.3 4.3 14.8 3.4 15.8 4.2" fill="none" stroke="${esc(c)}" stroke-width="0.98" stroke-linecap="round"/><circle cx="9.9" cy="4.2" r="0.62" fill="${esc(c)}"/><circle cx="16.1" cy="4.2" r="0.62" fill="${esc(c)}"/><circle cx="13.0" cy="2.8" r="0.56" fill="${esc(c)}"/></g><path d="M20.5 13.0C20.5 7.6 15.2 6.4 10.8 7.6C7.2 8.6 5.6 10.8 4.5 10.2C3.8 8.2 2.4 7.0 1.4 7.6C1.2 9.0 2.4 10.2 2.8 10.9C1.6 11.8 1.5 13.2 2.6 13.6C3.8 13.5 4.6 12.2 5.6 12.6C7.4 15.8 11.6 16.8 16.0 16.4C19.2 16.1 20.5 14.8 20.5 13.0Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="round"/><path d="M9.2 15.4C13.0 16.6 17.5 16.2 19.6 14.4C17.2 14.8 12.6 14.6 9.2 15.4Z" fill="#DDE9F8"/><circle cx="16.6" cy="11.4" r="0.95" fill="#FFFFFF"/><circle cx="16.8" cy="11.4" r="0.5" fill="#1D3352"/></svg>`;
+    return `<svg viewBox="0 0 22 18" shape-rendering="geometricPrecision" aria-hidden="true"><g class="whale-spout"><path d="M13.0 6.8C12.7 4.3 11.2 3.4 10.2 4.2M13.0 6.8C13.3 4.3 14.8 3.4 15.8 4.2" fill="none" stroke="${esc(c)}" stroke-width="1.35" stroke-linecap="round"/><circle cx="9.8" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="16.2" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="13.0" cy="2.6" r="0.76" fill="${esc(c)}"/></g><path d="M20.5 13.0C20.5 7.6 15.2 6.4 10.8 7.6C7.2 8.6 5.6 10.8 4.5 10.2C3.8 8.2 2.4 7.0 1.4 7.6C1.2 9.0 2.4 10.2 2.8 10.9C1.6 11.8 1.5 13.2 2.6 13.6C3.8 13.5 4.6 12.2 5.6 12.6C7.4 15.8 11.6 16.8 16.0 16.4C19.2 16.1 20.5 14.8 20.5 13.0Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="round"/><path d="M9.2 15.4C13.0 16.6 17.5 16.2 19.6 14.4C17.2 14.8 12.6 14.6 9.2 15.4Z" fill="#DDE9F8"/><circle cx="16.6" cy="11.4" r="0.95" fill="#FFFFFF"/><circle cx="16.8" cy="11.4" r="0.5" fill="#1D3352"/></svg>`;
   }
 
   function renderCalendar() {
@@ -2244,6 +2244,7 @@
           : `100%{left:${g.swimTo.toFixed(2)}%;opacity:0;}`;
         whaleCSS.push(`@keyframes ${kfName}{0%{left:${g.left.toFixed(2)}%;opacity:0;}${si === 0 ? `${f0}%{left:${g.left.toFixed(2)}%;opacity:0;}${fadeIn}%{opacity:1;}` : `${f0}%{left:${g.left.toFixed(2)}%;opacity:1;}`}${f1}%{left:${g.swimTo.toFixed(2)}%;opacity:1;}${fadeOut}%{left:${g.swimTo.toFixed(2)}%;opacity:0;}${endState}}`);
         whaleCSS.push(`.cal-start-marker[data-whale-seg="${safeBid}_${si}"] .whale-spout{animation:calWhaleSpout ${dur.toFixed(2)}s ease-out 1 forwards;}`);
+        whaleCSS.push(`.cal-start-marker[data-whale-seg="${safeBid}_${si}"] svg{animation:calWhaleBob ${dur.toFixed(2)}s ease-in-out 1 forwards;}`);
         whaleMeta.set(g, { kfName, dur, segKey: `${safeBid}_${si}` });
       });
     });
@@ -2265,7 +2266,7 @@
         const isWhale = Boolean(wm);
         const isClover = mKind === 'sprout';
         const markerStyle = isWhale
-          ? `left:${left.toFixed(2)}%;top:${topPx + 3}px;color:${esc(bc)};animation:${wm.kfName} ${wm.dur.toFixed(2)}s linear 1 forwards;`
+          ? `left:${left.toFixed(2)}%;top:${topPx + 3}px;color:${esc(bc)};animation:${wm.kfName} ${wm.dur.toFixed(2)}s cubic-bezier(0.42, 0.0, 0.58, 1.0) 1 forwards;`
           : `left:${left.toFixed(2)}%;top:${topPx + 3}px;color:${esc(bc)};`;
         const marker = mKind
           ? `<button type="button" class="cal-start-marker${isWhale ? ' is-whale' : ''}" data-book-id="${esc(bar.book.id)}" data-bar-book="${esc(bar.book.id)}" data-is-cont="${isStartInWeek ? '0' : '1'}"${wm ? ` data-whale-seg="${esc(wm.segKey)}"` : ''} style="${markerStyle}" title="${esc(bar.book.title)} 읽기 시작" aria-label="${esc(bar.book.title)} 읽기 시작">${calMarkerSVG(bc, bar.book.id)}</button>`
