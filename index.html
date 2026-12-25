@@ -3731,8 +3731,9 @@
         </div>
         <div>
           <label class="field-label">책등 사진 (선택 · 직접 찍어 올리기)</label>
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-ghost" id="btnPickSpine">책등 선택</button>
+            <button type="button" class="btn-ghost" id="btnRefetchSpine">자동 불러오기</button>
             <span id="spineState" style="font-size:12px;color:var(--text-muted);">${chosenSpine ? '책등 등록됨' : '없음 (자동 생성)'}</span>
             <button type="button" class="helper-link" id="btnClearSpine" style="display:${chosenSpine ? 'inline' : 'none'};">지우기</button>
           </div>
@@ -3897,6 +3898,55 @@
         chosenSpine = ''; chosenSpineH = '';
         if (spState) spState.textContent = '없음 (자동 생성)';
         spClr.style.display = 'none';
+      };
+    }
+    const spRefetch = modalBox.querySelector('#btnRefetchSpine');
+    if (spRefetch) {
+      spRefetch.onclick = async () => {
+        const curTitle = (modalBox.querySelector('#mbTitle')?.value || b.title || '').trim();
+        if (!curTitle) { showToast('책 제목을 먼저 입력해 주세요.'); return; }
+        const curAuth = (modalBox.querySelector('#mbAuthor')?.value || b.author || '').trim();
+        const isF = !!modalBox.querySelector('#mbForeign')?.checked || (!/[가-힣]/.test(curTitle) && /[A-Za-z]{2,}/.test(curTitle));
+        const domParam = isF ? '&domain=FOREIGN' : '';
+        spRefetch.disabled = true;
+        if (spState) spState.textContent = '책등 찾는 중...';
+        try {
+          const cleanAuth = curAuth.split(/[·,/]/)[0].trim();
+          let items = [];
+          let r = await fetch('api/search?q=' + encodeURIComponent((curTitle + ' ' + cleanAuth).trim()) + domParam);
+          let d = r.ok ? await r.json() : { items: [] };
+          items = (d && d.items) || [];
+          if (!items.length) {
+            r = await fetch('api/search?q=' + encodeURIComponent(curTitle) + domParam);
+            d = r.ok ? await r.json() : { items: [] };
+            items = (d && d.items) || [];
+          }
+          if (!items.length) {
+            if (spState) spState.textContent = '검색 결과 없음';
+            return;
+          }
+          const nt = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+          const match = items.find(it => nt(it.title).includes(nt(curTitle)) || nt(curTitle).includes(nt(it.title))) || items[0];
+          const dr = await fetch('api/book/' + encodeURIComponent(match.id) + `?isForeign=${isF ? '1' : '0'}&title=${encodeURIComponent(curTitle)}&author=${encodeURIComponent(curAuth)}`);
+          if (!dr.ok) { if (spState) spState.textContent = '불러오기 실패'; return; }
+          const det = await dr.json();
+          if (det.spineData) {
+            chosenSpine = det.spineData;
+            if (det.spineHData) chosenSpineH = det.spineHData;
+            if (spState) spState.textContent = '실물 책등 불러옴 (저장 누르면 반영)';
+            if (spClr) spClr.style.display = 'inline';
+          } else {
+            if (spState) spState.textContent = '실물 책등 없음';
+          }
+          if (isF && det.author && /[A-Za-z]/.test(det.author)) {
+            const authInp = modalBox.querySelector('#mbAuthor');
+            if (authInp) authInp.value = det.author;
+          }
+        } catch {
+          if (spState) spState.textContent = '네트워크 오류';
+        } finally {
+          spRefetch.disabled = false;
+        }
       };
     }
     const mbWrap = modalBox.querySelector('#mbDatePicker');
@@ -4110,8 +4160,11 @@
       const miss = [];
       for (const b of books) {
         const noCov = !b.cover || !String(b.cover).startsWith('data:image/');
-        const badSp = await isWhiteDataImg(b.spineH);
-        if (noCov || badSp) miss.push(b);
+        const badSpH = await isWhiteDataImg(b.spineH);
+        const badSp = !b.spine || await isWhiteDataImg(b.spine);
+        const isFB = !!b.isForeign || (!/[가-힣]/.test(String(b.title || '')) && /[A-Za-z]{2,}/.test(String(b.title || '')));
+        const badFAuth = isFB && /[가-힣]/.test(String(b.author || ''));
+        if (noCov || badSpH || badSp || badFAuth) miss.push(b);
       }
       if (!miss.length) { showToast('모든 책에 표지·책등이 이미 있어요!'); return; }
       autoFetchCoversForBooks(miss, true);
