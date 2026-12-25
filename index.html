@@ -663,6 +663,40 @@
   .cal-nav { display: inline-flex; align-items: center; border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; background: var(--bg-card); }
   .cal-nav button { height: 28px; padding: 0 9px; font-size: 11.5px; color: var(--text-sub); }
   .cal-nav button + button { border-left: 1px solid var(--line-soft); }
+  .cal-flower-toggle {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line-soft);
+    background: var(--bg-card); display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0; transition: all 0.16s ease; opacity: 0.48; filter: grayscale(0.7);
+  }
+  .cal-flower-toggle.active { opacity: 1; filter: none; border-color: rgba(240,110,150,0.45); background: #FFF7FA; }
+  .cal-day-head { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: 16px; }
+  .cal-start-flowers { display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; }
+  .cal-flower-btn {
+    border: none; background: none; padding: 0; width: 15px; height: 15px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transform-origin: center center;
+    animation: calFlowerFlutter 6.5s linear infinite;
+  }
+  .cal-flower-btn svg { width: 15px; height: 15px; display: block; overflow: visible; }
+  .cal-flower-btn .pf {
+    transform-box: view-box;
+    transform-origin: 18px 17.6px;
+    animation: calPetalWave 2.4s ease-in-out infinite;
+  }
+  .cal-flower-btn .pf1 { animation-delay: 0s; }
+  .cal-flower-btn .pf2 { animation-delay: -0.48s; }
+  .cal-flower-btn .pf3 { animation-delay: -0.96s; }
+  .cal-flower-btn .pf4 { animation-delay: -1.44s; }
+  .cal-flower-btn .pf5 { animation-delay: -1.92s; }
+  @keyframes calPetalWave {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    35%      { transform: scale(1.13, 0.90) rotate(5deg); }
+    70%      { transform: scale(0.92, 1.09) rotate(-4deg); }
+  }
+  @keyframes calFlowerFlutter {
+    0%   { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
 
   .cal-dow {
     display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -721,13 +755,45 @@
   .cal-day.is-hol .cal-day-num { color: #C83737; font-weight: 600; }
   .cal-day.is-hol.today .cal-day-num { background: #C83737; color: #FFFFFF; }
   .cal-day.is-hol.other .cal-day-num { color: rgba(200,55,55,0.42); }
-  .cal-hol-lbl { font-size: 7.5px; line-height: 1.05; color: #C83737; font-weight: 500; letter-spacing: -0.04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; margin: -1px 0 2px; }
+  .cal-hol-lbl { position: absolute; top: 18px; left: 0; right: 0; z-index: 5; font-size: 7.5px; line-height: 1.05; color: #C83737; font-weight: 600; letter-spacing: -0.04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .cal-day.other .cal-hol-lbl { color: rgba(200,55,55,0.42); }
-  .cal-covers { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+  .cal-covers { position: relative; z-index: 4; display: flex; flex-direction: column; gap: 3px; align-items: center; margin-top: 10px; }
   .cal-cover {
+    position: relative; z-index: 4;
     width: 38px; height: 54px; border-radius: 2px; overflow: hidden;
     box-shadow: 0 2px 6px rgba(0,0,0,0.14); background: var(--bg-soft); cursor: pointer; display: block;
+    border: none; padding: 0;
   }
+  .cal-cover-stack {
+    position: relative; z-index: 4; width: 42px; height: 56px; padding: 0; border: none; background: none;
+    cursor: pointer; display: block;
+  }
+  .cal-cover-stack .stk-back {
+    position: absolute; left: 5px; top: 0; width: 35px; height: 50px; border-radius: 2px; overflow: hidden;
+    transform: rotate(7deg); transform-origin: bottom center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15); opacity: 0.9; background: var(--bg-soft); z-index: 1;
+  }
+  .cal-cover-stack .stk-front {
+    position: absolute; left: 0; top: 2px; width: 36px; height: 52px; border-radius: 2px; overflow: hidden;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.18); background: var(--bg-soft); z-index: 2;
+  }
+  .cal-cover-stack .stk-back img, .cal-cover-stack .stk-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-stack-badge {
+    position: absolute; right: -2px; bottom: -2px; z-index: 5;
+    min-width: 17px; height: 15px; padding: 0 4px; border-radius: 99px;
+    background: #232321; color: #FFFFFF; font-size: 9px; font-weight: 700; line-height: 15px;
+    text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  }
+  .cal-day-pick-item {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+    padding: 9px 10px; border: 1px solid var(--line-soft); border-radius: 12px;
+    background: var(--bg-card); cursor: pointer;
+  }
+  .cal-day-pick-item + .cal-day-pick-item { margin-top: 8px; }
+  .cal-day-pick-cover { width: 38px; height: 54px; border-radius: 3px; overflow: hidden; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.12); background: var(--bg-soft); }
+  .cal-day-pick-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-day-pick-title { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
+  .cal-day-pick-sub { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
   .cal-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cal-cover-mini {
     width: 100%; height: 100%; padding: 3px; display: flex; align-items: center; justify-content: center;
@@ -751,7 +817,15 @@
   }
 
   .cal-span-bar {
-    position: absolute; height: 4px; border-radius: 2px; z-index: 1; opacity: 0.72; pointer-events: none;
+    position: absolute; height: 6px; border-radius: 3px; z-index: 1; opacity: 0.36; pointer-events: none;
+  }
+  .cal-bar-flower-wrap {
+    position: absolute; left: -7px; top: 50%; transform: translateY(-50%);
+    z-index: 3; width: 15px; height: 15px; pointer-events: auto;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-bar-flower-wrap .cal-flower-btn {
+    opacity: 1;
   }
   .cal-dot-row { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 3px; }
   .cal-dot { width: 8px; height: 8px; border-radius: 2px; cursor: pointer; }
@@ -1198,9 +1272,10 @@
     <div class="cal-head">
       <h1 class="cal-title" id="calTitle">2026년 12월</h1>
       <div class="cal-controls">
-        <div class="cal-toggle" role="group" aria-label="캘린더 표시 항목">
-          <button id="calModeDot" class="active" title="마스킹 테이프(기간 바) 켜기/끄기" aria-label="기간 바">—</button>
-          <button id="calModeCover" class="active" title="책 표지 켜기/끄기" aria-label="표지">■</button>
+        <div class="cal-toggle">
+          <button id="calModeTape" type="button" class="active" title="기간 바 켜기/끄기" aria-label="기간 바 켜기/끄기">
+            <span style="display:block;width:12px;height:2px;border-radius:2px;background:currentColor;"></span>
+          </button>
         </div>
         <div class="cal-nav">
           <button id="calPrev" aria-label="이전 달">‹</button>
@@ -1990,8 +2065,6 @@
 
   function renderCalendar() {
     document.getElementById('calTitle').textContent = `${calYear}년 ${calMonth + 1}월`;
-    document.getElementById('calModeDot').classList.toggle('active', calShowTape);
-    document.getElementById('calModeCover').classList.toggle('active', calShowCover);
     const firstDay = new Date(calYear, calMonth, 1);
     const startOffset = (firstDay.getDay() + 6) % 7;
     const startDateObj = new Date(calYear, calMonth, 1 - startOffset);
@@ -2001,11 +2074,25 @@
 
     const activeBooks = books.filter(b => b.status === 'done' || b.status === 'reading');
     const byEnd = new Map();
+    const byStart = new Map();
     activeBooks.forEach(b => {
       const k = b.status === 'reading' ? (b.startDate || b.date) : b.date;
       if (!byEnd.has(k)) byEnd.set(k, []);
       byEnd.get(k).push(b);
+      if (b.status === 'done') {
+        const sk = b.startDate || b.date;
+        if (sk) {
+          if (!byStart.has(sk)) byStart.set(sk, []);
+          byStart.get(sk).push(b);
+        }
+      }
     });
+    const showFlowers = false;
+    const flowerSVG = hex => {
+      const deep = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex : '#F26F9F';
+      const light = tintHex(deep, 0.34);
+      return `<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="pf pf1" cx="12.6" cy="11.2" r="7.4" fill="${esc(light)}"/><circle class="pf pf2" cx="22.8" cy="10.6" r="7.4" fill="${esc(light)}"/><circle class="pf pf3" cx="19.1" cy="25.0" r="7.4" fill="${esc(light)}"/><circle class="pf pf4" cx="25.6" cy="18.8" r="7.4" fill="${esc(deep)}"/><circle class="pf pf5" cx="10.5" cy="19.9" r="7.4" fill="${esc(deep)}"/><circle cx="18.0" cy="17.6" r="5.5" fill="#E39D28"/><circle cx="18.0" cy="17.6" r="4.5" fill="#FFD93B"/></svg>`;
+    };
 
     const weeks = [];
     for (let w = 0; w < 6; w++) {
@@ -2027,30 +2114,58 @@
         if (s === e || e < wStart || s > wEnd) return;
         const cs = s < wStart ? 0 : days.findIndex(x => x.key === s);
         const ce = e > wEnd ? 6 : days.findIndex(x => x.key === e);
-        if (cs >= 0 && ce >= cs) bars.push({ book: b, cs, ce });
+        if (cs >= 0 && ce >= cs) bars.push({ book: b, cs, ce, s, e });
       });
       const barHTML = calShowTape ? bars.slice(0, 6).map((bar, idx) => {
-        const left = ((bar.cs + 0.5) / 7) * 100;
-        const right = 100 - (((bar.ce + 0.5) / 7) * 100);
+        const left = bar.s < wStart ? 0 : (((bar.cs + 0.08) / 7) * 100);
+        const right = bar.e > wEnd ? 0 : (100 - (((bar.ce + 0.5) / 7) * 100));
         const isR = bar.book.status === 'reading';
         const bc = barColorFor(bar.book);
-        return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" data-bar-book="${esc(bar.book.id)}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${25 + idx * 7}px;${isR ? `--bar-c:${esc(bc)};` : `background:${esc(bc)};`}"></div>`;
+        const isStartInWeek = !isR && showFlowers && (bar.s >= wStart);
+        const startFlower = isStartInWeek
+          ? `<span class="cal-bar-flower-wrap"><button type="button" class="cal-flower-btn" data-book-id="${esc(bar.book.id)}" title="${esc(bar.book.title)} 읽기 시작">${flowerSVG(bar.book.color)}</button></span>`
+          : '';
+        return `<div class="cal-span-bar${isR ? ' is-reading' : ''}" data-bar-book="${esc(bar.book.id)}" style="left:${left.toFixed(2)}%;right:${right.toFixed(2)}%;top:${48 + idx * 8}px;${isR ? `--bar-c:${esc(bc)};` : `background:${esc(bc)};`}">${startFlower}</div>`;
       }).join('') : '';
       return `<div class="cal-week${!calShowCover ? ' compact' : ''}">
         ${barHTML}
         ${days.map(d => {
           const list = byEnd.get(d.key) || [];
           const inner = calShowCover
-            ? `<div class="cal-covers">${list.slice(0, 2).map(b => `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`).join('')}</div>`
+            ? (list.length >= 2
+                ? `<div class="cal-covers"><button type="button" class="cal-cover-stack" data-day-key="${esc(d.key)}" style="width:38px;height:54px;" aria-label="${esc(d.key)} 완독 ${list.length}권"><span class="cal-cover" style="width:38px;height:54px;display:block;">${coverHTML(list[0], 'cal-cover-mini')}</span><span class="cal-stack-badge">+${list.length - 1}</span></button></div>`
+                : `<div class="cal-covers">${list.map(b => `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`).join('')}</div>`)
             : `<div class="cal-dot-row">${list.map(b => `<button type="button" class="cal-dot" data-book-id="${esc(b.id)}" style="background:${esc(b.color)}"></button>`).join('')}</div>`;
           const hol = KR_HOLIDAYS[d.key] || '';
-          return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}${hol ? ' is-hol' : ''}"><div class="cal-day-num">${p(d.date.getDate())}</div>${hol ? `<div class="cal-hol-lbl" title="${esc(hol)}">${esc(hol)}</div>` : ''}${inner}</div>`;
+          return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}${hol ? ' is-hol' : ''}"><div class="cal-day-head"><div class="cal-day-num">${p(d.date.getDate())}</div></div>${hol ? `<div class="cal-hol-lbl" title="${esc(hol)}">${esc(hol)}</div>` : ''}${inner}</div>`;
         }).join('')}
       </div>`;
     }).join('');
     const grid = document.getElementById('calGrid');
     grid.innerHTML = html;
     grid.querySelectorAll('[data-book-id]').forEach(el => el.onclick = () => openCalMemoModal(el.dataset.bookId));
+    grid.querySelectorAll('[data-day-key]').forEach(el => el.onclick = () => openCalDayPicker(el.dataset.dayKey, byEnd.get(el.dataset.dayKey) || []));
+  }
+
+  function openCalDayPicker(dateKey, list) {
+    if (!list || !list.length) return;
+    if (list.length === 1) { openCalMemoModal(list[0].id); return; }
+    openModal(`<div class="modal-head">
+      <h3 class="modal-title">${esc(formatKoDate(dateKey))} · ${list.length}권</h3>
+      <button class="modal-close" type="button" aria-label="닫기">×</button>
+    </div>
+    <div style="margin-top:4px;">
+      ${list.map(b => `<button type="button" class="cal-day-pick-item" data-pick-id="${esc(b.id)}">
+        <div class="cal-day-pick-cover">${coverHTML(b, 'cal-cover-mini')}</div>
+        <div style="min-width:0;flex:1;">
+          <div class="cal-day-pick-title">${esc(b.title)}</div>
+          <div class="cal-day-pick-sub">${esc(authorOnly(b.author) || '')}</div>
+        </div>
+      </button>`).join('')}
+    </div>`);
+    modalBox.querySelectorAll('[data-pick-id]').forEach(btn => {
+      btn.onclick = () => openCalMemoModal(btn.dataset.pickId);
+    });
   }
 
   function formatKoDate(iso) {
@@ -3962,9 +4077,16 @@
   document.getElementById('btnAddReading').onclick = () => openSearchModal('reading');
   document.getElementById('btnAddWish').onclick = () => openSearchModal('planned');
   // quote-tools buttons removed by user preference
+  const _calTapeBtn = document.getElementById('calModeTape');
+  if (_calTapeBtn) {
+    _calTapeBtn.classList.toggle('active', calShowTape);
+    _calTapeBtn.onclick = () => {
+      calShowTape = !calShowTape;
+      _calTapeBtn.classList.toggle('active', calShowTape);
+      renderCalendar();
+    };
+  }
 
-  document.getElementById('calModeDot').onclick = () => { calShowTape = !calShowTape; renderCalendar(); };
-  document.getElementById('calModeCover').onclick = () => { calShowCover = !calShowCover; renderCalendar(); };
   function stepCalMonth(delta) {
     calMonth += delta;
     if (calMonth < 0) { calMonth = 11; calYear -= 1; }
