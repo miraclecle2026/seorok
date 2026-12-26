@@ -74,6 +74,113 @@ def _yes24_search_domain(q: str, domain: str, limit: int = 8):
     return items, ""
 
 
+def _yes24_genre_from_html(html: str) -> str:
+    genre = ""
+    try:
+        mc = re.search(r'<div id="infoset_goodsCate"[^>]*>.*?<ul[^>]*>\s*<li[^>]*>(.*?)</li>', html, re.S)
+        if mc:
+            cats = [_strip_tags(x) for x in re.findall(r'<a[^>]*>([^<]+)</a>', mc.group(1))]
+            cats = [c for c in cats if c and c not in ('국내도서', '외국도서', 'eBook', '중고샵', '판매지수란?') and not c.startswith('#')]
+            if cats:
+                genre = ", ".join(cats[:3])
+        if not genre:
+            mg = re.search(r'<dl class="yesAlertDl"[^>]*>.*?<ul class="yesAlertLi"[^>]*>.*?<a[^>]*>([^<]+)</a>', html, re.S)
+            if mg:
+                cand = _strip_tags(mg.group(1))
+                if cand and "판매지수" not in cand and "?" not in cand and len(cand) <= 18:
+                    genre = cand
+    except Exception:
+        pass
+    return genre
+
+
+def _yes24_fetch_genre(gid: str) -> str:
+    if not re.fullmatch(r"\d{4,12}", gid or ""):
+        return ""
+    try:
+        r = SESSION.get(f"https://www.yes24.com/product/goods/{gid}", timeout=7)
+        if r.status_code == 200:
+            return _yes24_genre_from_html(r.text)
+    except Exception:
+        pass
+    return ""
+
+
+def _norm_title_key(s: str) -> str:
+    return re.sub(r"[^0-9a-z가-힣]", "", str(s or "").lower())
+
+
+def _pick_yes24_title_match(items, title: str, author: str = "", publisher: str = ""):
+    nt = _norm_title_key(title)
+    if not nt or not items:
+        return None
+    first_author = _strip_tags(str(author or "").split("·")[0].split(",")[0]).strip()
+    first_author = re.sub(r"\s*(지음|글|저|엮음|옮김|역)$", "", first_author).strip()
+    best = None
+    best_score = -1
+    for it in items:
+        ct = _norm_title_key(it.get("title", ""))
+        if not ct:
+            continue
+        if ct == nt:
+            score = 100
+        elif nt in ct or ct in nt:
+            score = 70
+        else:
+            continue
+        pub = str(it.get("publisher") or "")
+        auth = str(it.get("author") or "")
+        if publisher and pub and (publisher in pub or pub in publisher):
+            score += 15
+        if first_author and (first_author in auth or auth in first_author):
+            score += 10
+        if score > best_score:
+            best_score = score
+            best = it
+    return best
+
+
+@app.get("/api/genre")
+def api_genre():
+    """YES24 실제 분류(장르)만 가볍게 조회한다. 표지·책등·쪽수 등 다른 정보는 건드리지 않는다."""
+    title = (request.args.get("title") or "").strip()
+    author = (request.args.get("author") or "").strip()
+    publisher = (request.args.get("publisher") or "").strip()
+    gid = re.sub(r"[^0-9]", "", request.args.get("yes24Id") or "")
+    is_foreign = str(request.args.get("isForeign") or "").strip() in ("1", "true", "yes")
+    genre = ""
+    matched_id = ""
+    matched_title = ""
+    if len(gid) >= 4:
+        genre = _yes24_fetch_genre(gid)
+        if genre:
+            matched_id = gid
+    if not genre and title:
+        queries = [title]
+        short = re.split(r"\s*[:\-–—]\s*", title)[0].strip()
+        if short and short != title and len(short) >= 2:
+            queries.append(short)
+        domains = ["FOREIGN", "BOOK"] if is_foreign else ["BOOK", "FOREIGN"]
+        for q in queries:
+            for dom in domains:
+                try:
+                    items, _err = _yes24_search_domain(q, dom, limit=8)
+                except Exception:
+                    items = []
+                hit = _pick_yes24_title_match(items, title, author, publisher) or _pick_yes24_title_match(items, q, author, publisher)
+                if not hit:
+                    continue
+                cand_gid = str(hit.get("id") or "")
+                genre = _yes24_fetch_genre(cand_gid)
+                if genre:
+                    matched_id = cand_gid
+                    matched_title = hit.get("title", "")
+                    break
+            if genre:
+                break
+    return jsonify(ok=True, genre=genre, yes24Id=matched_id, matchedTitle=matched_title)
+
+
 @app.get("/api/search")
 def search_books():
     q = (request.args.get("q") or "").strip()
@@ -140,18 +247,7 @@ def book_detail(gid: str):
             if mi:
                 isbn = mi.group(1) if mi.lastindex else mi.group(0)
             # Parse real YES24 bookstore category breadcrumb (first <li> inside infoset_goodsCate)
-            mc = re.search(r'<div id="infoset_goodsCate"[^>]*>.*?<ul[^>]*>\s*<li[^>]*>(.*?)</li>', html, re.S)
-            if mc:
-                cats = [_strip_tags(x) for x in re.findall(r'<a[^>]*>([^<]+)</a>', mc.group(1))]
-                cats = [c for c in cats if c and c not in ('국내도서', '외국도서', 'eBook', '중고샵', '판매지수란?') and not c.startswith('#')]
-                if cats:
-                    genre = ", ".join(cats[:3])
-            if not genre:
-                mg = re.search(r'<dl class="yesAlertDl"[^>]*>.*?<ul class="yesAlertLi"[^>]*>.*?<a[^>]*>([^<]+)</a>', html, re.S)
-                if mg:
-                    cand = _strip_tags(mg.group(1))
-                    if cand and "판매지수" not in cand and "?" not in cand and len(cand) <= 18:
-                        genre = cand
+            genre = _yes24_genre_from_html(html)
     except Exception:
         pass
 

@@ -445,6 +445,15 @@
     font-size: 11.5px; font-weight: 600; color: var(--text-sub); background: var(--bg);
   }
   .sel-chip.active { background: var(--accent); color: var(--accent-inv); border-color: var(--accent); }
+  .genre-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .genre-head .field-label { margin-bottom: 0; }
+  .genre-fetch-btn {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    border: 1px solid var(--line-mid); border-radius: 99px; background: var(--bg-soft);
+    min-height: 30px; padding: 4px 10px; font-size: 11px; font-weight: 600; color: var(--text-sub); line-height: 1.2;
+  }
+  .genre-fetch-btn:disabled { opacity: .55; }
+  .genre-empty-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
     .cal-poster-wrap {
     position: relative; width: 100%; max-width: 248px; margin: 0 auto 4px;
     aspect-ratio: 2/3; border-radius: 12px; overflow: hidden;
@@ -3436,9 +3445,63 @@
     } catch {}
   }
 
+  /* ── '기타'/빈 분류 자동 복구: YES24 실제 분류만 조용히 채워 넣는다 (다른 필드는 절대 건드리지 않음) ── */
+  const STORAGE_KEY_GENRE_REPAIR = 'readlog_genre_repair_v1';
+  let _genreRepairRunning = false;
+  async function runGenreAutoRepair() {
+    if (_genreRepairRunning || !books.length) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    let log = {};
+    try { log = JSON.parse(localStorage.getItem(STORAGE_KEY_GENRE_REPAIR) || '{}') || {}; } catch { log = {}; }
+    const today = todayStr();
+    const recentlyTried = (rec) => {
+      if (!rec || !rec.date) return false;
+      const t = Date.parse(rec.date);
+      return !isNaN(t) && (Date.now() - t) < 7 * 24 * 3600 * 1000;
+    };
+    const targets = books.filter(bk => {
+      const g = String(bk.genre || '').trim();
+      if (g && g !== '기타') return false;
+      if (!String(bk.title || '').trim() || bk.title === '제목 없는 책') return false;
+      return !recentlyTried(log[bk.id]);
+    }).slice(0, 4);
+    if (!targets.length) return;
+    _genreRepairRunning = true;
+    let fixed = 0;
+    try {
+      for (const tb of targets) {
+        const qs = new URLSearchParams({
+          title: tb.title || '',
+          author: tb.author || '',
+          publisher: tb.publisher || '',
+          yes24Id: String(tb.yes24Id || '').replace(/[^0-9]/g, ''),
+          isForeign: tb.isForeign ? '1' : '0'
+        });
+        try {
+          const r = await fetch('api/genre?' + qs.toString());
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const data = await r.json();
+          log[tb.id] = { date: today };
+          const g = String(data.genre || '').split(',').map(s => s.trim()).filter(Boolean).filter(x => x !== '기타').join(', ');
+          if (g) {
+            const idx = books.findIndex(x => x.id === tb.id);
+            if (idx >= 0) { books[idx].genre = g; fixed += 1; }
+          }
+        } catch (err) { /* 네트워크 오류면 기록하지 않고 다음 열림 때 재시도 */ }
+      }
+      try { localStorage.setItem(STORAGE_KEY_GENRE_REPAIR, JSON.stringify(log)); } catch {}
+      if (fixed > 0) {
+        saveBooks();
+        if (!document.getElementById('modalBackdrop').classList.contains('open')) renderAll();
+        showToast(`분류를 YES24에서 ${fixed}권 채웠어요.`);
+      }
+    } finally { _genreRepairRunning = false; }
+  }
+
   renderAll();
   hydrateFromIDB();
   setTimeout(checkQuarterBackupReminder, 1200);
+  setTimeout(runGenreAutoRepair, 1800);
 
   /* ── Modals ── */
   const backdrop = document.getElementById('modalBackdrop');
@@ -4076,6 +4139,11 @@
   function openManualBookModal(defaultStatus = 'reading', existing = null) {
     const b = existing || { title: '', author: '', publisher: '', pages: '', currentPage: 0, status: defaultStatus, startDate: todayStr(), date: todayStr(), genre: '', color: hashColor(Date.now().toString()), cover: '', memo: '', rating: 0 };
     let chosenColor = b.color || PALETTE[0], chosenCover = b.cover || '', chosenSpine = b.spine || '', chosenSpineH = b.spineH || '', chosenRating = b.rating || 0;
+    // 기존 분류를 전부 칩으로 살린다. 단, 값이 '기타' 하나뿐이면 그 칩은 굳이 활성화하지 않는다.
+    const rawGenreCats = String(b.genre || '').split(',').map(s => s.trim()).filter(Boolean);
+    const junkGenreOnly = rawGenreCats.length === 0 || (rawGenreCats.length === 1 && rawGenreCats[0] === '기타');
+    const chosenGenres = new Set(rawGenreCats.filter(g => g !== '기타' || rawGenreCats.length > 1));
+    const allChipGenres = Array.from(new Set([...chosenGenres, ...GENRE_PRESETS, '문학', '비문학']));
 
     openModal(`
       <div class="modal-head"><h3 class="modal-title">${existing ? '책 정보 · 독서 노트' : '직접 책 추가'}</h3><button class="modal-close" aria-label="닫기">×</button></div>
@@ -4086,9 +4154,18 @@
           <div><label class="field-label">저자</label><input class="field-input" id="mbAuthor" value="${esc(b.author)}" placeholder="저자명"></div>
           <div><label class="field-label">출판사</label><input class="field-input" id="mbPub" value="${esc(b.publisher)}" placeholder="출판사"></div>
         </div>
-        <div class="form-row-2">
-          <div><label class="field-label">상태</label><select class="field-select" id="mbStatus"><option value="reading"${b.status==='reading'?' selected':''}>읽는 중</option><option value="planned"${b.status==='planned'?' selected':''}>읽을 책</option><option value="done"${b.status==='done'?' selected':''}>완독</option></select></div>
-          <div><label class="field-label">분류</label><select class="field-select" id="mbGenre"><option value="문학"${b.genre==='문학'?' selected':''}>문학</option><option value="비문학"${b.genre==='비문학'?' selected':''}>비문학</option><option value="에세이"${b.genre==='에세이'?' selected':''}>에세이</option><option value="기타"${!['문학','비문학','에세이'].includes(b.genre)?' selected':''}>기타</option></select></div>
+        <div><label class="field-label">상태</label><select class="field-select" id="mbStatus"><option value="reading"${b.status==='reading'?' selected':''}>읽는 중</option><option value="planned"${b.status==='planned'?' selected':''}>읽을 책</option><option value="done"${b.status==='done'?' selected':''}>완독</option></select></div>
+        <div>
+          <div class="genre-head">
+            <label class="field-label">분류</label>
+            <button type="button" class="genre-fetch-btn" id="mbFetchGenre">YES24 분류 불러오기</button>
+          </div>
+          <div class="chip-grid" id="mbGenres"></div>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <input class="field-input" id="mbCustomGenre" placeholder="직접 입력 (예: 평론)">
+            <button type="button" class="btn-ghost" id="mbAddGenre" style="flex-shrink:0;">추가</button>
+          </div>
+          <div class="genre-empty-hint" id="mbGenreHint" style="display:none;"></div>
         </div>
         <div><label class="field-label">별점</label><div class="star-picker" id="starPicker">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn${n<=chosenRating?' on':''}" data-n="${n}">★</button>`).join('')}</div></div>
         <div>
@@ -4126,6 +4203,92 @@
         <button type="button" class="btn-solid btn-full" id="btnSaveManual">${existing ? '수정 저장' : '책 추가'}</button>
       </div>
     `);
+
+    const mbGenresWrap = modalBox.querySelector('#mbGenres');
+    const mbGenreHint = modalBox.querySelector('#mbGenreHint');
+    const addGenreChipEl = (g) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'sel-chip'; btn.dataset.g = g; btn.textContent = g;
+      mbGenresWrap.appendChild(btn);
+      return btn;
+    };
+    allChipGenres.forEach(g => {
+      const btn = addGenreChipEl(g);
+      if (chosenGenres.has(g)) btn.classList.add('active');
+    });
+    const syncMbGenreHint = () => {
+      if (!mbGenreHint) return;
+      if (!chosenGenres.size) {
+        mbGenreHint.style.display = 'block';
+        mbGenreHint.textContent = junkGenreOnly
+          ? '분류가 비어 있어요. 위 칩을 탭하거나 ‘YES24 분류 불러오기’로 실제 분류를 채워 보세요.'
+          : '선택한 분류가 없어요. 위 칩을 탭해 분류를 골라 주세요.';
+      } else {
+        mbGenreHint.style.display = 'none';
+      }
+    };
+    const bindMbGenreChips = () => {
+      mbGenresWrap.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => {
+          const g = btn.dataset.g;
+          if (chosenGenres.has(g)) chosenGenres.delete(g); else chosenGenres.add(g);
+          btn.classList.toggle('active', chosenGenres.has(g));
+          syncMbGenreHint();
+        };
+      });
+    };
+    bindMbGenreChips();
+    syncMbGenreHint();
+    const mbCustomGenreInp = modalBox.querySelector('#mbCustomGenre');
+    const addMbCustomGenre = () => {
+      const val = mbCustomGenreInp.value.trim();
+      if (!val) return;
+      if (!allChipGenres.includes(val)) {
+        allChipGenres.push(val);
+        addGenreChipEl(val);
+        bindMbGenreChips();
+      }
+      chosenGenres.add(val);
+      Array.from(mbGenresWrap.querySelectorAll('button')).forEach(x => x.classList.toggle('active', chosenGenres.has(x.dataset.g)));
+      mbCustomGenreInp.value = '';
+      syncMbGenreHint();
+    };
+    modalBox.querySelector('#mbAddGenre').onclick = addMbCustomGenre;
+    mbCustomGenreInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMbCustomGenre(); } });
+    const mbFetchGenreBtn = modalBox.querySelector('#mbFetchGenre');
+    if (mbFetchGenreBtn) mbFetchGenreBtn.onclick = async () => {
+      const qTitle = (modalBox.querySelector('#mbTitle').value || b.title || '').trim();
+      if (!qTitle) { showToast('책 제목을 먼저 입력해 주세요.'); return; }
+      const btnLabel = mbFetchGenreBtn.textContent;
+      mbFetchGenreBtn.disabled = true; mbFetchGenreBtn.textContent = '분류 불러오는 중…';
+      try {
+        const qs = new URLSearchParams({
+          title: qTitle,
+          author: (modalBox.querySelector('#mbAuthor').value || b.author || '').trim(),
+          publisher: (modalBox.querySelector('#mbPub').value || b.publisher || '').trim(),
+          yes24Id: String((existing && existing.yes24Id) || '').replace(/[^0-9]/g, ''),
+          isForeign: (modalBox.querySelector('#mbForeign')?.checked || b.isForeign) ? '1' : '0'
+        });
+        const r = await fetch('api/genre?' + qs.toString());
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        const fetched = String(data.genre || '').split(',').map(s => s.trim()).filter(g => g && g !== '기타');
+        if (!fetched.length) { showToast('YES24에서 분류를 찾지 못했어요. 직접 골라 주세요.'); return; }
+        chosenGenres.clear();
+        fetched.forEach(g => {
+          if (!allChipGenres.includes(g)) { allChipGenres.push(g); addGenreChipEl(g); }
+          chosenGenres.add(g);
+        });
+        bindMbGenreChips();
+        Array.from(mbGenresWrap.querySelectorAll('button')).forEach(x => x.classList.toggle('active', chosenGenres.has(x.dataset.g)));
+        syncMbGenreHint();
+        showToast(`YES24 분류를 불러왔어요: ${fetched.join(' · ')}`);
+      } catch (err) {
+        showToast('YES24 분류를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      } finally {
+        mbFetchGenreBtn.disabled = false; mbFetchGenreBtn.textContent = btnLabel;
+      }
+    };
 
     if (!existing && modalBox.querySelector('#tabSearchBack')) modalBox.querySelector('#tabSearchBack').onclick = () => openSearchModal(defaultStatus);
     bindClubNamePanel(modalBox, 'mb');
@@ -4246,7 +4409,7 @@
         pages, currentPage: cur, status,
         startDate: modalBox.querySelector('#mbStart').value || todayStr(),
         date: modalBox.querySelector('#mbDate').value || todayStr(),
-        genre: modalBox.querySelector('#mbGenre').value,
+        genre: Array.from(chosenGenres).join(', '),
         color: chosenColor, cover: chosenCover, rating: chosenRating,
         favorite: !!modalBox.querySelector('#mbFav')?.checked,
         isForeign: !!modalBox.querySelector('#mbForeign')?.checked,
