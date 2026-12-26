@@ -28,7 +28,7 @@
     --bg-card: #FFFFFF;
     --text: #181818;
     --text-sub: #5E5E5A;
-    --text-muted: #9B9A94;
+    --text-muted: #75746E;
     --line: #1C1C1C;
     --line-soft: #E8E7E2;
     --line-mid: #D2D0C8;
@@ -1552,6 +1552,8 @@
     opacity: 1; transform: scale(1); visibility: visible; pointer-events: auto;
     transition: opacity .28s ease, transform .28s ease, visibility 0s;
   }
+  /* 닫힌 뒤에도 책(인라인 visibility:visible·pointer-events:auto)이 탭을 가로채지 않게 */
+  .bc-overlay:not(.open) * { pointer-events: none !important; }
   .bc-top { position: relative; z-index: 500; width: 100%; height: 32px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
   .bc-close {
     position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
@@ -1641,8 +1643,45 @@
     font-size: 10.5px; color: var(--bc-mute); letter-spacing: -0.005em; line-height: 1.4; opacity: 0.8;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  /* ── 밤하늘 별 모드(★, 기본) — OLED 순수 블랙(#000000) · 숫자 자리에 큰 별 5개 · ★ | # 토글 ── */
+  .bc-overlay.bc-stars-mode,
+  :root[data-theme="dark"] .bc-overlay.bc-stars-mode {
+    --bc-bg: #000000; --bc-fg: #F3F1EA; --bc-mute: #8A8A90; --bc-star-empty: #24242A;
+    background: #000000;
+  }
+  .bc-overlay.bc-stars-mode .bc-counter { -webkit-mask-image: none; mask-image: none; overflow: visible; }
+  .bc-overlay.bc-stars-mode .bc-reel { opacity: 0 !important; visibility: hidden; }
+  .bc-overlay.bc-stars-mode #bcStars { display: none !important; }
+  .bc-bigstars {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    gap: 2px; white-space: nowrap; pointer-events: none;
+  }
+  .bc-overlay.bc-stars-mode .bc-bigstars { display: flex; }
+  .bc-bigstar {
+    font-family: var(--font-sans); font-weight: 400; font-style: normal;
+    font-size: var(--bc-bigstar-fs, 36px); line-height: 1; display: inline-block;
+    width: 40px; text-align: center;
+  }
+  .bc-bigstar.on {
+    color: var(--star-col, #EAE6DA);
+    text-shadow: 0 0 18px var(--star-glow, rgba(234,230,218,.42)), 0 0 4px var(--star-glow2, rgba(234,230,218,.22));
+  }
+  .bc-bigstar.off { color: var(--star-off, #24242A); }
+  .bc-bigstar.empty { color: var(--star-empty-col, #5E5E68); }
+  /* 토글 A안: ★ | # 무테 세그먼트 (× 왼쪽 · 44×44 터치 영역) */
+  .bc-toggle {
+    position: absolute; top: 50%; right: 50px; transform: translateY(-50%);
+    display: flex; align-items: center; gap: 1px; height: 44px; z-index: 520;
+  }
+  .bc-toggle button {
+    width: 30px; height: 44px; padding: 0; border: none; background: none; cursor: pointer;
+    font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 1;
+    color: var(--bc-fg); opacity: .30; transition: opacity .15s ease;
+  }
+  .bc-toggle button.on { opacity: 1; }
+  .bc-toggle .sep { width: 1px; height: 10px; background: var(--bc-fg); opacity: .22; }
   @media (max-height: 700px) {
-    .bc-overlay { --bc-num-h: 92px; --bc-num-fs: 92px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+    .bc-overlay { --bc-num-h: 92px; --bc-num-fs: 92px; --bc-bigstar-fs: 34px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
     .bc-counter { margin-top: 10px; }
     .bc-stage { margin-top: 28px; }
     .bc-caption { margin-top: 12px; }
@@ -1650,6 +1689,23 @@
   @media (prefers-reduced-motion: reduce) {
     .bc-overlay { transition: opacity .12s linear; transform: none; }
   }
+
+  /* ── 작은 버튼 터치 영역 44px급 확장 (::after 투명 히트박스 — 보이는 크기·배치·디자인 그대로) ── */
+  #calPrev, #calToday, #calNext, #calModeTape, #towerPrev, #towerNext, .modal-close, .star-btn, .plus-btn { position: relative; }
+  .cal-nav { overflow: visible; }
+  #calPrev::after, #calToday::after, #calNext::after, #calModeTape::after,
+  #towerPrev::after, #towerNext::after, .modal-close::after, .star-btn::after, .plus-btn::after {
+    content: ''; position: absolute; display: block;
+  }
+  #calPrev::after { left: -4px; right: 0; top: -8px; bottom: -8px; }
+  #calToday::after { left: 0; right: 0; top: -8px; bottom: -8px; }
+  #calNext::after { left: 0; right: -12px; top: -8px; bottom: -8px; }
+  #calModeTape::after { left: -12px; right: -4px; top: -12px; bottom: -12px; }
+  #towerPrev::after { left: -10px; right: -3px; top: -10px; bottom: -10px; }
+  #towerNext::after { left: -3px; right: -10px; top: -10px; bottom: -10px; }
+  .modal-close::after { inset: -6px; }
+  .star-btn::after { left: -2.5px; right: -2.5px; top: -9px; bottom: -9px; }
+  .plus-btn::after { inset: -6px; }
 </style>
 </head>
 <body>
@@ -1811,6 +1867,11 @@
 <!-- Secret book-counting 3D coverflow overlay (책탑 메타 줄 오른쪽 끝 책갈피 책 아이콘으로 열림) -->
 <div class="bc-overlay" id="bcOverlay" role="dialog" aria-modal="true" aria-label="북 카운팅">
   <div class="bc-top">
+    <div class="bc-toggle" id="bcToggle" role="group" aria-label="별·숫자 보기 전환">
+      <button type="button" data-bc-view="star" aria-label="별로 보기" aria-pressed="true">★</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" data-bc-view="num" aria-label="숫자로 보기" aria-pressed="false">#</button>
+    </div>
     <button type="button" class="bc-close" id="bcClose" aria-label="닫기">×</button>
   </div>
   <div class="bc-counter" id="bcCounter"><div class="bc-reel" id="bcReel"></div></div>
@@ -2199,11 +2260,18 @@
   if (localStorage.getItem(STORAGE_KEY_THEME) === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
+  // 상단 상태바 색: 다크 모드에선 #141414, 라이트는 기존 #FFFFFF
+  function applyThemeColorMeta() {
+    const col = document.documentElement.getAttribute('data-theme') === 'dark' ? '#141414' : '#FFFFFF';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', col));
+  }
+  applyThemeColorMeta();
 
   /* ── Large-capacity IndexedDB layer (free, built into browser, hundreds of MB) ── */
   const IDB_NAME = 'seorok_db';
   const IDB_STORE = 'kv';
   const IDB_BOOKS_KEY = 'books_v1';
+  const LS_BOOKS_SAVED_AT = 'readlog_books_saved_at'; // localStorage 미러가 마지막으로 성공한 시각(ms) — IDB savedAt과 비교용
   let _idbPromise = null;
   let _idbAvailable = (typeof indexedDB !== 'undefined');
   let _idbSyncing = false;
@@ -2266,9 +2334,10 @@
   }
   function saveBooks() {
     // 1) Primary large storage: IndexedDB (supports 1,500+ books with full covers & spines)
+    const savedAt = Date.now();
     try {
       const snapshot = books.slice();
-      idbSet(IDB_BOOKS_KEY, snapshot);
+      idbSet(IDB_BOOKS_KEY, { savedAt, books: snapshot });
     } catch {}
     // 2) Best-effort mirror to localStorage for instant boot & Pickle mini-app sync
     let lsOk = true;
@@ -2287,6 +2356,7 @@
         localStorage.setItem(STORAGE_KEY_BOOK_PREFIX + b.id, JSON.stringify(b));
       });
       localStorage.setItem(STORAGE_KEY_BOOK_IDS, JSON.stringify(newIds));
+      localStorage.setItem(LS_BOOKS_SAVED_AT, String(savedAt));
     } catch {
       lsOk = false;
       // IndexedDB still stores everything safely — no error toast needed when IDB is available!
@@ -2302,15 +2372,20 @@
     _idbSyncing = true;
     try {
       const stored = await idbGet(IDB_BOOKS_KEY);
-      if (Array.isArray(stored) && stored.length > 0) {
-        // Prefer IndexedDB when it holds more books (e.g. beyond localStorage 5MB cap) or when localStorage is empty
-        if (stored.length > books.length || books.length === 0) {
-          books = stored.map(normalizeBook);
+      // 새 형식 { savedAt, books:[...] } · 예전 형식 [book,...] 둘 다 읽는다
+      const storedBooks = Array.isArray(stored) ? stored : (stored && Array.isArray(stored.books) ? stored.books : null);
+      const storedAt = (stored && !Array.isArray(stored) && Number(stored.savedAt)) ? Number(stored.savedAt) : 0;
+      if (storedBooks && storedBooks.length > 0) {
+        const lsAt = parseInt(localStorage.getItem(LS_BOOKS_SAVED_AT) || '0', 10) || 0;
+        // 권수가 같아도 IDB 스냅샷이 localStorage보다 최신이면(5MB 한도로 미러가 덜 된 경우) IDB를 우선 복원
+        const idbNewer = storedAt > 0 && storedAt > lsAt;
+        if (storedBooks.length > books.length || books.length === 0 || idbNewer) {
+          books = storedBooks.map(normalizeBook);
           renderAll();
         }
       } else if (books.length > 0) {
         // Seamless one-time migration: copy existing localStorage books into IndexedDB
-        await idbSet(IDB_BOOKS_KEY, books.slice());
+        await idbSet(IDB_BOOKS_KEY, { savedAt: Date.now(), books: books.slice() });
       }
     } catch {}
     finally { _idbSyncing = false; }
@@ -3703,6 +3778,7 @@
       const k = btn.dataset.lst;
       if (k === 'club') listClubOnly = !listClubOnly;
       else if (k === 'foreign') listForeignOnly = !listForeignOnly;
+      else if (k === '') { listStatus = ''; listClubOnly = false; listForeignOnly = false; } // 전체 = 모든 필터 초기화
       else listStatus = k;
       renderListTab();
     });
@@ -4094,7 +4170,7 @@
           <div style="font-family:var(--font-serif);font-size:12.5px;line-height:1.55;color:var(--text);white-space:pre-wrap;">${esc(item.text)}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
             <span style="font-size:11px;color:var(--text-muted);">${item.page ? `${esc(item.page)}p` : ''}</span>
-            <div style="display:flex;gap:6px;">
+            <div class="ba-q-acts" style="display:flex;align-items:center;gap:6px;">
               <button type="button" class="tpl-chip ba-q-edit" data-qid="${esc(item.id)}" style="padding:3px 9px;font-size:11px;">수정</button>
               <button type="button" class="tpl-chip ba-q-del" data-qid="${esc(item.id)}" style="padding:3px 9px;font-size:11px;color:#C0392B;border-color:#E8C6C2;">삭제</button>
             </div>
@@ -4109,9 +4185,21 @@
       });
       listEl.querySelectorAll('.ba-q-del').forEach(btn => {
         btn.onclick = () => {
-          b.quotes = (b.quotes || []).filter(x => x.id !== btn.dataset.qid);
-          saveBooks(); renderAll(); renderBaQuotes();
-          showToast('구절을 삭제했어요.');
+          // 구절 액션 팝업과 같은 인앱 확인 단계(정말 삭제할까요? 아니요 / 예)
+          const acts = btn.closest('.ba-q-acts');
+          if (!acts) return;
+          acts.innerHTML = `
+            <span class="qa3-ask">정말 삭제할까요?</span>
+            <span class="qa3-confirm-btns">
+              <button type="button" class="qa3-btn ba-q-no"><span>아니요</span></button>
+              <button type="button" class="qa3-btn danger ba-q-yes"><span>예</span></button>
+            </span>`;
+          acts.querySelector('.ba-q-no').onclick = () => renderBaQuotes();
+          acts.querySelector('.ba-q-yes').onclick = () => {
+            b.quotes = (b.quotes || []).filter(x => x.id !== btn.dataset.qid);
+            saveBooks(); renderAll(); renderBaQuotes();
+            showToast('구절을 삭제했어요.');
+          };
         };
       });
     };
@@ -4292,7 +4380,8 @@
     const p2 = n => String(n).padStart(2, '0');
     const draw = () => {
       const first = new Date(vy, vm, 1);
-      const offset = first.getDay();
+      const dowLabels = calWeekStart === 'mon' ? ['월','화','수','목','금','토','일'] : ['일','월','화','수','목','금','토'];
+      const offset = calWeekStart === 'mon' ? (first.getDay() + 6) % 7 : first.getDay(); // 달력 설정과 같은 시작 요일
       const start = new Date(vy, vm, 1 - offset);
       const tStr = todayStr();
       const cells = [];
@@ -4314,7 +4403,7 @@
             </div>
           </div>
           <div class="mini-dp-grid">
-            ${['일','월','화','수','목','금','토'].map(w => `<div class="mini-dp-dow">${w}</div>`).join('')}
+            ${dowLabels.map(w => `<div class="mini-dp-dow">${w}</div>`).join('')}
             ${cells.join('')}
           </div>
         </div>
@@ -4848,7 +4937,8 @@
       const pages = Math.max(0, parseInt(modalBox.querySelector('#mbPages').value, 10) || 0);
       let cur = Math.max(0, parseInt(modalBox.querySelector('#mbCur').value, 10) || 0);
       if (status === 'done' && pages > 0) cur = pages;
-      const updated = normalizeBook({
+      // 기존 책 메타(yes24Id·isbn·authorMeta·authorAwards·authorMetaVer·origTitleLabel·stickerPos·progressUpdatedAt·progressPct·pinned·photo 등)를 모두 보존
+      const updated = normalizeBook(Object.assign({}, existing, {
         id: existing ? existing.id : uid('book'), title,
         author: modalBox.querySelector('#mbAuthor').value.trim(),
         publisher: modalBox.querySelector('#mbPub').value.trim(),
@@ -4873,7 +4963,7 @@
         memo: composeMemoFromNote(noteState),
         note: JSON.parse(JSON.stringify(noteState)),
         quotes: existing ? existing.quotes : []
-      });
+      }));
       if (existing) { const idx = books.findIndex(x => x.id === existing.id); if (idx >= 0) books[idx] = updated; }
       else books.unshift(updated);
       saveBooks(); closeModal(); renderAll(); showToast(existing ? '수정했어요.' : `「${updated.title}」 추가했어요!`);
@@ -5033,6 +5123,7 @@
     modalBox.querySelector('#mTheme').onclick = () => {
       if (isDark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem(STORAGE_KEY_THEME, 'light'); }
       else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem(STORAGE_KEY_THEME, 'dark'); }
+      applyThemeColorMeta();
       closeModal();
     };
     modalBox.querySelector('#mCalWeekStart').onclick = () => {
@@ -5466,12 +5557,24 @@
     const file = e.target.files && e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
+      let incoming = null;
       try {
         const parsed = JSON.parse(String(reader.result || '[]'));
         if (!Array.isArray(parsed)) throw new Error('invalid');
-        books = parsed.map(normalizeBook); saveBooks(); renderAll();
+        incoming = parsed.map(normalizeBook);
+      } catch { showToast('올바른 서록(書錄) 백업 JSON 파일이 아니에요.'); return; }
+      // 바로 덮어쓰지 않고 인앱 확인 모달을 거친다
+      openModal(`
+        <div class="modal-head"><h3 class="modal-title">백업으로 교체할까요?</h3><button class="modal-close" aria-label="닫기">×</button></div>
+        <p style="font-size:13.5px;color:var(--text);margin:0 0 8px;line-height:1.6;">현재 <strong>${books.length}권</strong> → 백업 <strong>${incoming.length}권</strong>으로 교체할까요?</p>
+        <p style="font-size:12px;color:var(--text-muted);margin:0 0 18px;line-height:1.55;">지금 기록은 이 백업 파일의 내용으로 바뀌어요. 기존 기록에 합치려면 ‘다른 앱 기록 가져오기’를 이용해 주세요.</p>
+        <div class="form-row-2"><button type="button" class="btn-ghost" id="btnBackupCancel">취소</button><button type="button" class="btn-solid" id="btnBackupReplace">교체</button></div>
+      `);
+      modalBox.querySelector('#btnBackupCancel').onclick = closeModal;
+      modalBox.querySelector('#btnBackupReplace').onclick = () => {
+        books = incoming; saveBooks(); closeModal(); renderAll();
         showToast(`${books.length}권을 불러왔어요.`);
-      } catch { showToast('올바른 서록(書錄) 백업 JSON 파일이 아니에요.'); }
+      };
     };
     reader.readAsText(file); e.target.value = '';
   });
@@ -5562,6 +5665,7 @@
     const area = document.getElementById('viewCal');
     if (!area) return;
     let sx = 0, sy = 0, tracking = false, fired = false;
+    let pointerEndAt = -1e9; // pointerup으로 이미 끝낸 터치의 뒤따르는 touchend 중복 무시
     const onStart = (x, y) => { sx = x; sy = y; tracking = true; fired = false; };
     const onEnd = (x, y) => {
       if (!tracking || fired) return;
@@ -5575,14 +5679,18 @@
     };
     const onCancel = () => { tracking = false; };
     if (window.PointerEvent) {
-      area.addEventListener('pointerdown', e => { if (e.isPrimary && e.button === 0) onStart(e.clientX, e.clientY); }, { passive: true });
-      area.addEventListener('pointerup', e => { if (e.isPrimary) onEnd(e.clientX, e.clientY); }, { passive: true });
-      area.addEventListener('pointercancel', onCancel, { passive: true });
-    } else {
-      area.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-      area.addEventListener('touchend', e => { if (e.changedTouches.length) onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
-      area.addEventListener('touchcancel', onCancel, { passive: true });
+      area.addEventListener('pointerdown', e => { if (e.isPrimary && e.button === 0) { pointerEndAt = -1e9; onStart(e.clientX, e.clientY); } }, { passive: true });
+      area.addEventListener('pointerup', e => { if (e.isPrimary) { pointerEndAt = performance.now(); onEnd(e.clientX, e.clientY); } }, { passive: true });
+      // 터치 스크롤이 시작되면 브라우저가 pointercancel을 내지만 touchend는 최종 좌표로 도착한다 → 터치는 여기서 취소하지 않고 touchend가 마무리
+      area.addEventListener('pointercancel', e => { if (e.pointerType !== 'touch') onCancel(); }, { passive: true });
     }
+    // 터치 폴백 — pointerup이 이미 처리했으면 건너뛰고(중복 1회 방지), pointercancel 뒤에도 최종 좌표로 월 이동 판정
+    area.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    area.addEventListener('touchend', e => {
+      if (performance.now() - pointerEndAt < 700) { pointerEndAt = -1e9; return; }
+      if (e.changedTouches.length) onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    }, { passive: true });
+    area.addEventListener('touchcancel', onCancel, { passive: true });
   })();
   document.getElementById('calToday').onclick = () => { const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); renderCalendar(); };
 
@@ -5618,6 +5726,18 @@
     const secretBtn = document.getElementById('btnBookCount');
     const starsEl = document.getElementById('bcStars');
     if (!overlay || !stage || !reel || !secretBtn) return;
+    const counterEl = document.getElementById('bcCounter');
+    const toggleEl = document.getElementById('bcToggle');
+    const toggleBtns = toggleEl ? Array.from(toggleEl.querySelectorAll('button')) : [];
+    // ── 보기 모드: 기본 ★ 큰 별(밤하늘 블랙) · 숫자(기존 흰 갤러리) — localStorage 기억 ──
+    const BC_VIEW_KEY = 'readlog_bc_view';
+    let bcView = (() => { try { return localStorage.getItem(BC_VIEW_KEY) === 'num' ? 'num' : 'star'; } catch (e) { return 'star'; } })();
+    let bigStars = null;
+    if (counterEl) {
+      bigStars = document.createElement('div');
+      bigStars.id = 'bcBigStars'; bigStars.className = 'bc-bigstars'; bigStars.setAttribute('role', 'img');
+      counterEl.appendChild(bigStars);
+    }
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -5627,6 +5747,100 @@
     // ── 매긴 별점(★) — 커버 대표색으로 채우고, 너무 밝은 색은 차분한 회색(#6E6E6A)으로 보정 ──
     let starShown = null;
     function starCount(b) { return b ? Math.max(0, Math.min(5, parseInt(b.rating, 10) || 0)) : 0; }
+
+    // ── 밤하늘 별색: 표지 대표색을 밤하늘에 맞게 보정 (밝으면 웜화이트 #EAE6DA, 그 외 같은 색조·명도 68%·채도 ×1.3 최대 0.66) ──
+    function hexToRgb(hex) {
+      let h = String(hex || '').trim().replace('#', '');
+      if (h.length === 3) h = h.split('').map(c => c + c).join('');
+      if (!/^[0-9a-fA-F]{6}$/.test(h)) return { r: 167, g: 199, b: 231 };
+      const n = parseInt(h, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      let h = 0, s = 0; const l = (mx + mn) / 2;
+      if (mx !== mn) {
+        const d = mx - mn;
+        s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+        if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        else if (mx === g) h = ((b - r) / d + 2) / 6;
+        else h = ((r - g) / d + 4) / 6;
+      }
+      return [h, s, l];
+    }
+    function hslToRgb(h, s, l) {
+      if (s === 0) { const v = Math.round(l * 255); return { r: v, g: v, b: v }; }
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1; if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+      return {
+        r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+        g: Math.round(hue2rgb(p, q, h) * 255),
+        b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+      };
+    }
+    function relLum(r, g, b) {
+      const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    }
+    const hexOfRgb = ({ r, g, b }) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    const rgbaStr = ({ r, g, b }, a) => `rgba(${r},${g},${b},${a})`;
+    const NIGHT_IVORY = { r: 234, g: 230, b: 218 }; // #EAE6DA 별빛 아이보리
+    function nightStar(hex) {
+      const rgb = hexToRgb(hex);
+      if (relLum(rgb.r, rgb.g, rgb.b) >= 0.50) return { rgb: NIGHT_IVORY, hex: '#EAE6DA' };
+      const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+      const out = hslToRgb(hsl[0], Math.min(0.66, Math.max(hsl[1] * 1.30, 0.30)), Math.max(hsl[2], 0.68));
+      return { rgb: out, hex: hexOfRgb(out) };
+    }
+    let bigStarKey = '';
+    function drawBigStars(b) {
+      if (!bigStars) return;
+      const r = starCount(b);
+      const base = (b && b.color) || '#A7C7E7';
+      const key = r > 0 ? (String(b.id) + '|' + r + '|' + base) : ('empty|' + String(b.id));
+      if (bigStarKey === key) return;
+      bigStarKey = key;
+      bigStars.innerHTML = '';
+      if (r <= 0) {
+        bigStars.setAttribute('aria-label', '별점 없음');
+        for (let k = 0; k < 5; k++) {
+          const s = document.createElement('span'); s.className = 'bc-bigstar empty'; s.textContent = '☆';
+          bigStars.appendChild(s);
+        }
+        return;
+      }
+      const st = nightStar(base);
+      bigStars.style.setProperty('--star-col', st.hex);
+      bigStars.style.setProperty('--star-glow', rgbaStr(st.rgb, 0.42));
+      bigStars.style.setProperty('--star-glow2', rgbaStr(st.rgb, 0.22));
+      bigStars.style.setProperty('--star-off', '#24242A');
+      bigStars.style.setProperty('--star-empty-col', '#5E5E68');
+      bigStars.setAttribute('aria-label', `별점 ${r}점`);
+      for (let k = 0; k < 5; k++) {
+        const s = document.createElement('span');
+        s.className = 'bc-bigstar ' + (k < r ? 'on' : 'off');
+        s.textContent = '★';
+        bigStars.appendChild(s);
+      }
+    }
+    function applyBcView() {
+      const isStar = bcView === 'star';
+      overlay.classList.toggle('bc-stars-mode', isStar);
+      toggleBtns.forEach(btn => {
+        const on = btn.dataset.bcView === bcView;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      bigStarKey = '';
+      if (isStar && list.length) drawBigStars(list[clamp(Math.round(pos), 0, list.length - 1)]);
+    }
     function drawStars(b) {
       if (!starsEl) return;
       const r = starCount(b);
@@ -5861,7 +6075,8 @@
       const La = settled(a), Lb = settled(a2);
       const off = lerp(edgeShift(a), edgeShift(a2), f); // 끝자리에서만 살짝 쏠리는 책장 오프셋
 
-      // 1.5) 매긴 별점 — 가운데 활성 책 표지 8px 위 중앙. 넘어가는 동안엔 부드럽게 사라지고 새 책 별점이 떠오른다
+      // 1.5) 매긴 별점 — ★ 큰 별 모드에선 숫자 자리에 큰 별 5개(표지 위 작은 별은 숨김), 숫자 모드에선 기존 표지 위 14px 별점
+      if (bcView === 'star' && bigStars && list[near]) drawBigStars(list[near]);
       if (starsEl) {
         let si = a, sOp = 1;
         if (a !== a2) {
@@ -5870,7 +6085,7 @@
         }
         const sb = list[si];
         drawStars(sb);
-        if (starCount(sb) > 0 && sOp > 0.01) {
+        if (bcView !== 'star' && starCount(sb) > 0 && sOp > 0.01) {
           const xs = (lerp(La.X[si], Lb.X[si], f) + off) * sf;
           const yTop = stage.clientHeight - geo[si].H * sf - 8; // 별점 하단 = 표지 상단 8px 위
           starsEl.style.left = `calc(50% + ${xs.toFixed(1)}px)`;
@@ -6073,6 +6288,17 @@
     stage.addEventListener('pointerup', onUp);
     stage.addEventListener('pointercancel', onCancel);
 
+    // ★ | # 보기 전환 토글
+    toggleBtns.forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const next = btn.dataset.bcView === 'num' ? 'num' : 'star';
+      if (next === bcView) return;
+      bcView = next;
+      try { localStorage.setItem(BC_VIEW_KEY, bcView); } catch (err) {}
+      applyBcView();
+      if (overlay.classList.contains('open')) renderFlow();
+    }));
+
     // ── 마우스 휠 (가로/세로) ──
     let wheelAccum = 0, wheelResetT = 0;
     overlay.addEventListener('wheel', e => {
@@ -6130,6 +6356,7 @@
       applyGeoVars();
       sf = FIXED_SF;
       stage.style.setProperty('--sf', sf.toFixed(4));
+      applyBcView();
       renderFlow();
       document.body.style.overflow = 'hidden';
       // 이미지가 늦게 로드되면 실제 픽셀 비율로 다시 계산
