@@ -3601,6 +3601,7 @@
     if (q('#actReading')) q('#actReading').onclick = () => {
       const wasDone = b.status === 'done';
       b.status = 'reading';
+      if (wasDone) b.rating = 0; // 완독→읽는 중 별점 초기화
       if (!wasDone || !b.startDate) b.startDate = b.startDate || b.date || todayStr();
       if (!b.date) b.date = b.startDate;
       saveBooks(); closeModal(); renderAll();
