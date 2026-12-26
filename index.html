@@ -3513,7 +3513,7 @@
     const _openBid = b.id;
     modalBox.dataset.openBookId = _openBid;
     const _fmtMeta = s => String(s || '').replace(/(^|·\s*)여(?=\s*·|\s*$)/g, '$1♀').replace(/(^|·\s*)남(?=\s*·|\s*$)/g, '$1♂');
-    if (b.author && (!b.authorMeta || b.authorMetaVer !== 5 || /(^|·\s*)[여남](?=\s*·|\s*$)/.test(b.authorMeta))) {
+    if (b.author && (!b.authorMeta || b.authorMetaVer !== 6 || /(^|·\s*)[여남](?=\s*·|\s*$)/.test(b.authorMeta) || /년대/.test(b.authorMeta))) {
       const _origQ = b.origTitleLabel ? '&orig=' + encodeURIComponent(b.origTitleLabel) : '';
       fetch('api/author?name=' + encodeURIComponent(b.author) + _origQ)
         .then(r => r.ok ? r.json() : null)
@@ -3521,7 +3521,7 @@
           if (d) {
             b.authorMeta = d.label ? _fmtMeta(d.label) : '';
             b.authorAwards = d.awards || '';
-            b.authorMetaVer = 5;
+            b.authorMetaVer = 6;
             saveBooks();
             if (modalBox.dataset.openBookId !== _openBid) return;
             const el = modalBox.querySelector('#baAuthorMeta');
