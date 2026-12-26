@@ -878,7 +878,8 @@
     min-height: 86px; border-bottom: 1px solid var(--line-soft); padding-top: 5px; padding-bottom: 6px;
   }
   .cal-week.compact { min-height: 54px; }
-  .cal-day { padding: 0 2px; min-width: 0; position: relative; z-index: 2; }
+  .cal-day { padding: 0 2px; min-width: 0; position: relative; z-index: 4; pointer-events: none; }
+  .cal-day .cal-cover, .cal-day .cal-cover-stack, .cal-day .cal-dot { pointer-events: auto; }
   .cal-day-num {
     font-size: 10.5px; color: var(--text-sub); font-variant-numeric: tabular-nums;
     padding-left: 2px; margin-bottom: 4px; display: inline-flex; align-items: center; justify-content: center;
@@ -998,9 +999,9 @@
     opacity: 0.42; filter: saturate(0.65); border-radius: 3px; overflow: hidden;
   }
   @keyframes calJumpPulse {
-    0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(47,111,94,0.65); }
-    35%  { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(47,111,94,0.28); }
-    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(47,111,94,0); }
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
   }
   .cal-cover.is-jump-flash,
   .cal-cover-stack.is-jump-flash {
@@ -1024,6 +1025,7 @@
     filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.18));
   }
   .cal-start-marker svg { width: 20px; height: 20px; display: block; overflow: visible; }
+  .cal-start-marker[data-is-cont="1"] { pointer-events: none; }
   .cal-start-marker.is-whale {
     width: 24px; height: 20px;
     filter: none;
@@ -1535,6 +1537,7 @@
 
   .bc-overlay {
     --bc-bg: #FFFFFF; --bc-fg: #111111; --bc-mute: #9B9A94;
+    --bc-num-h: 100px; --bc-num-fs: 100px;
     position: fixed; inset: 0; z-index: 300;
     background: var(--bc-bg); color: var(--bc-fg);
     display: flex; flex-direction: column; align-items: center;
@@ -1544,7 +1547,7 @@
     overflow: hidden; touch-action: none;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
-  :root[data-theme="dark"] .bc-overlay { --bc-bg: #111111; --bc-fg: #F2F2EE; --bc-mute: #7C7B76; }
+  :root[data-theme="dark"] .bc-overlay { --bc-bg: #111111; --bc-fg: #F2F2EE; --bc-mute: #7C7B76; --bc-star-empty: #3E3E3A; }
   .bc-overlay.open {
     opacity: 1; transform: scale(1); visibility: visible; pointer-events: auto;
     transition: opacity .28s ease, transform .28s ease, visibility 0s;
@@ -1557,15 +1560,15 @@
   }
   .bc-close:active { opacity: .45; }
   .bc-counter {
-    position: relative; flex: 0 0 auto; width: 100%; height: calc(var(--bc-num-h, 46px) * 1.5); overflow: hidden;
-    margin-top: clamp(30px, 8.4vh, 82px); display: flex; justify-content: center;
+    position: relative; flex: 0 0 auto; width: 100%; height: calc(var(--bc-num-h, 100px) * 1.5); overflow: hidden;
+    margin-top: clamp(8px, 2.4vh, 22px); display: flex; justify-content: center;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
   }
   .bc-reel { will-change: transform; }
   .bc-num {
-    height: var(--bc-num-h, 46px); line-height: var(--bc-num-h, 46px);
-    font-size: var(--bc-num-fs, 46px); font-weight: 700; letter-spacing: -0.02em; text-align: center;
+    height: var(--bc-num-h, 100px); line-height: var(--bc-num-h, 100px);
+    font-size: var(--bc-num-fs, 100px); font-weight: 400; letter-spacing: -0.02em; text-align: center;
     color: var(--bc-fg); font-variant-numeric: tabular-nums; font-family: var(--font-sans);
     will-change: transform, opacity, filter;
   }
@@ -1574,9 +1577,24 @@
   .bc-num.detent .bc-num-in { animation: bcDetent 0.08s cubic-bezier(0.22, 0.9, 0.36, 1) both; }
   @media (prefers-reduced-motion: reduce) { .bc-num.detent .bc-num-in { animation: none; } }
   .bc-stage {
-    position: relative; flex: 0 0 auto; width: 100%; max-width: 480px; height: 330px; --sf: 1;
-    margin-top: clamp(26px, 7.2vh, 74px); touch-action: none; cursor: grab;
+    position: relative; flex: 0 0 auto; width: 100%; max-width: 480px;
+    height: calc(250px * var(--sf, 1.32)); --sf: 1.32;
+    /* BASE_H(250) * FIXED_SF(1.32) = 330px — 가장 키 큰 책이 stage 높이를 꽉 채운다 */
+    /* 숫자 드럼 창(#bcCounter) 하단 → 가장 키 큰 책 상단 여백 = 30px (기울어진 모서리까지 고려해도 28px 이상) */
+    margin-top: 30px; touch-action: none; cursor: grab;
   }
+  /* 매긴 별점 — 가운데 활성 책 표지 바로 위(8px 위) 중앙, 커버 대표색(밝으면 차분한 회색) */
+  .bc-stars {
+    position: absolute; z-index: 260; left: 50%; top: 0;
+    display: flex; align-items: center; justify-content: center; gap: 1px;
+    transform: translate(-50%, -100%);
+    font-family: var(--font-sans); font-size: 14px; line-height: 14px; height: 14px;
+    white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden;
+    will-change: top, left, opacity;
+  }
+  .bc-stars .bc-star { display: inline-block; width: 15px; text-align: center; }
+  .bc-stars .bc-star.on { color: var(--bc-star-col, #6E6E6A); }
+  .bc-stars .bc-star.off { color: var(--bc-star-empty, #D9D8D2); }
   .bc-stage:active { cursor: grabbing; }
   .bc-book { position: absolute; left: 50%; bottom: 0; width: 0; height: 100%; transform-origin: 0 100%; will-change: transform; }
   .bc-book .bc-cover, .bc-book .bc-spine { position: absolute; left: 0; bottom: 0; transform-origin: bottom center; will-change: transform, opacity; }
@@ -1624,9 +1642,10 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   @media (max-height: 700px) {
-    .bc-overlay { --bc-num-h: 40px; --bc-num-fs: 40px; }
-    .bc-stage { height: 290px; }
-    .bc-caption { margin-top: 16px; }
+    .bc-overlay { --bc-num-h: 92px; --bc-num-fs: 92px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+    .bc-counter { margin-top: 10px; }
+    .bc-stage { margin-top: 28px; }
+    .bc-caption { margin-top: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .bc-overlay { transition: opacity .12s linear; transform: none; }
@@ -1795,7 +1814,7 @@
     <button type="button" class="bc-close" id="bcClose" aria-label="닫기">×</button>
   </div>
   <div class="bc-counter" id="bcCounter"><div class="bc-reel" id="bcReel"></div></div>
-  <div class="bc-stage" id="bcStage"></div>
+  <div class="bc-stage" id="bcStage"><div class="bc-stars" id="bcStars" role="img" aria-label="별점"></div></div>
   <div class="bc-caption" id="bcCaption"></div>
 </div>
 
@@ -2942,7 +2961,8 @@
           // 시작 마커가 따로 그려지지 않는 완독 책(시작일 없음 또는 시작일=완독일) → 표지 왼쪽 위 귀퉁이 스티커
           const coverCornerSticker = (b, onStack) => {
             if (!b || b.status !== 'done') return '';
-            if (b.startDate && b.startDate < b.date) return ''; // 시작일에 시작 마커가 그려지는 책(15일 초과 원서 START 포함)은 제외
+            if (foreignStartKeys.has(`${d.key}::${b.id}`)) return ''; // 흐린 START 표지엔 안 붙임
+            if (b.startDate && b.startDate < b.date && !isLongForeignDone(b)) return ''; // 시작 마커가 따로 있는 책은 제외 (15일 초과 원서는 완독일 선명한 표지에 붙임)
             const bc = barColorFor(b);
             const mk = calMarkerKind(bc, b.id);
             return `<span class="cal-cover-sticker is-${mk}${mk === 'dot' ? ' is-whale' : ''}${onStack ? ' is-on-stack' : ''}" data-book-marker="${esc(b.id)}" aria-hidden="true" title="${esc(b.title || '')}">${calMarkerSVG(bc, b.id)}</span>`;
@@ -5588,7 +5608,7 @@
   const _qsi = document.getElementById('quoteSearchInput'); if (_qsi) _qsi.oninput = e => { quoteSearchText = e.target.value; renderHome(); };
   document.querySelectorAll('.nav-btn').forEach(btn => { btn.onclick = () => switchTab(btn.dataset.tab); });
 
-  /* ── Secret book-counting 3D coverflow (v2): 실물 비율 밀착 책장 + 참고 사진 기대기 각도 + 드럼 롤링·진동 틱 ── */
+  /* ── Secret book-counting 3D coverflow (v3): Bookshelf 고정 배율 + 자연스러운 좌우 쏠림 + 시원한 기대기 각도 + 드럼 롤링·진동 틱 ── */
   (function bindBookCount() {
     const overlay = document.getElementById('bcOverlay');
     const stage = document.getElementById('bcStage');
@@ -5596,6 +5616,7 @@
     const caption = document.getElementById('bcCaption');
     const closeBtn = document.getElementById('bcClose');
     const secretBtn = document.getElementById('btnBookCount');
+    const starsEl = document.getElementById('bcStars');
     if (!overlay || !stage || !reel || !secretBtn) return;
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -5603,15 +5624,35 @@
     const lerp = (a, b, t) => a + (b - a) * t;
     const rad = d => d * Math.PI / 180;
 
+    // ── 매긴 별점(★) — 커버 대표색으로 채우고, 너무 밝은 색은 차분한 회색(#6E6E6A)으로 보정 ──
+    let starShown = null;
+    function starCount(b) { return b ? Math.max(0, Math.min(5, parseInt(b.rating, 10) || 0)) : 0; }
+    function drawStars(b) {
+      if (!starsEl) return;
+      const r = starCount(b);
+      const baseCol = (b && b.color) || '#A7C7E7';
+      const col = isLightHex(baseCol) ? '#6E6E6A' : baseCol;
+      const key = r > 0 ? (String(b.id) + '|' + r + '|' + col) : 'none';
+      if (starShown === key) return;
+      starShown = key;
+      if (r <= 0) { starsEl.innerHTML = ''; starsEl.setAttribute('aria-label', ''); return; }
+      let html = '';
+      for (let k = 0; k < 5; k++) html += `<span class="bc-star ${k < r ? 'on' : 'off'}">★</span>`;
+      starsEl.innerHTML = html;
+      starsEl.style.setProperty('--bc-star-col', col);
+      starsEl.setAttribute('aria-label', `별점 ${r}점`);
+    }
+
     // ── 실물 책장 비율 상수 (390px 기준, --sf 가 전체 배율) ──
     const BASE_H = 250;      // sf=1 기준 가장 큰 책의 실제 높이(px)
     const GAP = 1.5;         // 책과 책이 닿는 바닥 밀착 간격(px @sf=1)
-    const MAX_SF = 1.24;     // 자동 확대 상한 — 양옆 책등 2권이 잘리지 않는 선까지만
-    const MIN_SF = 0.86;
-    const EDGE_PAD = 3;      // 화면 양끝 여유
-    const KEEP_SIDE = 2;     // 참고 사진(523·525)처럼 양옆으로 최소 보여야 하는 책등 권수
-    // 참고 사진 실측 기대기 각도 — 왼쪽: n=1 -9.4°(기대어 섬) → n=2 0°(받쳐 줌) …, 오른쪽: n=1 0°(바로 옆 직립) → n=2 +6.4° → n=3 0° …
-    const TILT_L_NEAR = -9.4, TILT_L_FAR = -6.4, TILT_R = 6.4;
+    // 고정 배율 — 책이 바뀌어도 줌인/줌아웃 없이 1~25번 모두 똑같은 배율 (1cm = 항상 같은 픽셀)
+    // 390px 화면 기준 가장 키 큰 책 250 * 1.32 = 330px (stage 높이도 calc(250px * var(--sf)) 로 딱 맞춤)
+    const FIXED_SF = 1.32;
+    const EDGE_PAD = 3;          // 화면 양끝 최소 여백
+    const EDGE_SHIFT_MAX = 24;   // 양끝(1번·25번)에서 책장이 살짝 쏠릴 수 있는 최대 오프셋(px)
+    // 기대기 각도 (Bookshelf 참고 사진 그대로) — 왼쪽: n=1 -9.4° → n=2 0° → n=3 -6.4° …, 오른쪽: n=1 0°(직립 받침) → n=2 +8.5° → n=3 0° …
+    const TILT_L_NEAR = -9.4, TILT_L_FAR = -6.4, TILT_R = 8.5;
     function settleAngle(d) {
       if (d === 0) return 0;
       const n = Math.abs(d);
@@ -5743,7 +5784,7 @@
         W[i] = i === a ? geo[i].covW : geo[i].spW;
         A[i] = settleAngle(i - a);
       }
-      if (N > 1) { if (A[0] < 0) A[0] = 0; if (A[N - 1] > 0) A[N - 1] = 0; } // 기대어 줄 옆 책이 없는 양끝 책은 직립
+      // 첫 번째 책과 마지막 책도 같은 기대기 각도 규칙을 그대로 따른다
       for (let i = 0; i < N; i++) {
         I[i] = (W[i] / 2) * Math.cos(rad(A[i]));
         E[i] = I[i] + (A[i] !== 0 ? geo[i].H * Math.sin(rad(Math.abs(A[i]))) : 0);
@@ -5755,17 +5796,21 @@
       settledCache.set(a, L);
       return L;
     }
-    // 양옆 책등 KEEP_SIDE권이 화면 안에 남는 한도 — 가운데에서 바깥 모서리까지 필요한 절반 폭
-    function needFor(a) {
+    // 자연스러운 책장 쏠림 — 가운데 책은 정중앙이 기본. 1번·25번처럼 한쪽에 책이 없어 그쪽이 비면
+    // 옆 책등이 화면 밖으로 과하게 밀리지 않도록 빈 쪽으로 살짝(최대 EDGE_SHIFT_MAX) 민다.
+    // 화면 양끝에는 항상 EDGE_PAD 여백을 남긴다. (settled 좌표는 sf=1 기준 → /FIXED_SF 로 화면 px 환산)
+    function edgeShift(a) {
       const N = list.length, L = settled(a);
-      let need = L.W[a] / 2;
-      if (a >= 1) { const k = Math.max(0, a - KEEP_SIDE); need = Math.max(need, Math.abs(L.X[k]) + L.E[k]); }
-      if (a <= N - 2) { const k = Math.min(N - 1, a + KEEP_SIDE); need = Math.max(need, Math.abs(L.X[k]) + L.E[k]); }
-      return need;
-    }
-    function sfFor(a) {
-      const avail = Math.max(120, stage.clientWidth / 2 - EDGE_PAD);
-      return clamp(avail / Math.max(1, needFor(a)), MIN_SF, MAX_SF);
+      if (N < 2) return 0;
+      const half = Math.max(0, stage.clientWidth / 2 - EDGE_PAD) / FIXED_SF;
+      const lb = L.X[0] - L.E[0];           // 맨 왼쪽 책 바깥 모서리
+      const rb = L.X[N - 1] + L.E[N - 1];   // 맨 오른쪽 책 바깥 모서리
+      const roomL = Math.max(0, half + lb); // 왼쪽에 남는 빈 자리
+      const roomR = Math.max(0, half - rb); // 오른쪽에 남는 빈 자리
+      const maxShift = EDGE_SHIFT_MAX / FIXED_SF;
+      if (roomL > roomR + 0.5) return -Math.min(maxShift, (roomL - roomR) * 0.30);
+      if (roomR > roomL + 0.5) return Math.min(maxShift, (roomR - roomL) * 0.30);
+      return 0;
     }
 
     function measure() {
@@ -5786,11 +5831,8 @@
       if (!N) return;
       const near = clamp(Math.round(pos), 0, N - 1);
 
-      // 0) 전체 배율 자동 조정 — 양옆 책등 2권이 유지되는 최대 크기까지만 살짝 확대 (부드럽게 수렴)
-      const sfTarget = sfFor(near);
-      sf += (sfTarget - sf) * 0.22;
-      if (Math.abs(sfTarget - sf) < 0.0015) sf = sfTarget;
-      stage.style.setProperty('--sf', sf.toFixed(4));
+      // 0) 고정 배율 — 책 위치와 무관하게 1~25번 모두 같은 배율 (줌인/줌아웃 없음, --sf 는 open()에서 한 번만 설정)
+      sf = FIXED_SF;
 
       // 1) 큰 숫자 드럼 롤링 — pos 에 비례해 통째로 구르고, 움직이는 동안에만 이웃 숫자가 옅게 걸쳐 보임
       // 정착(pos 가 정수에 가까움)하면 이웃 숫자 꼬리는 깔끔히 숨겨 현재 숫자만 100% 선명하게
@@ -5817,13 +5859,36 @@
       let a = near, a2 = near, f = 0;
       if (near < N - 1) { a2 = near + 1; f = clamp(pos - near, 0, 1); }
       const La = settled(a), Lb = settled(a2);
+      const off = lerp(edgeShift(a), edgeShift(a2), f); // 끝자리에서만 살짝 쏠리는 책장 오프셋
+
+      // 1.5) 매긴 별점 — 가운데 활성 책 표지 8px 위 중앙. 넘어가는 동안엔 부드럽게 사라지고 새 책 별점이 떠오른다
+      if (starsEl) {
+        let si = a, sOp = 1;
+        if (a !== a2) {
+          if (f < 0.5) { si = a; sOp = 1 - smooth(f, 0.02, 0.30); }
+          else { si = a2; sOp = smooth(f, 0.70, 0.98); }
+        }
+        const sb = list[si];
+        drawStars(sb);
+        if (starCount(sb) > 0 && sOp > 0.01) {
+          const xs = (lerp(La.X[si], Lb.X[si], f) + off) * sf;
+          const yTop = stage.clientHeight - geo[si].H * sf - 8; // 별점 하단 = 표지 상단 8px 위
+          starsEl.style.left = `calc(50% + ${xs.toFixed(1)}px)`;
+          starsEl.style.top = yTop.toFixed(1) + 'px';
+          starsEl.style.opacity = sOp.toFixed(3);
+          starsEl.style.visibility = 'visible';
+        } else {
+          starsEl.style.opacity = '0';
+          starsEl.style.visibility = 'hidden';
+        }
+      }
       for (let i = 0; i < N; i++) {
         const it = items[i];
         const d = i - pos, ad = Math.abs(d);
         if (ad > 3.6) { if (it.visible) { it.el.style.visibility = 'hidden'; it.visible = false; } continue; }
         if (!it.visible) { it.el.style.visibility = 'visible'; it.visible = true; }
 
-        const x = lerp(La.X[i], Lb.X[i], f) * sf;
+        const x = (lerp(La.X[i], Lb.X[i], f) + off) * sf;
         const ang = lerp(La.A[i], Lb.A[i], f);
         it.el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) rotate(${ang.toFixed(3)}deg)`;
         it.el.style.zIndex = String(Math.round(200 - ad * 10));
@@ -6051,6 +6116,7 @@
       if (!list.length) { showToast(`${towerYear}년에 완독한 책이 아직 없어요.`); return; }
       cancelAnim();
       stage.innerHTML = list.map((b, i) => `<div class="bc-book" data-idx="${i}">${spineLayerHTML(b)}${coverLayerHTML(b)}</div>`).join('');
+      if (starsEl) { starShown = null; starsEl.style.opacity = '0'; starsEl.style.visibility = 'hidden'; stage.appendChild(starsEl); }
       items = [...stage.querySelectorAll('.bc-book')].map(el => ({ el, cover: el.querySelector('.bc-cover'), spine: el.querySelector('.bc-spine'), visible: true }));
       reel.innerHTML = list.map((_, i) => `<div class="bc-num"><span class="bc-num-in">${i + 1}</span></div>`).join('');
       nums = [...reel.children];
@@ -6062,7 +6128,8 @@
       measure();
       readGeo();
       applyGeoVars();
-      sf = sfFor(0);
+      sf = FIXED_SF;
+      stage.style.setProperty('--sf', sf.toFixed(4));
       renderFlow();
       document.body.style.overflow = 'hidden';
       // 이미지가 늦게 로드되면 실제 픽셀 비율로 다시 계산
