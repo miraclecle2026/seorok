@@ -467,8 +467,8 @@
     width: 44px; height: 11px; border-radius: 1px;
     background: rgba(255,255,255,0.62); box-shadow: 0 1px 2px rgba(0,0,0,0.1);
   }
-  .cal-sticker-comment { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(-1.6deg); font-family: var(--font-serif); font-size: 12px; }
-  .cal-sticker-info { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(1.4deg); }
+  .cal-sticker-comment { --st-rot: -1.6deg; transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--st-rot)); font-family: var(--font-serif); font-size: 12px; }
+  .cal-sticker-info { --st-rot: 1.4deg; transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--st-rot)); }
   .cal-sticker.is-draggable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: box-shadow 0.14s ease; }
   .cal-sticker.is-dragging { cursor: grabbing; z-index: 30; box-shadow: 0 12px 26px rgba(0,0,0,0.28); }
   .cal-sticker-title { font-size: 13.5px; font-weight: 800; color: #181816; margin-bottom: 2px; }
@@ -664,6 +664,12 @@
   .cal-title { font-size: 16.1px; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
   /* 캘린더 달력 맨 아래 3칸 요약 카드 — 책탑 회색 통계 카드(.stat-cell)와 같은 토큰의 컴팩트 버전 (시안 B) */
   .cal-month-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 14px; }
+  /* 오늘이 포함되지 않은 달: 가운데 '읽는 중' 칸 없이 완독 카드가 마커 수만큼 오른쪽 빈 공간으로 넓어지고, 완독 쪽수 카드는 오른쪽 끝 1/3 고정 */
+  .cal-month-summary.is-other-month { display: flex; justify-content: space-between; align-items: stretch; gap: 7px; }
+  .cal-month-summary.is-other-month .cal-sum-card.is-sum-done { flex: 0 1 auto; width: max-content; min-width: calc((100% - 14px) / 3); max-width: calc(100% - ((100% - 14px) / 3) - 7px); padding-left: 8px; padding-right: 8px; }
+  .cal-month-summary.is-other-month .cal-sum-card.is-sum-pages { flex: 0 0 calc((100% - 14px) / 3); width: calc((100% - 14px) / 3); }
+  .cal-month-summary.is-other-month .cal-sum-card.is-sum-done .cal-sum-markers { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 1px 2px 0; }
+  .cal-month-summary.is-other-month .cal-sum-card.is-sum-done .cal-sum-markers::-webkit-scrollbar { display: none; }
   .cal-sum-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 7px 5px 6px; background: var(--bg-soft); border-radius: 8px; text-align: center; min-width: 0; color: var(--text); line-height: 1.25; }
   .cal-sum-lbl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 3px; row-gap: 1px; margin-bottom: 2px; font-size: 9px; font-weight: 500; color: var(--text-muted); line-height: 1.3; }
   .cal-sum-val { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -788,6 +794,11 @@
     src: url('data:font/ttf;base64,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') format('truetype');
     font-weight: 400; font-style: normal; font-display: swap;
   }
+  @font-face {
+    font-family: 'PretendardWan';
+    src: url('data:font/woff;base64,d09GRk9UVE8AAAQoAAsAAAAABFQAAU8aAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAABEAAAAcEAAAIWwVwHyUdQT1MAAAPcAAAAIAAAACBEdkx1R1NVQgAAA/wAAAApAAAAKrj6uPRPUy8yAAADOAAAAFIAAABgeRwvB2NtYXAAAAOUAAAAMQAAADyMeTpZaGVhZAAAAtQAAAA2AAAANjIceoJoaGVhAAADGAAAACAAAAAkF8sQmGhtdHgAAAMMAAAADAAAAAwQwgDKbWF4cAAAAQgAAAAGAAAABgADUABuYW1lAAADjAAAAAYAAAAGAAYAAHBvc3QAAAPIAAAAEwAAACD/LQC8AABQAAADAAB4nGNkYGFiYGRkFAgoSi1JzUtJLErRdcrPSQGJOf6Q/iHTzSP3Q5bxhxzTD3nmHyIsv0/wMH8P4GGR+dn8l09GbJkMxzJWOSmD+TzyMlZ+PErfL/B/v8qj+qOVR+X7TUEGNkZGNr41u49ecUzJT0r1TEnNK8ksqXTOL6gsykzPKFE4tFLByMDIWME7M0fBo7I0L103KzNPAeEUhcxihUSFkqLElNTcxKJshfw0VKXWCp55JalFCqGeCol5KVAOpp6i4txia4Xg/NKi5FQs0mDHKQAtLslIVQhFsh0UEAgueggBAZOCC4hiYGZkZGFf9vMw399evh/vZNikRH8v+B3yW+t3Qa9852/P79K/Zb/HJnP8VmJv+63/W73rt5D00t9xrN+P/DCbfPYHl3z5d7/fkhW/let+KzVLfpdg/x6+9bv4d5nvblLfC36HfNf6PU/udwjLd7HOx76/2aR+Mxl7/hb7LaZ/9jtTr1znd7bnJ7+L9XL8Uvg+R/T3FJlfU75P+fHhe833jN81bCf/tYj+m/b93O8pf2bJsDKx8YEiVvKHAo+anEdTT393N5TiYZ/8Y5GQDNsrERmWi6IA/JzSTgAAAAABAAAAAU8aG7F/sF8PPPUAAwgAAAAAAOFtbugAAAAA4W1xWPmD/YYWpgimAAEABwACAAAAAAAACAAAmAHYAAAG6gAyeJxjYGRgYJ/3T4iBQezRz5bfC8SWMQBFUAAzAKBpBod4nGNgYVvDtIeBlYGB1YjlHAMDw2wIzXSaYQ9TD5Bm4GBmAFEsQJKRkQEBnENCgxkWMCgcc2Gf+0+IgYF9LuM7kBqQHIsd6wogpcDAAwCqSQ2/AAAAAAAAAAYAAHicY2BgYGJgYGAGYhEgyQimWRg0gDQbkGYEyiocc/n/H8gH0/8fWu4DqwICAKOYCZMAAAB4nGNgZgCD/1oMexiwAAArlwHpAAABAAAACgAcAB4AAURGTFQACAAEAAAAAP//AAAAAAAAeJxjYGRgYOBiUGPQYGBycfMJYeDLSSzJY5BgYAGKM/z/zwAHAG2XBV0AAAA=') format('woff');
+    font-weight: 700; font-style: normal; font-display: swap;
+  }
     @keyframes windSway {
     0%, 100% { transform: rotate(-6deg); }
     25% { transform: rotate(5deg); }
@@ -837,6 +848,14 @@
     box-shadow: 0 2px 6px rgba(0,0,0,0.14); background: var(--bg-soft); cursor: pointer; display: block;
     border: none; padding: 0;
   }
+  /* 시작일이 없거나 시작일=완독일이라 시작 마커가 없는 완독 책 표지의 왼쪽 위 귀퉁이 스티커 (정지 상태 — 하단 카드 모션 calSum* 없음) */
+  .cal-cover-wrap { position: relative; display: inline-flex; width: 38px; height: 54px; z-index: 4; }
+  .cal-cover-wrap .cal-cover { z-index: auto; }
+  .cal-cover-sticker { position: absolute; top: -5px; left: -5px; z-index: 3; pointer-events: none; display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.22)); }
+  .cal-cover-sticker svg { width: 13px; height: 13px; display: block; overflow: visible; }
+  .cal-cover-sticker.is-whale { width: 16px; }
+  .cal-cover-sticker.is-whale svg { width: 16px; height: 13px; }
+  .cal-cover-stack > .cal-cover-sticker { top: -3px; left: -5px; }
   .cal-cover-stack {
     position: relative; z-index: 4; width: 42px; height: 56px; padding: 0; border: none; background: none;
     cursor: pointer; display: block;
@@ -1165,13 +1184,22 @@
     padding: 2px 0 14px; margin-bottom: 14px;
     border-bottom: 1px solid var(--line-soft);
   }
+  .ba-cover-wrap { position: relative; width: 88px; aspect-ratio: 2 / 3; flex-shrink: 0; }
   .ba-cover {
     width: 88px; aspect-ratio: 2 / 3; height: auto; border-radius: 6px; overflow: hidden; flex-shrink: 0;
     box-shadow: 0 6px 14px rgba(0,0,0,0.16); background: var(--bg-soft);
   }
+  .ba-cover-wrap .ba-cover { width: 100%; height: 100%; }
   .ba-cover img, .ba-cover .cover-fallback {
     width: 100%; height: 100%; object-fit: cover; display: block;
   }
+  .ba-done-sticker {
+    position: absolute; right: -4px; bottom: -3.5px; z-index: 2; display: block;
+    width: 16.1px; height: 16.1px; transform: rotate(-6deg); pointer-events: none;
+    filter: drop-shadow(0 1px 1.2px rgba(0,0,0,0.26));
+  }
+  .ba-done-sticker.is-dot { width: 19.6px; height: 16px; right: -4.5px; bottom: -3.5px; }
+  .ba-done-sticker svg { width: 100%; height: 100%; display: block; }
   .ba-meta { min-width: 0; flex: 1; }
   .ba-title { font-size: 16px; font-weight: 800; line-height: 1.25; color: var(--text); word-break: keep-all; }
   .ba-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.35; }
@@ -1448,7 +1476,7 @@
       </div>
     </div>
     <div class="cal-dow">
-      <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div>
+      <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
     </div>
     <div id="calGrid" class="cal-grid"></div>
     <div class="cal-month-summary" id="calMonthSummary"></div>
@@ -1547,6 +1575,7 @@
   const STORAGE_KEY_BOOK_PREFIX = 'readlog_book_';
   const STORAGE_KEY_GOAL = 'readlog_goal_v1';
   const STORAGE_KEY_THEME = 'readlog_theme_v1';
+  const STORAGE_KEY_CAL_WEEK_START = 'readlog_cal_week_start'; // 'sun'(기본) | 'mon' — 달력 시작 요일
   const STORAGE_KEY_QSTYLE = 'readlog_quote_style_v1';
   const STORAGE_KEY_AWARDS = 'readlog_awards_v1';
   const STORAGE_KEY_LETTERS = 'readlog_letters_v1';
@@ -1793,6 +1822,9 @@
   let calMemoModalOpen = false;  // 지금 열린 모달이 달력 상세(메모) 팝업인지
   let calShowTape = true;
   let calShowCover = true;
+  let calWeekStart = (() => {
+    try { return localStorage.getItem(STORAGE_KEY_CAL_WEEK_START) === 'mon' ? 'mon' : 'sun'; } catch (e) { return 'sun'; }
+  })(); // 'sun' | 'mon' — 달력 시작 요일(기본 일요일)
   let shelfHighlight = {}; // { '2026': 'fav' | '5star' | '' }
   let towerYear = new Date().getFullYear();
   let towerView = (() => {
@@ -1953,21 +1985,26 @@
   }
 
   /* ── Render Home ── */
-  /* ── 읽는 중 15일째 흐림(진도가 멈춘 책) 판정 ── */
-  const READING_STALE_MIN_DAYS = 14; // 2주(14일)가 지나 15일째 되는 날부터 흐리게
-  function readingIdleDays(b, now = new Date()) {
-    const pu = String((b && b.progressUpdatedAt) || '').slice(0, 10);
-    const sd = String((b && b.startDate) || '').slice(0, 10);
-    const base = /^\d{4}-\d{2}-\d{2}$/.test(pu) ? pu : (/^\d{4}-\d{2}-\d{2}$/.test(sd) ? sd : '');
-    if (!base) return -1; // 기준일이 없으면 흐리게 처리하지 않음
-    const [y, m, d] = base.split('-').map(Number);
-    const start = new Date(y, m - 1, d);
+  /* ── 읽는 중 15일째 흐림(진도가 멈춘 책) 판정 ──
+     시작일로부터 15일째 이상(14일 이상 경과) 지났고, 지난 7일간 진도 슬라이드바를 움직인 기록이 없을 때만 흐리게 */
+  const READING_STALE_START_DAYS = 14; // 시작일로부터 14일 이상 경과 = 15일째 이상
+  const READING_STALE_IDLE_DAYS = 7;   // 지난 7일간 진도 슬라이드바 갱신 기록이 없음
+  function daysFrom(dateStr, now = new Date()) {
+    const s = String(dateStr || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    const [y, m, d] = s.split('-').map(Number);
+    const base = new Date(y, m - 1, d);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    return Math.floor((today - start) / 86400000);
+    return Math.floor((today - base) / 86400000);
   }
-  function isReadingStale(b) {
+  function isReadingStale(b, now = new Date()) {
     if (!b || b.status !== 'reading') return false;
-    return readingIdleDays(b) >= READING_STALE_MIN_DAYS;
+    const daysSinceStart = daysFrom(b.startDate, now); // startDate 없으면 null → 흐리지 않음
+    if (daysSinceStart == null) return false;
+    const lastProgress = b.progressUpdatedAt || b.startDate;
+    const daysSinceProgress = daysFrom(lastProgress, now);
+    if (daysSinceProgress == null) return false;
+    return daysSinceStart >= READING_STALE_START_DAYS && daysSinceProgress >= READING_STALE_IDLE_DAYS;
   }
 
   function renderHome() {
@@ -2229,6 +2266,11 @@
             }
           });
           _accentCache.set(book.id, bestHex);
+          document.querySelectorAll(`.ba-done-sticker[data-done-sticker="${CSS.escape(book.id)}"]`).forEach(el => {
+            const k = calMarkerKind(bestHex, book.id);
+            el.className = 'ba-done-sticker is-' + k;
+            el.innerHTML = doneStickerSVG(k, bestHex, _isTooLight(bestHex) ? '#221E1A' : '#FFFFFF');
+          });
           document.querySelectorAll(`.cal-span-bar[data-bar-book="${CSS.escape(book.id)}"]`).forEach(el => {
             if (el.classList.contains('is-reading')) el.style.setProperty('--bar-c', bestHex);
             else el.style.background = bestHex;
@@ -2258,6 +2300,16 @@
           });
           if (upgradedToWhale && $('#viewCal') && $('#viewCal').classList.contains('active')) {
             renderCalendar();
+          }
+          // 하단 완독 카드 스티커(.cal-sum-marker) · 표지 귀퉁이 스티커(.cal-cover-sticker)도 같은 마커 모양·색으로 즉시 갱신
+          {
+            const newKind = calMarkerKind(bestHex, book.id);
+            document.querySelectorAll(`.cal-sum-marker[data-book-marker="${CSS.escape(book.id)}"], .cal-cover-sticker[data-book-marker="${CSS.escape(book.id)}"]`).forEach(el => {
+              el.classList.remove('is-dot', 'is-ribbon', 'is-sparkle', 'is-sprout', 'is-whale');
+              el.classList.add('is-' + newKind);
+              if (newKind === 'dot') el.classList.add('is-whale');
+              el.innerHTML = calMarkerSVG(bestHex, book.id);
+            });
           }
         } catch {}
       };
@@ -2334,10 +2386,44 @@
     return `<svg viewBox="0 0 22 18" shape-rendering="geometricPrecision" aria-hidden="true"><g class="whale-spout"><path d="M13.0 6.8C12.7 4.3 11.2 3.4 10.2 4.2M13.0 6.8C13.3 4.3 14.8 3.4 15.8 4.2" fill="none" stroke="${esc(c)}" stroke-width="1.35" stroke-linecap="round"/><circle cx="9.8" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="16.2" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="13.0" cy="2.6" r="0.76" fill="${esc(c)}"/></g><path d="M20.5 13.0C20.5 7.6 15.2 6.4 10.8 7.6C7.2 8.6 5.6 10.8 4.5 10.2C3.8 8.2 2.4 7.0 1.4 7.6C1.2 9.0 2.4 10.2 2.8 10.9C1.6 11.8 1.5 13.2 2.6 13.6C3.8 13.5 4.6 12.2 5.6 12.6C7.4 15.8 11.6 16.8 16.0 16.4C19.2 16.1 20.5 14.8 20.5 13.0Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="round"/><path d="M9.2 15.4C13.0 16.6 17.5 16.2 19.6 14.4C17.2 14.8 12.6 14.6 9.2 15.4Z" fill="#DDE9F8"/><circle cx="16.6" cy="11.4" r="0.95" fill="#FFFFFF"/><circle cx="16.8" cy="11.4" r="0.5" fill="#1D3352"/></svg>`;
   }
 
+  /* ── 완독 스티커 (책 상세 팝업 표지 오른쪽 아래) ──
+     책의 실제 마커 모양(barColorFor → calMarkerKind)을 크게 키워 흰 테두리 다이컷 + '완' 글씨 */
+  function doneStickerSVG(kind, c, fg) {
+    const TXT = (x, y, fs) => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="'PretendardWan', 'Pretendard', var(--font-sans)" font-weight="700" font-size="${fs}" fill="${fg}" letter-spacing="0">완</text>`;
+    if (kind === 'sprout') {
+      const petals = [[26, 14.2], [37.8, 26], [26, 37.8], [14.2, 26]];
+      const circ = () => petals.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10.8"/>`).join('') + `<circle cx="26" cy="26" r="15.8"/>`;
+      return `<svg viewBox="0 0 52 52" aria-hidden="true"><g fill="#fff" stroke="#fff" stroke-width="4.6" stroke-linejoin="round">${circ()}</g><g fill="${esc(c)}">${circ()}</g>${TXT(26, 26.4, 21)}</svg>`;
+    }
+    if (kind === 'dot') {
+      const tx = 4.6, ty = 5.5, s = 2.45;
+      const body = `M20.5 13.0C20.5 7.6 15.2 6.4 10.8 7.6C7.2 8.6 5.6 10.8 4.5 10.2C3.8 8.2 2.4 7.0 1.4 7.6C1.2 9.0 2.4 10.2 2.8 10.9C1.6 11.8 1.5 13.2 2.6 13.6C3.8 13.5 4.6 12.2 5.6 12.6C7.4 15.8 11.6 16.8 16.0 16.4C19.2 16.1 20.5 14.8 20.5 13.0Z`;
+      const spout = `M13.0 6.8C12.7 4.3 11.2 3.4 10.2 4.2M13.0 6.8C13.3 4.3 14.8 3.4 15.8 4.2`;
+      const drops = [[9.8, 4.2], [16.2, 4.2], [13.0, 2.6]];
+      return `<svg viewBox="0 0 64 52" aria-hidden="true"><g transform="translate(${tx} ${ty}) scale(${s})"><g fill="#fff" stroke="#fff" stroke-linejoin="round" stroke-linecap="round"><path d="${body}" stroke-width="${4.6 / s}"/><path d="${spout}" fill="none" stroke-width="${6 / s}"/>${drops.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.0"/>`).join('')}</g><g fill="${esc(c)}"><path d="${body}"/><path d="${spout}" fill="none" stroke="${esc(c)}" stroke-width="1.35" stroke-linecap="round"/>${drops.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.82"/>`).join('')}</g></g>${TXT(35, 34.6, 18)}</svg>`;
+    }
+    if (kind === 'sparkle') {
+      const leaf = `<path d="M26 4 C32.5 12 34.5 20 26 26 C17.5 20 19.5 12 26 4 Z"/>`;
+      const petals = [0, 90, 180, 270].map(d => `<g transform="rotate(${d} 26 26)">${leaf}</g>`).join('') + `<circle cx="26" cy="26" r="15.6"/>`;
+      return `<svg viewBox="0 0 52 52" aria-hidden="true"><g fill="#fff" stroke="#fff" stroke-width="4.6" stroke-linejoin="round">${petals}</g><g fill="${esc(c)}">${petals}</g>${TXT(26, 26.4, 21)}</svg>`;
+    }
+    const rib = `M8.5 10 Q8.5 5.5 13 5.5 H39 Q43.5 5.5 43.5 10 V46.5 L26 37.6 L8.5 46.5 Z`;
+    return `<svg viewBox="0 0 52 52" aria-hidden="true"><g fill="#fff" stroke="#fff" stroke-width="4.6" stroke-linejoin="round"><path d="${rib}"/></g><path d="${rib}" fill="${esc(c)}"/>${TXT(26, 22.8, 21)}</svg>`;
+  }
+  function doneStickerHTML(b, colorOverride) {
+    if (!b || b.status !== 'done') return '';
+    const c = /^#[0-9a-fA-F]{6}$/.test(colorOverride || '') ? colorOverride : barColorFor(b);
+    const kind = calMarkerKind(c, b.id);
+    const fg = _isTooLight(c) ? '#221E1A' : '#FFFFFF';
+    return `<span class="ba-done-sticker is-${kind}" data-done-sticker="${esc(b.id)}" aria-hidden="true" title="${esc(b.title || '')} 완독">${doneStickerSVG(kind, c, fg)}</span>`;
+  }
+
   function renderCalendar() {
     document.getElementById('calTitle').textContent = `${calYear}년 ${calMonth + 1}월`;
     const firstDay = new Date(calYear, calMonth, 1);
-    const startOffset = (firstDay.getDay() + 6) % 7;
+    const startOffset = calWeekStart === 'mon' ? (firstDay.getDay() + 6) % 7 : firstDay.getDay(); // 월요일 시작(월=0…일=6) 또는 일요일 시작(일=0…토=6)
+    const _calDowEl = document.querySelector('.cal-dow');
+    if (_calDowEl) _calDowEl.innerHTML = (calWeekStart === 'mon' ? ['월','화','수','목','금','토','일'] : ['일','월','화','수','목','금','토']).map(w => `<div>${w}</div>`).join('');
     const startDateObj = new Date(calYear, calMonth, 1 - startOffset);
     const today = todayStr();
     const p = n => String(n).padStart(2, '0');
@@ -2471,16 +2557,26 @@
         ${barHTML}
         ${days.map(d => {
           const list = byEnd.get(d.key) || [];
+          // 시작 마커가 따로 그려지지 않는 완독 책(시작일 없음 또는 시작일=완독일) → 표지 왼쪽 위 귀퉁이 스티커
+          const coverCornerSticker = (b, onStack) => {
+            if (!b || b.status !== 'done') return '';
+            if (b.startDate && b.startDate < b.date) return ''; // 시작일에 시작 마커가 그려지는 책(15일 초과 원서 START 포함)은 제외
+            const bc = barColorFor(b);
+            const mk = calMarkerKind(bc, b.id);
+            return `<span class="cal-cover-sticker is-${mk}${mk === 'dot' ? ' is-whale' : ''}${onStack ? ' is-on-stack' : ''}" data-book-marker="${esc(b.id)}" aria-hidden="true" title="${esc(b.title || '')}">${calMarkerSVG(bc, b.id)}</span>`;
+          };
           const renderCalBook = b => {
             const isFStart = foreignStartKeys.has(`${d.key}::${b.id}`);
             if (isFStart) {
               return `<button type="button" class="cal-cover is-foreign-start" data-jump-date="${esc(b.date || '')}" data-jump-book-id="${esc(b.id)}" title="${esc(b.title)} 완독일로 이동" aria-label="${esc(b.title)} 완독일로 이동">${coverHTML(b, 'cal-cover-mini')}<span class="cal-start-pill" data-pill-book="${esc(b.id)}" style="background:${esc(barColorFor(b))};">START</span></button>`;
             }
-            return `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`;
+            const coverBtn = `<button type="button" class="cal-cover${b.status === 'reading' ? ' is-reading' : ''}" data-book-id="${esc(b.id)}">${coverHTML(b, 'cal-cover-mini')}</button>`;
+            const sticker = coverCornerSticker(b, false);
+            return sticker ? `<span class="cal-cover-wrap">${coverBtn}${sticker}</span>` : coverBtn;
           };
           const inner = calShowCover
             ? (list.length >= 2
-                ? `<div class="cal-covers"><button type="button" class="cal-cover-stack" data-day-key="${esc(d.key)}" style="width:38px;height:54px;" aria-label="${esc(d.key)} ${list.length}권"><span class="cal-cover${foreignStartKeys.has(`${d.key}::${list[0].id}`) ? ' is-foreign-start' : ''}" style="width:38px;height:54px;display:block;">${coverHTML(list[0], 'cal-cover-mini')}${foreignStartKeys.has(`${d.key}::${list[0].id}`) ? `<span class="cal-start-pill" data-pill-book="${esc(list[0].id)}" style="background:${esc(barColorFor(list[0]))};">START</span>` : ''}</span><span class="cal-stack-badge">+${list.length - 1}</span></button></div>`
+                ? `<div class="cal-covers"><button type="button" class="cal-cover-stack" data-day-key="${esc(d.key)}" style="width:38px;height:54px;" aria-label="${esc(d.key)} ${list.length}권"><span class="cal-cover${foreignStartKeys.has(`${d.key}::${list[0].id}`) ? ' is-foreign-start' : ''}" style="width:38px;height:54px;display:block;">${coverHTML(list[0], 'cal-cover-mini')}${foreignStartKeys.has(`${d.key}::${list[0].id}`) ? `<span class="cal-start-pill" data-pill-book="${esc(list[0].id)}" style="background:${esc(barColorFor(list[0]))};">START</span>` : ''}</span>${coverCornerSticker(list[0], true)}<span class="cal-stack-badge">+${list.length - 1}</span></button></div>`
                 : `<div class="cal-covers">${list.map(renderCalBook).join('')}</div>`)
             : `<div class="cal-dot-row">${list.map(b => `<button type="button" class="cal-dot" data-book-id="${esc(b.id)}" style="background:${esc(b.color)}"></button>`).join('')}</div>`;
           const hol = KR_HOLIDAYS[d.key] || '';
@@ -2505,12 +2601,19 @@
         const _bc = barColorFor(b);
         const _mk = calMarkerKind(_bc, b.id);
         const _isWhale = _mk === 'dot';
-        return `<span class="cal-sum-marker is-${_mk}${_isWhale ? ' is-whale' : ''}" title="${esc(b.title || '')}">${calMarkerSVG(_bc, b.id)}</span>`;
+        return `<span class="cal-sum-marker is-${_mk}${_isWhale ? ' is-whale' : ''}" data-book-marker="${esc(b.id)}" title="${esc(b.title || '')}">${calMarkerSVG(_bc, b.id)}</span>`;
       }).join('');
-      _calSum.innerHTML =
-        `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>완독</span></div><div class="cal-sum-val">${_doneCnt}<span class="u">권</span></div>${_doneCnt ? `<div class="cal-sum-markers">${_markersHTML}</div>` : ''}</div>` +
-        `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>읽는 중</span></div><div class="cal-sum-val">${_readingCnt}<span class="u">권</span></div></div>` +
-        `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>완독 쪽수</span></div><div class="cal-sum-val">${_pagesSum.toLocaleString()}<span class="u">쪽</span></div></div>`;
+      // 오늘이 포함된 달(이번 달)만 가운데 '읽는 중' 칸을 보여 주고, 다른 달은 가운데를 비운다.
+      // 다른 달에서는 완독 카드가 마커 수만큼 오른쪽 빈 공간으로 넓어지고(한 줄 유지), 완독 쪽수 카드는 오른쪽 끝 1/3 고정.
+      const _isCurMonth = today.slice(0, 7) === _ym;
+      _calSum.classList.toggle('is-other-month', !_isCurMonth);
+      const _doneCardHTML = `<div class="cal-sum-card is-sum-done"><div class="cal-sum-lbl"><span>완독</span></div><div class="cal-sum-val">${_doneCnt}<span class="u">권</span></div>${_doneCnt ? `<div class="cal-sum-markers">${_markersHTML}</div>` : ''}</div>`;
+      const _pagesCardHTML = `<div class="cal-sum-card is-sum-pages"><div class="cal-sum-lbl"><span>완독 쪽수</span></div><div class="cal-sum-val">${_pagesSum.toLocaleString()}<span class="u">쪽</span></div></div>`;
+      _calSum.innerHTML = _isCurMonth
+        ? _doneCardHTML +
+          `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>읽는 중</span></div><div class="cal-sum-val">${_readingCnt}<span class="u">권</span></div></div>` +
+          _pagesCardHTML
+        : _doneCardHTML + _pagesCardHTML;
     }
     grid.querySelectorAll('[data-jump-date]').forEach(el => el.onclick = () => {
       if (el.dataset.jumpDate) jumpCalToBookDate(el.dataset.jumpDate, el.dataset.jumpBookId);
@@ -2602,6 +2705,7 @@
     }
     return `rgba(220,218,212,${a})`;
   }
+
 
   function openCalMemoModal(bookId, pickerReturnCtx) {
     const b = books.find(x => x.id === bookId); if (!b) return;
@@ -2697,10 +2801,10 @@
 
   /* ── Render Tower & Full Shelf ── */
   /* 책탑 2단 이상 peek 힌트:
-     - 책탑 탭을 열고 1.2초 뒤 첫 peek, 5초·10초에 한 번씩 총 3회만 보여 주고 자동 종료
+     - 책탑 탭을 열고 1.5초 뒤 첫 peek, 1.5초·6.5초·16.5초(+5초·+10초)에 한 번씩 총 3회만 보여 주고 자동 종료
      - 1단·2단(모든 .tower-col)이 함께 왼쪽으로 미끄러져, 2단에서 가장 왼쪽에 있는 책이 오른쪽 화면 안쪽으로 약 40px 보였다가 돌아옴
      - 이동량은 2단에서 가장 왼쪽에 있는 책의 실제 좌표를 재서 계산 (책이 단 안에서 가운데 정렬돼 있어 고정값으론 안 보이던 문제 해결) */
-  const TOWER_PEEK_SCHEDULE_MS = [1200, 5000, 10000]; // 탭 열림/렌더 시점 기준 3회 실행 시각
+  const TOWER_PEEK_SCHEDULE_MS = [1500, 6500, 16500]; // 탭 열림/렌더 시점 기준 3회 실행 시각 (열고 1.5초 · +5초 · +10초)
   const TOWER_PEEK_HOLD_MS = 1000;        // 미끄러져 나온 상태 유지
   const TOWER_PEEK_VISIBLE_PX = 40;       // 2단 책 왼쪽 끝이 화면 오른쪽 안쪽으로 들어오는 폭
   const TOWER_PEEK_MIN_SHIFT_PX = 40;     // 어떤 경우에도 최소 40px는 왼쪽으로 함께 밀리도록
@@ -3363,7 +3467,7 @@
     openModal(`
       <div class="modal-head" style="margin-bottom:6px;"><span style="font-size:11.5px;font-weight:700;color:var(--text-muted);">${b.isBookClub ? esc(b.clubName || '독서모임 도서') : '내 서재'}</span><button class="modal-close" aria-label="닫기">×</button></div>
       <div class="ba-hero">
-        <div class="ba-cover">${coverHTML(b)}</div>
+        <div class="ba-cover-wrap"><div class="ba-cover">${coverHTML(b)}</div>${doneStickerHTML(b)}</div>
         <div class="ba-meta" style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
           <div>
             <div class="ba-title" style="display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;row-gap:2px;">
@@ -4285,6 +4389,7 @@
       <div class="action-list">
         <button type="button" class="action-row" id="mGoal"><span>연간 독서 목표</span><span style="color:var(--text-muted);">${annualGoal}권</span></button>
         <button type="button" class="action-row" id="mTheme"><span>화면 테마</span><span style="color:var(--text-muted);">${isDark ? '다크' : '라이트'}</span></button>
+        <button type="button" class="action-row" id="mCalWeekStart"><span>달력 시작 요일</span><span id="mCalWeekStartVal" style="color:var(--text-muted);">${calWeekStart === 'mon' ? '월요일' : '일요일'}</span></button>
         <button type="button" class="action-row" id="mAddManual"><span>직접 책 추가</span></button>
         <button type="button" class="action-row" id="mMergeImport"><span>다른 앱 기록 가져오기</span><span style="color:var(--text-muted);font-size:11.5px;">JSON·CSV·TSV</span></button>
         <button type="button" class="action-row" id="mFillCovers"><span>빈 표지·책등 자동 채우기</span><span style="color:var(--text-muted);font-size:11.5px;">YES24·알라딘</span></button>
@@ -4298,6 +4403,14 @@
       if (isDark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem(STORAGE_KEY_THEME, 'light'); }
       else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem(STORAGE_KEY_THEME, 'dark'); }
       closeModal();
+    };
+    modalBox.querySelector('#mCalWeekStart').onclick = () => {
+      calWeekStart = calWeekStart === 'mon' ? 'sun' : 'mon';
+      try { localStorage.setItem(STORAGE_KEY_CAL_WEEK_START, calWeekStart); } catch {}
+      const _val = modalBox.querySelector('#mCalWeekStartVal');
+      if (_val) _val.textContent = calWeekStart === 'mon' ? '월요일' : '일요일';
+      renderCalendar();
+      showToast(calWeekStart === 'mon' ? '달력을 월요일부터 표시해요.' : '달력을 일요일부터 표시해요.');
     };
     modalBox.querySelector('#mAddManual').onclick = () => openManualBookModal('reading');
     modalBox.querySelector('#mMergeImport').onclick = () => openMergeImportModal();

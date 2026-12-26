@@ -413,6 +413,59 @@ def _fetch_json(url, timeout=5):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return _json_mod.loads(r.read().decode("utf-8"))
 
+_YES24_AUTHOR_YEAR_CACHE = {}
+
+def _yes24_author_birth_year(author_name, orig_title=""):
+    """Fallback birth year: Wikipedia/Wikidata is empty or only a decade ("1990년대 출생").
+    Read the YES24 product page author blurb (authorInfoGrp) for "YYYY년생" (e.g. 루시 스티즈 -> 1995년생)."""
+    nm = re.split(r'[·,/]', str(author_name or ''))[0].strip()
+    nm = re.sub(r'\s*(지음|글|저|엮음|옮김|역)$', '', nm).strip()
+    key = (nm + "||" + str(orig_title or "")).strip()
+    if key in _YES24_AUTHOR_YEAR_CACHE:
+        return _YES24_AUTHOR_YEAR_CACHE[key]
+    found = ""
+    try:
+        gids = []
+        if nm:
+            for dom in ("BOOK", "FOREIGN"):
+                try:
+                    items, _err = _yes24_search_domain(nm, dom, limit=4)
+                except Exception:
+                    items = []
+                for it in items or []:
+                    gid = str(it.get("id") or "")
+                    if gid and gid not in gids:
+                        gids.append(gid)
+                if gids:
+                    break
+        for gid in gids[:4]:
+            try:
+                r = SESSION.get(f"https://www.yes24.com/product/goods/{gid}", timeout=7)
+                if r.status_code != 200:
+                    continue
+                blocks = re.split(r'<div[^>]+class="authorInfoGrp', r.text)[1:]
+                for blk in blocks:
+                    m_name = re.search(r'class="author_name"[^>]*>(.*?)</div>', blk, re.S)
+                    name_txt = _strip_tags(m_name.group(1)) if m_name else ""
+                    toks = [t for t in re.split(r'\s+', nm) if len(t) >= 2]
+                    if nm and nm not in name_txt and not any(t in name_txt for t in toks):
+                        continue
+                    m_y = re.search(r'(\d{4})\s*년생', _strip_tags(blk))
+                    if m_y:
+                        y = int(m_y.group(1))
+                        if 1800 <= y <= 2020:
+                            found = str(y)
+                            break
+                if found:
+                    break
+            except Exception:
+                continue
+    except Exception:
+        found = ""
+    _YES24_AUTHOR_YEAR_CACHE[key] = found
+    return found
+
+
 def _lookup_author_meta(raw_name, orig_title=""):
     name = re.split(r'[·,/]', str(raw_name or ''))[0].strip()
     name = re.sub(r'\s*(지음|글|저|엮음|옮김|역)$', '', name).strip()
@@ -691,6 +744,16 @@ def _lookup_author_meta(raw_name, orig_title=""):
             awards_str = ""
     else:
         awards_str = ""
+
+    # 4) Fallback: Wikipedia/Wikidata gave no exact birth year (empty, or decade-only like "1990년대 출생")
+    #    -> read the YES24 author blurb for "YYYY년생" (e.g. 루시 스티즈 -> 1995년생).
+    if (not years) or ("년대" in years):
+        try:
+            _yes_y = _yes24_author_birth_year(name, orig_title)
+            if _yes_y:
+                years = f"{_yes_y}–"
+        except Exception:
+            pass
 
     parts = [x for x in (nat, gender, years) if x]
     res = {"name": name, "nationality": nat, "gender": gender, "years": years, "label": " · ".join(parts), "awards": awards_str}
