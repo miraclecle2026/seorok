@@ -688,6 +688,13 @@
   .cal-sum-marker svg { width: 13px; height: 13px; display: block; overflow: visible; }
   .cal-sum-marker.is-whale { width: 16px; }
   .cal-sum-marker.is-whale svg { width: 16px; height: 13px; }
+  /* 완독 스티커가 4개 이상일 때: 같은 모양끼리 한 그룹으로 묶어 살짝 겹쳐 한 줄로 정돈 (3개 이하·달력 본문 마커는 그대로) */
+  .cal-sum-markers.is-stacked { flex-wrap: nowrap; gap: 1px; --sum-ov: 7px; }
+  .cal-sum-markers .cal-sum-mgroup { display: inline-flex; align-items: center; justify-content: flex-start; flex: 0 0 auto; }
+  .cal-sum-markers.is-stacked .cal-sum-mgroup .cal-sum-marker { position: relative; }
+  .cal-sum-markers.is-stacked .cal-sum-mgroup .cal-sum-marker + .cal-sum-marker { margin-left: calc(-1 * var(--sum-ov, 7px)); filter: drop-shadow(-1px 0 0 rgba(255,255,255,0.98)) drop-shadow(0 0.5px 0.5px rgba(30,26,20,0.2)); }
+  .cal-sum-markers.is-stacked.is-tight { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 2px 1px 1px; margin-top: 0; }
+  .cal-sum-markers.is-stacked.is-tight::-webkit-scrollbar { display: none; }
   /* 캘린더 하단 요약 카드 스티커 모션 — #calMonthSummary 안에서만 (달력 본문 .cal-start-marker 는 그대로) */
   #calMonthSummary .cal-sum-marker.is-whale svg { transform-origin: 50% 65%; animation: calSumWhaleBob 2.2s ease-in-out infinite; }
   #calMonthSummary .cal-sum-marker.is-whale .whale-spout { transform-box: view-box; transform-origin: 13.0px 6.8px; animation: calSumWhaleSpout 1.6s ease-in-out infinite; }
@@ -1239,17 +1246,18 @@
     border-top: 1px solid var(--line-soft); display: flex; align-items: center; justify-content: space-between; min-height: 46px;
   }
   .action-row.danger { color: var(--danger); }
-  .qa3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .qa3-grid { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line-soft); padding-top: 6px; }
   .qa3-btn {
     display: inline-flex; align-items: center; justify-content: center;
-    height: 40px; padding: 0 6px; min-width: 0; white-space: nowrap;
-    border-radius: 999px; border: 1px solid #E3E1DA; background: var(--bg-soft); color: #2B2B28;
-    font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1;
+    border: 0; border-radius: 0; background: transparent; padding: 0 4px; min-height: 44px; min-width: 0;
+    font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap;
   }
-  .qa3-btn:active { transform: scale(0.97); opacity: 0.78; }
-  .qa3-btn.danger { background: #FDF4F3; border-color: rgba(184,58,58,0.26); color: #B83A3A; }
-  :root[data-theme="dark"] .qa3-btn { border-color: var(--line-mid); color: var(--text); }
-  :root[data-theme="dark"] .qa3-btn.danger { background: rgba(238,110,110,0.14); border-color: rgba(238,110,110,0.30); color: var(--danger); }
+  .qa3-btn:active { opacity: 0.45; }
+  .qa3-btn.danger { background: transparent; border: 0; color: #B83A3A; }
+  :root[data-theme="dark"] .qa3-btn { color: var(--text); }
+  :root[data-theme="dark"] .qa3-btn.danger { color: var(--danger); }
+  .qa3-ask { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; }
+  .qa3-confirm-btns { display: inline-flex; align-items: center; gap: 16px; flex: 0 0 auto; }
 
   .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
   .field-input, .field-textarea, .field-select {
@@ -2334,6 +2342,9 @@
               if (newKind === 'dot') el.classList.add('is-whale');
               el.innerHTML = calMarkerSVG(bestHex, book.id);
             });
+            // 모양이 바뀌었으면 4개 이상 묶음(겹침)도 다시 정렬
+            const _sumWrap = document.querySelector('#calMonthSummary .cal-sum-markers');
+            if (_sumWrap) layoutCalSumMarkers(_sumWrap);
           }
         } catch {}
       };
@@ -2408,6 +2419,66 @@
       return `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 9.5C9 12.2 8.2 14.3 6.8 15.8" stroke="${esc(c)}" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="9" cy="5.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="13.0" cy="9.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="9" cy="13.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="5.0" cy="9.0" r="3.1" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="9" cy="9" r="2.2" fill="${esc(c)}"/><circle cx="9" cy="9" r="0.9" fill="#FFFFFF" opacity="0.65"/></svg>`;
     }
     return `<svg viewBox="0 0 22 18" shape-rendering="geometricPrecision" aria-hidden="true"><g class="whale-spout"><path d="M13.0 6.8C12.7 4.3 11.2 3.4 10.2 4.2M13.0 6.8C13.3 4.3 14.8 3.4 15.8 4.2" fill="none" stroke="${esc(c)}" stroke-width="1.35" stroke-linecap="round"/><circle cx="9.8" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="16.2" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="13.0" cy="2.6" r="0.76" fill="${esc(c)}"/></g><path d="M20.5 13.0C20.5 7.6 15.2 6.4 10.8 7.6C7.2 8.6 5.6 10.8 4.5 10.2C3.8 8.2 2.4 7.0 1.4 7.6C1.2 9.0 2.4 10.2 2.8 10.9C1.6 11.8 1.5 13.2 2.6 13.6C3.8 13.5 4.6 12.2 5.6 12.6C7.4 15.8 11.6 16.8 16.0 16.4C19.2 16.1 20.5 14.8 20.5 13.0Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="round"/><path d="M9.2 15.4C13.0 16.6 17.5 16.2 19.6 14.4C17.2 14.8 12.6 14.6 9.2 15.4Z" fill="#DDE9F8"/><circle cx="16.6" cy="11.4" r="0.95" fill="#FFFFFF"/><circle cx="16.8" cy="11.4" r="0.5" fill="#1D3352"/></svg>`;
+  }
+
+  /* #calMonthSummary '완독' 카드 스티커 줄: 4개 이상이면 같은 모양끼리 한 그룹으로 묶어 살짝 겹쳐 한 줄로 (3개 이하는 기존 그대로) */
+  function _calSumKindOf(el) {
+    if (el.classList.contains('is-whale')) return 'whale';
+    if (el.classList.contains('is-sprout')) return 'sprout';
+    if (el.classList.contains('is-sparkle')) return 'sparkle';
+    if (el.classList.contains('is-ribbon')) return 'ribbon';
+    return 'other';
+  }
+  function layoutCalSumMarkers(wrap) {
+    if (!wrap) return;
+    const items = [...wrap.querySelectorAll('.cal-sum-marker')];
+    const wasStacked = wrap.classList.contains('is-stacked');
+    wrap.classList.remove('is-stacked', 'is-tight');
+    if (items.length < 4) {
+      if (wrap.querySelector('.cal-sum-mgroup')) {
+        wrap.innerHTML = '';
+        items.forEach(el => { el.style.zIndex = ''; wrap.appendChild(el); });
+      }
+      return;
+    }
+    const groups = [];
+    const byKind = new Map();
+    items.forEach(el => {
+      const k = _calSumKindOf(el);
+      let g = byKind.get(k);
+      if (!g) { g = { kind: k, els: [] }; byKind.set(k, g); groups.push(g); }
+      g.els.push(el);
+    });
+    const cur = [...wrap.children];
+    const curOk = wasStacked && cur.length === groups.length && cur.every((gEl, gi) => {
+      if (!gEl.classList.contains('cal-sum-mgroup')) return false;
+      const els = [...gEl.children];
+      return els.length === groups[gi].els.length && els.every((el, i) => el === groups[gi].els[i]);
+    });
+    if (!curOk) {
+      wrap.innerHTML = '';
+      groups.forEach(g => {
+        const gEl = document.createElement('span');
+        gEl.className = 'cal-sum-mgroup';
+        gEl.dataset.kind = g.kind;
+        g.els.forEach((el, i) => { el.style.zIndex = String(i + 1); gEl.appendChild(el); });
+        wrap.appendChild(gEl);
+      });
+    }
+    wrap.classList.add('is-stacked');
+    // 카드 폭을 실측해 한 줄에 넘치면 겹침 폭을 키워(--sum-ov) 한 줄에 맞추고, 그래도 넘치면 카드 안에서 가로 스크롤(is-tight)
+    wrap.style.removeProperty('--sum-ov');
+    const avail = wrap.clientWidth;
+    if (avail > 0) {
+      const totalAt = ov => groups.reduce((s, g, gi) => {
+        const w = g.kind === 'whale' ? 16 : 13;
+        return s + w + (g.els.length - 1) * (w - ov) + (gi ? 1 : 0);
+      }, 0);
+      let need = 7;
+      while (need < 11 && totalAt(need) > avail + 0.25) need += 0.5;
+      if (need > 7) wrap.style.setProperty('--sum-ov', need + 'px');
+      if (totalAt(need) > avail + 0.5) wrap.classList.add('is-tight');
+    }
   }
 
   /* ── 완독 스티커 (책 상세 팝업 표지 오른쪽 아래) ──
@@ -2638,6 +2709,7 @@
           `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>읽는 중</span></div><div class="cal-sum-val">${_readingCnt}<span class="u">권</span></div></div>` +
           _pagesCardHTML
         : _doneCardHTML + _pagesCardHTML;
+      layoutCalSumMarkers(_calSum.querySelector('.cal-sum-markers'));
     }
     grid.querySelectorAll('[data-jump-date]').forEach(el => el.onclick = () => {
       if (el.dataset.jumpDate) jumpCalToBookDate(el.dataset.jumpDate, el.dataset.jumpBookId);
@@ -3222,6 +3294,9 @@
             </div>`).join('');
         }
 
+        const quotesBlockHTML = allQs.length ? `<div class="fq-sub-head">기록한 구절 <span>${allQs.length}개</span></div>${quotesHTML}` : '';
+        // 카드형: 별점 5점 그리드 위 → 기록한 구절 아래 · 키워드별: #키워드 묶음 위 → 별점 5점 그리드 아래
+        const fqBodyHTML = (fqQuoteMode === 'kw' && allQs.length) ? quotesBlockHTML + fiveGridHTML : fiveGridHTML + quotesBlockHTML;
         fqBox.innerHTML = (fiveBooks.length || allQs.length) ? `
           <div class="fq-section">
             <div class="fq-head">
@@ -3231,8 +3306,7 @@
                 <button type="button" id="fqModeKw" class="${fqQuoteMode === 'kw' ? 'active' : ''}">키워드별</button>
               </div>` : ''}
             </div>
-            ${fiveGridHTML}
-            ${allQs.length ? `<div class="fq-sub-head">기록한 구절 <span>${allQs.length}개</span></div>${quotesHTML}` : ''}
+            ${fqBodyHTML}
           </div>` : '';
 
         const mc = fqBox.querySelector('#fqModeCard');
@@ -3405,6 +3479,11 @@
       if (_allQ.length > 0) spotQuoteId = pickRandomQuoteId(_allQ, spotQuoteId);
     }
     if (tab === 'tower') startTowerPeek(); else stopTowerPeek();
+    // 캘린더는 숨김 상태에서 먼저 그려질 수 있으므로, 탭이 보일 때 완독 스티커 겹침 폭을 다시 실측한다
+    if (tab === 'cal') {
+      const _sw = document.querySelector('#calMonthSummary .cal-sum-markers');
+      if (_sw) layoutCalSumMarkers(_sw);
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -4519,22 +4598,42 @@
     openModal(`
       <div class="modal-head"><h3 class="modal-title">${esc(b.title)}</h3><button class="modal-close" aria-label="닫기">×</button></div>
       <p style="font-family:var(--font-serif);font-size:13.5px;line-height:1.75;margin:0 0 14px;white-space:pre-wrap;user-select:text;-webkit-user-select:text;">${esc(q.text)}</p>
-      <div class="qa3-grid">
+      <div class="qa3-grid" id="qa3Grid"></div>
+    `);
+    const qaGrid = modalBox.querySelector('#qa3Grid');
+    const actionRowHTML = () => `
         <button type="button" class="qa3-btn" id="qaCopy"><span>문장 복사</span></button>
         ${readonly ? '' : '<button type="button" class="qa3-btn" id="qaEdit"><span>수정</span></button>'}
-        ${readonly ? '' : '<button type="button" class="qa3-btn danger" id="qaDel"><span>삭제</span></button>'}
-      </div>
-    `);
-    modalBox.querySelector('#qaCopy').onclick = () => {
-      const ta = document.createElement('textarea'); ta.value = q.text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch {}
-      ta.remove(); showToast(ok ? '문장을 복사했어요.' : '위 문장을 길게 눌러 복사해 주세요.');
+        ${readonly ? '' : '<button type="button" class="qa3-btn danger" id="qaDel"><span>삭제</span></button>'}`;
+    const bindActionRow = () => {
+      const copyBtn = qaGrid.querySelector('#qaCopy');
+      if (copyBtn) copyBtn.onclick = () => {
+        const ta = document.createElement('textarea'); ta.value = q.text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        let ok = false; try { ok = document.execCommand('copy'); } catch {}
+        ta.remove(); showToast(ok ? '문장을 복사했어요.' : '위 문장을 길게 눌러 복사해 주세요.');
+      };
+      const editBtn = qaGrid.querySelector('#qaEdit');
+      const delBtn = qaGrid.querySelector('#qaDel');
+      if (editBtn) editBtn.onclick = () => openAddQuoteModal(bookId, q);
+      if (delBtn) delBtn.onclick = () => {
+        // 인앱 확인 단계(피클 미니앱에서는 window.confirm이 항상 false이므로 모달 안에서 전환)
+        qaGrid.innerHTML = `
+          <span class="qa3-ask">정말 삭제할까요?</span>
+          <span class="qa3-confirm-btns">
+            <button type="button" class="qa3-btn" id="qaCancel"><span>아니요</span></button>
+            <button type="button" class="qa3-btn danger" id="qaConfirm"><span>예</span></button>
+          </span>`;
+        qaGrid.querySelector('#qaCancel').onclick = () => { qaGrid.innerHTML = actionRowHTML(); bindActionRow(); };
+        qaGrid.querySelector('#qaConfirm').onclick = () => {
+          const tb = books.find(x => x.id === bookId);
+          if (tb) tb.quotes = (tb.quotes || []).filter(x => x.id !== quoteId);
+          saveBooks(); closeModal(); renderAll(); showToast('구절을 삭제했어요.');
+        };
+      };
     };
-    const editBtn = modalBox.querySelector('#qaEdit');
-    const delBtn = modalBox.querySelector('#qaDel');
-    if (editBtn) editBtn.onclick = () => openAddQuoteModal(bookId, q);
-    if (delBtn) delBtn.onclick = () => { b.quotes = b.quotes.filter(x => x.id !== quoteId); saveBooks(); closeModal(); renderAll(); showToast('구절을 삭제했어요.'); };
+    qaGrid.innerHTML = actionRowHTML();
+    bindActionRow();
   }
 
   function showRandomQuote(withSound = false) {
