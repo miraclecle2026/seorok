@@ -1239,6 +1239,17 @@
     border-top: 1px solid var(--line-soft); display: flex; align-items: center; justify-content: space-between; min-height: 46px;
   }
   .action-row.danger { color: var(--danger); }
+  .qa3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .qa3-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 40px; padding: 0 6px; min-width: 0; white-space: nowrap;
+    border-radius: 999px; border: 1px solid #E3E1DA; background: var(--bg-soft); color: #2B2B28;
+    font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1;
+  }
+  .qa3-btn:active { transform: scale(0.97); opacity: 0.78; }
+  .qa3-btn.danger { background: #FDF4F3; border-color: rgba(184,58,58,0.26); color: #B83A3A; }
+  :root[data-theme="dark"] .qa3-btn { border-color: var(--line-mid); color: var(--text); }
+  :root[data-theme="dark"] .qa3-btn.danger { background: rgba(238,110,110,0.14); border-color: rgba(238,110,110,0.30); color: var(--danger); }
 
   .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
   .field-input, .field-textarea, .field-select {
@@ -4508,10 +4519,10 @@
     openModal(`
       <div class="modal-head"><h3 class="modal-title">${esc(b.title)}</h3><button class="modal-close" aria-label="닫기">×</button></div>
       <p style="font-family:var(--font-serif);font-size:13.5px;line-height:1.75;margin:0 0 14px;white-space:pre-wrap;user-select:text;-webkit-user-select:text;">${esc(q.text)}</p>
-      <div class="action-list">
-        <button type="button" class="action-row" id="qaCopy"><span>문장 복사</span></button>
-        ${readonly ? '' : '<button type="button" class="action-row" id="qaEdit"><span>수정</span></button>'}
-        ${readonly ? '' : '<button type="button" class="action-row danger" id="qaDel"><span>삭제</span></button>'}
+      <div class="qa3-grid">
+        <button type="button" class="qa3-btn" id="qaCopy"><span>문장 복사</span></button>
+        ${readonly ? '' : '<button type="button" class="qa3-btn" id="qaEdit"><span>수정</span></button>'}
+        ${readonly ? '' : '<button type="button" class="qa3-btn danger" id="qaDel"><span>삭제</span></button>'}
       </div>
     `);
     modalBox.querySelector('#qaCopy').onclick = () => {
