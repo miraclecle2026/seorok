@@ -212,6 +212,11 @@
     transition: transform 0.16s ease;
   }
   .shelf-book:active { transform: translateY(-4px) scale(0.98); }
+  /* 읽는 중 15일째부터 흐리게 (슬라이드바를 움직이면 원래 색으로 복원) */
+  .shelf-book.is-reading-stale {
+    opacity: 0.45; filter: saturate(0.35);
+    transition: opacity 0.35s ease, filter 0.35s ease, transform 0.16s ease;
+  }
   .shelf-book.is-near .shelf-book-cover {
     animation: nearPearlHalo 3.0s ease-in-out infinite;
     box-shadow: 0 0 10px 2px rgba(176, 182, 196, 0.50), 0 0 22px 5px rgba(210, 216, 228, 0.40), 0 6px 14px -4px rgba(0,0,0,0.22);
@@ -657,6 +662,50 @@
   /* ── Calendar View ── */
   .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; margin-bottom: 10px; }
   .cal-title { font-size: 16.1px; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+  /* 캘린더 달력 맨 아래 3칸 요약 카드 — 책탑 회색 통계 카드(.stat-cell)와 같은 토큰의 컴팩트 버전 (시안 B) */
+  .cal-month-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 14px; }
+  .cal-sum-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 7px 5px 6px; background: var(--bg-soft); border-radius: 8px; text-align: center; min-width: 0; color: var(--text); line-height: 1.25; }
+  .cal-sum-lbl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 3px; row-gap: 1px; margin-bottom: 2px; font-size: 9px; font-weight: 500; color: var(--text-muted); line-height: 1.3; }
+  .cal-sum-val { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cal-sum-val .u { font-size: 9px; font-weight: 700; margin-left: 1px; }
+  .cal-sum-markers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1px; min-width: 0; max-width: 100%; margin-top: 2px; }
+  .cal-sum-marker { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; flex: 0 0 auto; }
+  .cal-sum-marker svg { width: 13px; height: 13px; display: block; overflow: visible; }
+  .cal-sum-marker.is-whale { width: 16px; }
+  .cal-sum-marker.is-whale svg { width: 16px; height: 13px; }
+  /* 캘린더 하단 요약 카드 스티커 모션 — #calMonthSummary 안에서만 (달력 본문 .cal-start-marker 는 그대로) */
+  #calMonthSummary .cal-sum-marker.is-whale svg { transform-origin: 50% 65%; animation: calSumWhaleBob 2.2s ease-in-out infinite; }
+  #calMonthSummary .cal-sum-marker.is-whale .whale-spout { transform-box: view-box; transform-origin: 13.0px 6.8px; animation: calSumWhaleSpout 1.6s ease-in-out infinite; }
+  #calMonthSummary .cal-sum-marker.is-whale .whale-spout circle { transform-box: fill-box; transform-origin: center; animation: calSumDrop 1.6s ease-in-out infinite; }
+  #calMonthSummary .cal-sum-marker.is-whale .whale-spout circle:nth-of-type(1) { animation-delay: 0s; }
+  #calMonthSummary .cal-sum-marker.is-whale .whale-spout circle:nth-of-type(2) { animation-delay: 0.22s; }
+  #calMonthSummary .cal-sum-marker.is-whale .whale-spout circle:nth-of-type(3) { animation-delay: 0.44s; }
+  @keyframes calSumWhaleBob {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-0.7px) rotate(2deg); }
+  }
+  @keyframes calSumWhaleSpout {
+    0%, 100% { opacity: 0.75; transform: scale(0.9, 0.86); }
+    38% { opacity: 1; transform: scale(1.12, 1.2); }
+    55% { opacity: 1; transform: scale(1.02, 1.04); }
+    72% { opacity: 0.85; transform: scale(0.96, 0.92); }
+  }
+  @keyframes calSumDrop {
+    0%, 100% { opacity: 0.7; transform: translateY(0) scale(0.9); }
+    45% { opacity: 1; transform: translateY(-1.3px) scale(1.18); }
+  }
+  #calMonthSummary .cal-sum-marker.is-ribbon svg { transform-origin: 50% 50%; animation: calSumTwinkle 2.2s ease-in-out infinite; }
+  #calMonthSummary .cal-sum-marker.is-sparkle svg { transform-origin: 50% 50%; animation: calSumTwinkle 1.8s ease-in-out infinite; }
+  @keyframes calSumTwinkle {
+    0%, 100% { transform: scale(0.92); opacity: 0.65; filter: brightness(0.95); }
+    50% { transform: scale(1.12); opacity: 1; filter: brightness(1.2); }
+  }
+  #calMonthSummary .cal-sum-marker.is-sprout svg { transform-origin: 50% 50%; animation: calSumSpin 6s linear infinite; }
+  @keyframes calSumSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    #calMonthSummary .cal-sum-marker,
+    #calMonthSummary .cal-sum-marker * { animation: none !important; }
+  }
   .cal-controls { display: flex; align-items: center; gap: 6px; }
   .cal-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 2px; }
   .cal-toggle button { width: 19.6px; height: 19.6px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
@@ -808,16 +857,41 @@
     background: #232321; color: #FFFFFF; font-size: 9px; font-weight: 700; line-height: 15px;
     text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.25);
   }
-  .cal-day-pick-item {
-    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
-    padding: 9px 10px; border: 1px solid var(--line-soft); border-radius: 12px;
-    background: var(--bg-card); cursor: pointer;
+  /* ── 달력 여러 권 선택 팝업: 책 표지 썸네일 격자 ── */
+  .cal-pick-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px; margin-top: 4px; padding: 2px 1px 2px; align-items: start;
   }
-  .cal-day-pick-item + .cal-day-pick-item { margin-top: 8px; }
-  .cal-day-pick-cover { width: 38px; height: 54px; border-radius: 3px; overflow: hidden; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.12); background: var(--bg-soft); }
-  .cal-day-pick-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cal-day-pick-title { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
-  .cal-day-pick-sub { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
+  .cal-pick-card {
+    display: flex; flex-direction: column; align-items: stretch; gap: 7px;
+    width: 100%; min-width: 0; padding: 0; border: none; background: none;
+    text-align: left; cursor: pointer;
+  }
+  .cal-pick-card:active { transform: scale(0.96); opacity: 0.84; }
+  .cal-pick-thumb {
+    position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 5px; overflow: hidden;
+    background: var(--bg-soft);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  .cal-pick-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-pick-thumb .cal-cover-mini { padding: 8px 7px; font-size: 12.5px; line-height: 1.25; }
+  .cal-pick-card.is-foreign-start .cal-pick-thumb > img,
+  .cal-pick-card.is-foreign-start .cal-pick-thumb > .cal-cover-mini { opacity: 0.48; filter: saturate(0.7); }
+  .cal-pick-start {
+    position: absolute; top: 5px; left: 5px; z-index: 2;
+    padding: 2px 6px; border-radius: 999px;
+    font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.25;
+    color: #FFFFFF; white-space: nowrap;
+    border: 1.2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+  }
+  .cal-pick-title {
+    font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.34; letter-spacing: -0.01em;
+    word-break: keep-all; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cal-pick-sub { font-size: 10px; font-weight: 600; color: var(--text-muted); line-height: 1.3; margin-top: -3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cal-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cal-cover-mini {
     width: 100%; height: 100%; padding: 3px; display: flex; align-items: center; justify-content: center;
@@ -926,13 +1000,20 @@
   }
   .tower-stage.multi-col {
     display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-start;
-    gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+    gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
     scrollbar-width: none; touch-action: pan-x pan-y;
   }
   .tower-stage.multi-col::-webkit-scrollbar { display: none; }
   .tower-col {
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     gap: 1px; width: 100%; min-width: 0; flex: 0 0 100%; scroll-snap-align: center;
+    transition: transform 0.36s cubic-bezier(0.22, 0.8, 0.3, 1); will-change: transform;
+  }
+  /* 2단 이상일 때: 1단·2단(모든 단)이 함께 왼쪽으로 미끄러져 2단 책이 오른쪽 화면 안쪽으로 약 40px 보였다가 돌아오는 peek 힌트 */
+  .tower-stage.multi-col.peek-shift .tower-col { transform: translateX(var(--tower-peek-shift, -40px)); }
+  @media (prefers-reduced-motion: reduce) {
+    .tower-col { transition: none; }
+    .tower-stage.multi-col.peek-shift .tower-col { transform: none; }
   }
   .flat-book {
     border-radius: 2px; padding: 0 9px; display: flex; align-items: center; justify-content: space-between;
@@ -1370,6 +1451,7 @@
       <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div>
     </div>
     <div id="calGrid" class="cal-grid"></div>
+    <div class="cal-month-summary" id="calMonthSummary"></div>
   </section>
 
   <!-- VIEW 3: YEARLY TOWER & FULL SHELF -->
@@ -1591,6 +1673,8 @@
     b.isForeign = !!b.isForeign || /원서|외국도서/.test(String(b.genre || ''));
     b.yes24Id = String(b.yes24Id || '').replace(/[^0-9]/g, '');
     b.pinned = !!b.pinned;
+    const _pu = String(b.progressUpdatedAt || '').slice(0, 10);
+    b.progressUpdatedAt = /^\d{4}-\d{2}-\d{2}$/.test(_pu) ? _pu : '';
     if (Array.isArray(b.sources)) {
       b.sources = b.sources.map(s => String(s || '').trim()).filter(Boolean).map(s => s === '빌림' ? '지인 빌림' : s);
     } else if (typeof b.source === 'string' && b.source.trim()) {
@@ -1705,6 +1789,8 @@
   let calYear = new Date().getFullYear();
   let calMonth = new Date().getMonth();
   let calJumpTarget = null;
+  let calPickerReturnCtx = null; // 달력 썸네일 팝업 → 상세 팝업으로 들어온 경우, X로 되돌아올 정보 { dateKey, list, foreignStartKeys }
+  let calMemoModalOpen = false;  // 지금 열린 모달이 달력 상세(메모) 팝업인지
   let calShowTape = true;
   let calShowCover = true;
   let shelfHighlight = {}; // { '2026': 'fav' | '5star' | '' }
@@ -1867,6 +1953,23 @@
   }
 
   /* ── Render Home ── */
+  /* ── 읽는 중 15일째 흐림(진도가 멈춘 책) 판정 ── */
+  const READING_STALE_MIN_DAYS = 14; // 2주(14일)가 지나 15일째 되는 날부터 흐리게
+  function readingIdleDays(b, now = new Date()) {
+    const pu = String((b && b.progressUpdatedAt) || '').slice(0, 10);
+    const sd = String((b && b.startDate) || '').slice(0, 10);
+    const base = /^\d{4}-\d{2}-\d{2}$/.test(pu) ? pu : (/^\d{4}-\d{2}-\d{2}$/.test(sd) ? sd : '');
+    if (!base) return -1; // 기준일이 없으면 흐리게 처리하지 않음
+    const [y, m, d] = base.split('-').map(Number);
+    const start = new Date(y, m - 1, d);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.floor((today - start) / 86400000);
+  }
+  function isReadingStale(b) {
+    if (!b || b.status !== 'reading') return false;
+    return readingIdleDays(b) >= READING_STALE_MIN_DAYS;
+  }
+
   function renderHome() {
     const thisYear = new Date().getFullYear();
     const thisMonthStr = `${thisYear}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
@@ -1932,7 +2035,8 @@
               <div class="shelf-books">
                 ${group.map(b => {
                   const pct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
-                  return `<button type="button" class="shelf-book${pct >= 90 ? ' is-almost' : (pct >= 70 ? ' is-near' : '')}" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)}">
+                  const staleCls = isReadingStale(b) ? ' is-reading-stale' : '';
+                  return `<button type="button" class="shelf-book${pct >= 90 ? ' is-almost' : (pct >= 70 ? ' is-near' : '')}${staleCls}" data-book-id="${esc(b.id)}" aria-label="${esc(b.title)}">
                     <div class="shelf-book-title">${esc(b.title)}</div>
                     <div class="shelf-book-author">${esc(authorOnly(b.author))}</div>
                     <div class="shelf-book-cover">
@@ -2386,6 +2490,28 @@
     }).join('');
     const grid = document.getElementById('calGrid');
     grid.innerHTML = html;
+    // 달력 맨 아래 3칸 요약 카드(시안 B): 완독(+시작 마커) · 읽는 중 · 완독 쪽수
+    const _calSum = document.getElementById('calMonthSummary');
+    if (_calSum) {
+      const _ym = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+      const _monthEnd = fmt(new Date(calYear, calMonth + 1, 0));
+      const _doneBooks = books
+        .filter(b => b.status === 'done' && String(b.date || '').startsWith(_ym))
+        .sort((a, b) => String(a.startDate || a.date || '').localeCompare(String(b.startDate || b.date || '')));
+      const _doneCnt = _doneBooks.length;
+      const _readingCnt = books.filter(b => b.status === 'reading' && (!(b.startDate || b.date) || (b.startDate || b.date) <= _monthEnd)).length;
+      const _pagesSum = _doneBooks.reduce((s, b) => s + (Number(b.pages) || 0), 0);
+      const _markersHTML = _doneBooks.map(b => {
+        const _bc = barColorFor(b);
+        const _mk = calMarkerKind(_bc, b.id);
+        const _isWhale = _mk === 'dot';
+        return `<span class="cal-sum-marker is-${_mk}${_isWhale ? ' is-whale' : ''}" title="${esc(b.title || '')}">${calMarkerSVG(_bc, b.id)}</span>`;
+      }).join('');
+      _calSum.innerHTML =
+        `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>완독</span></div><div class="cal-sum-val">${_doneCnt}<span class="u">권</span></div>${_doneCnt ? `<div class="cal-sum-markers">${_markersHTML}</div>` : ''}</div>` +
+        `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>읽는 중</span></div><div class="cal-sum-val">${_readingCnt}<span class="u">권</span></div></div>` +
+        `<div class="cal-sum-card"><div class="cal-sum-lbl"><span>완독 쪽수</span></div><div class="cal-sum-val">${_pagesSum.toLocaleString()}<span class="u">쪽</span></div></div>`;
+    }
     grid.querySelectorAll('[data-jump-date]').forEach(el => el.onclick = () => {
       if (el.dataset.jumpDate) jumpCalToBookDate(el.dataset.jumpDate, el.dataset.jumpBookId);
       else openCalMemoModal(el.dataset.jumpBookId);
@@ -2411,6 +2537,7 @@
   }
 
   function jumpCalToBookDate(dateIso, bookId) {
+    calPickerReturnCtx = null;
     const m = String(dateIso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (!m) { if (bookId) openCalMemoModal(bookId); return; }
     calYear = parseInt(m[1], 10);
@@ -2424,35 +2551,37 @@
     if (list.length === 1) {
       const b0 = list[0];
       if (foreignStartKeys && foreignStartKeys.has(`${dateKey}::${b0.id}`) && b0.date) {
+        calPickerReturnCtx = null;
         jumpCalToBookDate(b0.date, b0.id);
       } else {
         openCalMemoModal(b0.id);
       }
       return;
     }
+    calPickerReturnCtx = null; // 이 그리드 팝업을 새로 열면 이전 복귀 컨텍스트는 버린다
     openModal(`<div class="modal-head">
       <h3 class="modal-title">${esc(formatKoDate(dateKey))} · ${list.length}권</h3>
       <button class="modal-close" type="button" aria-label="닫기">×</button>
     </div>
-    <div style="margin-top:4px;">
+    <div class="cal-pick-grid">
       ${list.map(b => {
         const isFS = Boolean(foreignStartKeys && foreignStartKeys.has(`${dateKey}::${b.id}`) && b.date);
-        return `<button type="button" class="cal-day-pick-item" data-pick-id="${esc(b.id)}"${isFS ? ` data-pick-jump="${esc(b.date)}"` : ''}>
-        <div class="cal-day-pick-cover"${isFS ? ' style="opacity:0.6;"' : ''}>${coverHTML(b, 'cal-cover-mini')}</div>
-        <div style="min-width:0;flex:1;">
-          <div class="cal-day-pick-title">${esc(b.title)}${isFS ? ` <span style="display:inline-block;margin-left:4px;padding:1px 5px;border-radius:999px;font-size:9px;font-weight:800;color:#fff;background:${esc(barColorFor(b))};vertical-align:middle;">START</span>` : ''}</div>
-          <div class="cal-day-pick-sub">${isFS ? `완독일로 이동 (${esc(b.date)})` : esc(authorOnly(b.author) || '')}</div>
-        </div>
+        return `<button type="button" class="cal-pick-card${isFS ? ' is-foreign-start' : ''}" data-pick-id="${esc(b.id)}"${isFS ? ` data-pick-jump="${esc(b.date)}"` : ''} aria-label="${esc(b.title)}${isFS ? ' · 완독일로 이동' : ''}">
+        <div class="cal-pick-thumb">${coverHTML(b, 'cal-cover-mini')}${isFS ? `<span class="cal-pick-start" style="background:${esc(barColorFor(b))};">START</span>` : ''}</div>
+        <div class="cal-pick-title">${esc(b.title)}</div>
+        ${isFS ? `<div class="cal-pick-sub">완독일 → ${esc(String(b.date || '').slice(5).replace('-', '.'))}</div>` : ''}
       </button>`;
       }).join('')}
     </div>`);
     modalBox.querySelectorAll('[data-pick-id]').forEach(btn => {
       btn.onclick = () => {
         if (btn.dataset.pickJump) {
+          calPickerReturnCtx = null;
           closeModal();
           jumpCalToBookDate(btn.dataset.pickJump, btn.dataset.pickId);
         } else {
-          openCalMemoModal(btn.dataset.pickId);
+          // 상세 팝업의 X를 누르면 이 날짜의 썸네일 팝업으로 다시 돌아오게 한다
+          openCalMemoModal(btn.dataset.pickId, { dateKey, list, foreignStartKeys });
         }
       };
     });
@@ -2474,7 +2603,7 @@
     return `rgba(220,218,212,${a})`;
   }
 
-  function openCalMemoModal(bookId) {
+  function openCalMemoModal(bookId, pickerReturnCtx) {
     const b = books.find(x => x.id === bookId); if (!b) return;
     const baseCol = b.color || '#A7C7E7';
     const noteBg = tintHex(baseCol, 0.80);
@@ -2514,6 +2643,10 @@
       </div>
       <div style="text-align:center;font-size:11px;color:var(--text-muted);margin-top:6px;">포스트잇을 꾹 눌러 원하는 위치로 옮겨 보세요</div>
     `);
+    calMemoModalOpen = true;
+    calPickerReturnCtx = pickerReturnCtx || null;
+    const _mcBtn = modalBox.querySelector('.modal-close');
+    if (_mcBtn) _mcBtn.onclick = closeCalMemoOrReturn;
     const wrap = document.getElementById('calPosterWrap');
     if (wrap) {
       wrap.querySelectorAll('.cal-sticker.is-draggable').forEach(el => {
@@ -2563,7 +2696,80 @@
   }
 
   /* ── Render Tower & Full Shelf ── */
+  /* 책탑 2단 이상 peek 힌트:
+     - 책탑 탭을 열고 1.2초 뒤 첫 peek, 5초·10초에 한 번씩 총 3회만 보여 주고 자동 종료
+     - 1단·2단(모든 .tower-col)이 함께 왼쪽으로 미끄러져, 2단에서 가장 왼쪽에 있는 책이 오른쪽 화면 안쪽으로 약 40px 보였다가 돌아옴
+     - 이동량은 2단에서 가장 왼쪽에 있는 책의 실제 좌표를 재서 계산 (책이 단 안에서 가운데 정렬돼 있어 고정값으론 안 보이던 문제 해결) */
+  const TOWER_PEEK_SCHEDULE_MS = [1200, 5000, 10000]; // 탭 열림/렌더 시점 기준 3회 실행 시각
+  const TOWER_PEEK_HOLD_MS = 1000;        // 미끄러져 나온 상태 유지
+  const TOWER_PEEK_VISIBLE_PX = 40;       // 2단 책 왼쪽 끝이 화면 오른쪽 안쪽으로 들어오는 폭
+  const TOWER_PEEK_MIN_SHIFT_PX = 40;     // 어떤 경우에도 최소 40px는 왼쪽으로 함께 밀리도록
+  let towerPeekTimers = [];
+  let towerPeekHoldTimer = null;
+  let towerPeekPaused = false;
+  function stopTowerPeek() {
+    towerPeekTimers.forEach(id => clearTimeout(id));
+    towerPeekTimers = [];
+    if (towerPeekHoldTimer) { clearTimeout(towerPeekHoldTimer); towerPeekHoldTimer = null; }
+    const st = document.getElementById('towerStage');
+    if (st) st.classList.remove('peek-shift');
+  }
+  function computeTowerPeekShift(st) {
+    const col2 = st.querySelectorAll('.tower-col')[1];
+    if (!col2) return 0;
+    const rightEdge = st.getBoundingClientRect().right; // overflow-x:auto 스크롤 컨테이너의 잘림 경계
+    let minLeft = Infinity;
+    col2.querySelectorAll('.flat-book').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) minLeft = Math.min(minLeft, r.left);
+    });
+    if (!Number.isFinite(minLeft)) return 0;
+    let shift = Math.round(Math.min(0, (rightEdge - TOWER_PEEK_VISIBLE_PX) - minLeft));
+    if (shift > -TOWER_PEEK_MIN_SHIFT_PX) shift = -TOWER_PEEK_MIN_SHIFT_PX; // 최소 40px는 함께 밀려 2단이 보이게
+    return shift < -400 ? 0 : shift; // 비정상 값 방어
+  }
+  function towerPeekOnce() {
+    const st = document.getElementById('towerStage');
+    const view = document.getElementById('viewTower');
+    if (!st || !view || towerPeekPaused || !view.classList.contains('active')) return;
+    if (towerView !== 'tower' || !st.classList.contains('multi-col')) return;
+    if (st.scrollLeft >= 20) return; // 첫 번째 단(1단) 위치일 때만
+    if (st.classList.contains('peek-shift')) { st.classList.remove('peek-shift'); return; } // 아직 나와 있으면 되돌리고 다음에 다시
+    const shift = computeTowerPeekShift(st);
+    if (!shift) return;
+    st.style.setProperty('--tower-peek-shift', `${shift}px`);
+    void st.offsetWidth; // 기준 위치를 먼저 반영해 transition이 살아나게 함
+    st.classList.add('peek-shift');
+    if (towerPeekHoldTimer) clearTimeout(towerPeekHoldTimer);
+    towerPeekHoldTimer = setTimeout(() => { st.classList.remove('peek-shift'); }, TOWER_PEEK_HOLD_MS);
+  }
+  function startTowerPeek() {
+    stopTowerPeek();
+    const st = document.getElementById('towerStage');
+    const view = document.getElementById('viewTower');
+    if (!st || !view || towerView !== 'tower' || !st.classList.contains('multi-col')) return; // 1단뿐이면 실행하지 않음
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    TOWER_PEEK_SCHEDULE_MS.forEach((ms, i) => {
+      towerPeekTimers.push(setTimeout(() => {
+        towerPeekTimers[i] = null;
+        towerPeekOnce();
+      }, ms));
+    });
+  }
+  (function bindTowerPeekPause() {
+    const st = document.getElementById('towerStage');
+    if (!st) return;
+    const pause = () => { towerPeekPaused = true; st.classList.remove('peek-shift'); };
+    const resume = () => { towerPeekPaused = false; };
+    st.addEventListener('pointerdown', pause, { passive: true });
+    st.addEventListener('touchstart', pause, { passive: true });
+    window.addEventListener('pointerup', resume, { passive: true });
+    window.addEventListener('pointercancel', resume, { passive: true });
+    window.addEventListener('touchend', resume, { passive: true });
+    window.addEventListener('touchcancel', resume, { passive: true });
+  })();
   function renderTower() {
+    stopTowerPeek();
     document.getElementById('tModeTower').classList.toggle('active', towerView === 'tower');
     document.getElementById('tModeAll').classList.toggle('active', towerView === 'all');
     document.getElementById('towerViewBody').style.display = towerView === 'tower' ? 'block' : 'none';
@@ -2609,14 +2815,13 @@
         stage.querySelectorAll('.flat-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
       } else {
         // Stack 1 holds oldest 20 books (bottom = #1 oldest), overflow stacks hold newest books.
-        // Reverse buckets so the active newest stack shows on screen 1, and swiping right reveals earlier stacks.
+        // 1단(가장 먼저 쌓은 탑)이 첫 화면에 보이고, 새 단(2단·3단)은 오른쪽 슬라이드로 나오도록 버킷 순서를 그대로 둔다.
         const asc = list.slice().reverse();
         const buckets = [];
         for (let c = 0; c < cols; c++) {
           const slice = asc.slice(c * 20, (c + 1) * 20).reverse();
           if (slice.length) buckets.push(slice);
         }
-        buckets.reverse();
         stage.innerHTML = buckets.map((colBooks, cIdx) => {
           return `<div class="tower-col">${colBooks.map((b, j) => renderFlatBook(b, cIdx * 100 + j)).join('')}</div>`;
         }).join('');
@@ -2634,7 +2839,9 @@
         stage.onscroll = () => {
           const cur = Math.min(cols, Math.max(1, Math.round(stage.scrollLeft / Math.max(1, stage.clientWidth)) + 1));
           hint.textContent = `← 좌우로 밀어서 ${cols}단 보기 (${cur}/${cols}) →`;
+          if (stage.scrollLeft >= 20) stage.classList.remove('peek-shift');
         };
+        startTowerPeek();
       } else {
         stage.onscroll = null;
       }
@@ -3069,6 +3276,7 @@
       const _allQ = books.flatMap(bk => (bk.quotes || []).map(q => ({ book: bk, q })));
       if (_allQ.length > 0) spotQuoteId = pickRandomQuoteId(_allQ, spotQuoteId);
     }
+    if (tab === 'tower') startTowerPeek(); else stopTowerPeek();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -3132,11 +3340,23 @@
   const backdrop = document.getElementById('modalBackdrop');
   const modalBox = document.getElementById('modalBox');
   function openModal(html) {
+    calMemoModalOpen = false;
     modalBox.innerHTML = html; backdrop.classList.add('open');
     const c = modalBox.querySelector('.modal-close'); if (c) c.onclick = closeModal;
   }
-  function closeModal() { backdrop.classList.remove('open'); modalBox.innerHTML = ''; }
-  backdrop.addEventListener('click', e => { if (e.target === backdrop) closeModal(); });
+  function closeModal() { calMemoModalOpen = false; calPickerReturnCtx = null; backdrop.classList.remove('open'); modalBox.innerHTML = ''; }
+  /* 달력 상세 팝업을 X/배경으로 닫을 때: 썸네일 팝업에서 들어왔으면 그 날짜의 썸네일 팝업으로 되돌아간다 */
+  function closeCalMemoOrReturn() {
+    if (calMemoModalOpen && calPickerReturnCtx) {
+      const ctx = calPickerReturnCtx;
+      calPickerReturnCtx = null;
+      calMemoModalOpen = false;
+      openCalDayPicker(ctx.dateKey, ctx.list, ctx.foreignStartKeys);
+      return;
+    }
+    closeModal();
+  }
+  backdrop.addEventListener('click', e => { if (e.target === backdrop) closeCalMemoOrReturn(); });
 
   function openBookActions(bookId) {
     const b = books.find(x => x.id === bookId); if (!b) return;
@@ -3227,10 +3447,21 @@
         });
       };
       let _lastSavedPct = b.pages > 0 ? Math.min(100, Math.round((b.currentPage / b.pages) * 100)) : (b.progressPct || 0);
+      let _freshSaveTimer = null;
+      // 슬라이드바를 움직이면 15일 흐림을 즉시 풀고 마지막 진도 갱신일을 오늘로 저장
+      const _markProgressFresh = () => {
+        b.progressUpdatedAt = todayStr();
+        document.querySelectorAll('.shelf-book').forEach(el => {
+          if (el.dataset.bookId === b.id) el.classList.remove('is-reading-stale');
+        });
+        clearTimeout(_freshSaveTimer);
+        _freshSaveTimer = setTimeout(() => saveBooks(), 180);
+      };
       const _commit = (silent) => {
         const pv = Math.max(0, Math.min(100, Number(_sl.value) || 0));
         if (pv === _lastSavedPct) return;
         _lastSavedPct = pv;
+        b.progressUpdatedAt = todayStr();
         if (b.pages > 0) b.currentPage = Math.round((pv/100)*b.pages);
         b.progressPct = pv;
         _sync(pv);
@@ -3238,8 +3469,8 @@
         renderHome();
         if (!silent) showToast(`${pv}%로 저장했어요.`);
       };
-      _sl.addEventListener('input', () => _sync(_sl.value));
-      _sl.addEventListener('change', () => _commit(false));
+      _sl.addEventListener('input', () => { _sync(_sl.value); _markProgressFresh(); });
+      _sl.addEventListener('change', () => { _markProgressFresh(); _commit(false); });
       _sl.addEventListener('pointerup', () => _commit(false));
       _sl.addEventListener('touchend', () => _commit(false));
     }
