@@ -3464,7 +3464,7 @@
       if (g && g !== '기타') return false;
       if (!String(bk.title || '').trim() || bk.title === '제목 없는 책') return false;
       return !recentlyTried(log[bk.id]);
-    }).slice(0, 4);
+    }).slice(0, 8);
     if (!targets.length) return;
     _genreRepairRunning = true;
     let fixed = 0;
