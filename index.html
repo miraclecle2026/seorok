@@ -692,13 +692,29 @@
   .cal-sum-marker svg { width: 13px; height: 13px; display: block; overflow: visible; }
   .cal-sum-marker.is-whale { width: 16px; }
   .cal-sum-marker.is-whale svg { width: 16px; height: 13px; }
-  /* 완독 스티커가 4개 이상일 때: 같은 모양끼리 한 그룹으로 묶어 살짝 겹쳐 한 줄로 정돈 (3개 이하·달력 본문 마커는 그대로) */
-  .cal-sum-markers.is-stacked { flex-wrap: nowrap; gap: 1px; --sum-ov: 7px; }
-  .cal-sum-markers .cal-sum-mgroup { display: inline-flex; align-items: center; justify-content: flex-start; flex: 0 0 auto; }
-  .cal-sum-markers.is-stacked .cal-sum-mgroup .cal-sum-marker { position: relative; }
-  .cal-sum-markers.is-stacked .cal-sum-mgroup .cal-sum-marker + .cal-sum-marker { margin-left: calc(-1 * var(--sum-ov, 7px)); filter: drop-shadow(-1px 0 0 rgba(255,255,255,0.98)) drop-shadow(0 0.5px 0.5px rgba(30,26,20,0.2)); }
-  .cal-sum-markers.is-stacked.is-tight { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 2px 1px 1px; margin-top: 0; }
-  .cal-sum-markers.is-stacked.is-tight::-webkit-scrollbar { display: none; }
+  /* 완독 스티커가 5개 이상일 때: 시작(완독) 순서 그대로 나열하고, 넘치면 아랫줄이 윗줄 위로 살짝 겹쳐 쌓인다 (4개 이하·달력 본문 마커는 그대로) */
+  /* 이번 달(3칸): 4개 고정 한 줄 → 5번째부터 아랫줄이 윗줄 위로 6px 겹쳐 */
+  .cal-sum-markers.is-grid4 {
+    display: grid; grid-template-columns: repeat(4, auto);
+    justify-content: center; justify-items: center; align-items: center;
+    column-gap: 1px; row-gap: 0; max-width: 100%; margin-top: 2px;
+  }
+  .cal-sum-markers.is-grid4 .cal-sum-marker { position: relative; }
+  .cal-sum-markers.is-grid4 .cal-sum-marker.is-under { margin-top: -6px; }
+  /* 이전 달(2칸): '완독 쪽수' 박스에 닿기 전까지 한 줄로 끝까지 채우고, 넘치는 마커부터 아랫줄로 넘어가 겹쳐 쌓인다 */
+  .cal-month-summary.is-other-month .cal-sum-card.is-sum-done .cal-sum-markers.is-grid-other {
+    flex-wrap: wrap; justify-content: flex-start; align-items: center;
+    gap: 0 1px; overflow-x: visible; overflow-y: visible;
+    padding: 1px 2px 0; align-content: flex-start;
+  }
+  .cal-sum-markers.is-grid-other .cal-sum-marker { position: relative; }
+  .cal-sum-markers.is-grid-other .cal-sum-marker.is-under { margin-top: -6px; }
+  /* 첫 번째가 맨 바닥, 아랫줄이 위로 쌓이며 앞(z↑) — 아랫줄 마커 윗둘레에 흰 다이컷 테두리 */
+  .cal-sum-markers.is-front-low .cal-sum-marker { z-index: 1; }
+  .cal-sum-markers.is-front-low .cal-sum-marker.is-under {
+    z-index: 2;
+    filter: drop-shadow(0 -1.15px 0 rgba(255,255,255,0.98)) drop-shadow(0 0.6px 0.7px rgba(30,26,20,0.24));
+  }
   /* 캘린더 하단 요약 카드 스티커 모션 — #calMonthSummary 안에서만 (달력 본문 .cal-start-marker 는 그대로) */
   #calMonthSummary .cal-sum-marker.is-whale svg { transform-origin: 50% 65%; animation: calSumWhaleBob 2.2s ease-in-out infinite; }
   #calMonthSummary .cal-sum-marker.is-whale .whale-spout { transform-box: view-box; transform-origin: 13.0px 6.8px; animation: calSumWhaleSpout 1.6s ease-in-out infinite; }
@@ -2429,64 +2445,44 @@
     return `<svg viewBox="0 0 22 18" shape-rendering="geometricPrecision" aria-hidden="true"><g class="whale-spout"><path d="M13.0 6.8C12.7 4.3 11.2 3.4 10.2 4.2M13.0 6.8C13.3 4.3 14.8 3.4 15.8 4.2" fill="none" stroke="${esc(c)}" stroke-width="1.35" stroke-linecap="round"/><circle cx="9.8" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="16.2" cy="4.2" r="0.82" fill="${esc(c)}"/><circle cx="13.0" cy="2.6" r="0.76" fill="${esc(c)}"/></g><path d="M20.5 13.0C20.5 7.6 15.2 6.4 10.8 7.6C7.2 8.6 5.6 10.8 4.5 10.2C3.8 8.2 2.4 7.0 1.4 7.6C1.2 9.0 2.4 10.2 2.8 10.9C1.6 11.8 1.5 13.2 2.6 13.6C3.8 13.5 4.6 12.2 5.6 12.6C7.4 15.8 11.6 16.8 16.0 16.4C19.2 16.1 20.5 14.8 20.5 13.0Z" fill="${esc(c)}" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="round"/><path d="M9.2 15.4C13.0 16.6 17.5 16.2 19.6 14.4C17.2 14.8 12.6 14.6 9.2 15.4Z" fill="#DDE9F8"/><circle cx="16.6" cy="11.4" r="0.95" fill="#FFFFFF"/><circle cx="16.8" cy="11.4" r="0.5" fill="#1D3352"/></svg>`;
   }
 
-  /* #calMonthSummary '완독' 카드 스티커 줄: 4개 이상이면 같은 모양끼리 한 그룹으로 묶어 살짝 겹쳐 한 줄로 (3개 이하는 기존 그대로) */
-  function _calSumKindOf(el) {
-    if (el.classList.contains('is-whale')) return 'whale';
-    if (el.classList.contains('is-sprout')) return 'sprout';
-    if (el.classList.contains('is-sparkle')) return 'sparkle';
-    if (el.classList.contains('is-ribbon')) return 'ribbon';
-    return 'other';
-  }
+  /* #calMonthSummary '완독' 카드 스티커 줄: 시작(완독) 순서 그대로 나열하고, 5개 이상이면 아랫줄이 윗줄 위로 겹쳐 쌓인다 (첫 번째가 맨 바닥, 위로 쌓기) */
   function layoutCalSumMarkers(wrap) {
     if (!wrap) return;
-    const items = [...wrap.querySelectorAll('.cal-sum-marker')];
-    const wasStacked = wrap.classList.contains('is-stacked');
-    wrap.classList.remove('is-stacked', 'is-tight');
-    if (items.length < 4) {
-      if (wrap.querySelector('.cal-sum-mgroup')) {
-        wrap.innerHTML = '';
-        items.forEach(el => { el.style.zIndex = ''; wrap.appendChild(el); });
+    wrap.classList.remove('is-grid4', 'is-grid-other', 'is-front-low');
+    const sum = wrap.closest('#calMonthSummary');
+    const other = !!(sum && sum.classList.contains('is-other-month'));
+    const items = [...wrap.querySelectorAll(':scope > .cal-sum-marker')];
+    items.forEach(el => { el.classList.remove('is-under'); el.removeAttribute('data-row'); el.style.marginTop = ''; });
+    if (items.length < 5) return;
+    if (!other) {
+      wrap.classList.add('is-grid4');
+      items.forEach((el, i) => {
+        el.dataset.row = String(Math.floor(i / 4) + 1);
+        if (i >= 4) el.classList.add('is-under');
+      });
+    } else {
+      wrap.classList.add('is-grid-other');
+      items.forEach(el => { el.dataset.row = '1'; });
+      // 카드가 '완독 쪽수' 박스 앞 최대 폭에서 줄바꿈된 뒤, 둘째 줄부터는 윗줄 위로 끌어올려 겹친다
+      for (let pass = 0; pass < 4; pass++) {
+        const tops = items.map(el => el.getBoundingClientRect().top);
+        const base = tops[0];
+        let changed = false;
+        items.forEach((el, i) => {
+          const under = tops[i] > base + 2;
+          if (under !== el.classList.contains('is-under')) { el.classList.toggle('is-under', under); changed = true; }
+        });
+        if (!changed) break;
       }
-      return;
-    }
-    const groups = [];
-    const byKind = new Map();
-    items.forEach(el => {
-      const k = _calSumKindOf(el);
-      let g = byKind.get(k);
-      if (!g) { g = { kind: k, els: [] }; byKind.set(k, g); groups.push(g); }
-      g.els.push(el);
-    });
-    const cur = [...wrap.children];
-    const curOk = wasStacked && cur.length === groups.length && cur.every((gEl, gi) => {
-      if (!gEl.classList.contains('cal-sum-mgroup')) return false;
-      const els = [...gEl.children];
-      return els.length === groups[gi].els.length && els.every((el, i) => el === groups[gi].els[i]);
-    });
-    if (!curOk) {
-      wrap.innerHTML = '';
-      groups.forEach(g => {
-        const gEl = document.createElement('span');
-        gEl.className = 'cal-sum-mgroup';
-        gEl.dataset.kind = g.kind;
-        g.els.forEach((el, i) => { el.style.zIndex = String(i + 1); gEl.appendChild(el); });
-        wrap.appendChild(gEl);
+      const rowTops = [];
+      items.forEach(el => {
+        const t = Math.round(el.getBoundingClientRect().top);
+        let ri = rowTops.findIndex(x => Math.abs(x - t) <= 2);
+        if (ri < 0) { rowTops.push(t); ri = rowTops.length - 1; }
+        el.dataset.row = String(ri + 1);
       });
     }
-    wrap.classList.add('is-stacked');
-    // 카드 폭을 실측해 한 줄에 넘치면 겹침 폭을 키워(--sum-ov) 한 줄에 맞추고, 그래도 넘치면 카드 안에서 가로 스크롤(is-tight)
-    wrap.style.removeProperty('--sum-ov');
-    const avail = wrap.clientWidth;
-    if (avail > 0) {
-      const totalAt = ov => groups.reduce((s, g, gi) => {
-        const w = g.kind === 'whale' ? 16 : 13;
-        return s + w + (g.els.length - 1) * (w - ov) + (gi ? 1 : 0);
-      }, 0);
-      let need = 7;
-      while (need < 11 && totalAt(need) > avail + 0.25) need += 0.5;
-      if (need > 7) wrap.style.setProperty('--sum-ov', need + 'px');
-      if (totalAt(need) > avail + 0.5) wrap.classList.add('is-tight');
-    }
+    wrap.classList.add('is-front-low');
   }
 
   /* ── 완독 스티커 (책 상세 팝업 표지 오른쪽 아래) ──
