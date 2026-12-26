@@ -1337,6 +1337,10 @@
     box-shadow: 0 8px 24px rgba(0,0,0,0.22); z-index: 200; display: none; white-space: nowrap;
   }
   .toast.show { display: block; }
+  .toast.toast-wrap {
+    width: max-content; max-width: calc(100vw - 32px); white-space: normal;
+    word-break: keep-all; text-align: center; line-height: 1.45;
+  }
   .helper-link { font-size: 12px; color: var(--text-muted); text-decoration: underline; padding: 6px 0; }
 
   /* ── New 〈인생책장〉 polish upgrades ── */
@@ -1973,11 +1977,11 @@
   function saveAwards() {
     try { localStorage.setItem(STORAGE_KEY_AWARDS, JSON.stringify(awardsMap)); } catch {}
   }
-  function showToast(msg) {
+  function showToast(msg, ms, wrap) {
     const el = document.getElementById('toast');
-    el.textContent = msg; el.classList.add('show');
+    el.textContent = msg; el.classList.toggle('toast-wrap', !!wrap); el.classList.add('show');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    showToast._t = setTimeout(() => el.classList.remove('show'), ms || 2200);
   }
 
   function authorOnly(s) {
@@ -3459,12 +3463,13 @@
       const t = Date.parse(rec.date);
       return !isNaN(t) && (Date.now() - t) < 7 * 24 * 3600 * 1000;
     };
-    const targets = books.filter(bk => {
+    const isRepairTarget = (bk) => {
       const g = String(bk.genre || '').trim();
       if (g && g !== '기타') return false;
       if (!String(bk.title || '').trim() || bk.title === '제목 없는 책') return false;
       return !recentlyTried(log[bk.id]);
-    }).slice(0, 8);
+    };
+    const targets = books.filter(isRepairTarget).slice(0, 8);
     if (!targets.length) return;
     _genreRepairRunning = true;
     let fixed = 0;
@@ -3493,7 +3498,9 @@
       if (fixed > 0) {
         saveBooks();
         if (!document.getElementById('modalBackdrop').classList.contains('open')) renderAll();
-        showToast(`분류를 YES24에서 ${fixed}권 채웠어요.`);
+        const remain = books.filter(isRepairTarget).length;
+        if (remain > 0) showToast(`분류 ${fixed}권 채웠어요 · 남은 ${remain}권은 새로고침하면 이어서 채워요`, 4200, true);
+        else showToast(`분류를 YES24에서 ${fixed}권 채웠어요.`);
       }
     } finally { _genreRepairRunning = false; }
   }
