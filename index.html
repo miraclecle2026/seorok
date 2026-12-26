@@ -34,6 +34,8 @@
     --accent: #181818;
     --accent-inv: #FFFFFF;
     --danger: #C94040;
+    --sun-red: #C83737;
+    --sun-red-soft: rgba(200,55,55,0.42);
     --shadow-cover: 0 6px 18px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
     --shadow-sheet: 0 18px 48px rgba(0, 0, 0, 0.18);
     --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -54,6 +56,8 @@
     --accent: #F2F2EE;
     --accent-inv: #141414;
     --danger: #EE6E6E;
+    --sun-red: var(--danger);
+    --sun-red-soft: rgba(238,110,110,0.46);
     --shadow-cover: 0 8px 22px rgba(0, 0, 0, 0.5);
     --shadow-sheet: 0 20px 50px rgba(0, 0, 0, 0.65);
   }
@@ -799,6 +803,7 @@
     font-size: 10px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em;
   }
   .cal-dow div { padding-left: 3px; }
+  .cal-dow div.is-sun { color: var(--sun-red); font-weight: 700; }
     @keyframes calSlideL { from { opacity: 0.45; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
   @keyframes calSlideR { from { opacity: 0.45; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
   #calGrid.slide-l { animation: calSlideL 0.22s ease; }
@@ -852,11 +857,14 @@
   }
   .cal-day.other .cal-day-num { color: var(--line-mid); }
   .cal-day.today .cal-day-num { background: var(--text); color: var(--accent-inv); font-weight: 700; }
-  .cal-day.is-hol .cal-day-num { color: #C83737; font-weight: 600; }
-  .cal-day.is-hol.today .cal-day-num { background: #C83737; color: #FFFFFF; }
-  .cal-day.is-hol.other .cal-day-num { color: rgba(200,55,55,0.42); }
-  .cal-hol-lbl { position: absolute; top: 18px; left: 0; right: 0; z-index: 5; font-size: 7.5px; line-height: 1.05; color: #C83737; font-weight: 600; letter-spacing: -0.04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-  .cal-day.other .cal-hol-lbl { color: rgba(200,55,55,0.42); }
+  .cal-day.is-hol .cal-day-num { color: var(--sun-red); font-weight: 600; }
+  .cal-day.is-hol.today .cal-day-num { background: var(--sun-red); color: #FFFFFF; }
+  .cal-day.is-hol.other .cal-day-num { color: var(--sun-red-soft); }
+  /* 일요일 줄: 요일 헤더 '일'과 모든 일요일 날짜 숫자를 공휴일과 같은 톤의 빨간색으로. 오늘(.today) 동그라미 안 글씨는 기존 오늘 색(흰색) 유지 */
+  .cal-day.is-sun:not(.today) .cal-day-num { color: var(--sun-red); font-weight: 600; }
+  .cal-day.is-sun.other:not(.today) .cal-day-num { color: var(--sun-red-soft); }
+  .cal-hol-lbl { position: absolute; top: 18px; left: 0; right: 0; z-index: 5; font-size: 7.5px; line-height: 1.05; color: var(--sun-red); font-weight: 600; letter-spacing: -0.04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .cal-day.other .cal-hol-lbl { color: var(--sun-red-soft); }
   .cal-covers { position: relative; z-index: 4; display: flex; flex-direction: column; gap: 3px; align-items: center; margin-top: 10px; }
   .cal-cover {
     position: relative; z-index: 4;
@@ -2518,7 +2526,7 @@
     const firstDay = new Date(calYear, calMonth, 1);
     const startOffset = calWeekStart === 'mon' ? (firstDay.getDay() + 6) % 7 : firstDay.getDay(); // 월요일 시작(월=0…일=6) 또는 일요일 시작(일=0…토=6)
     const _calDowEl = document.querySelector('.cal-dow');
-    if (_calDowEl) _calDowEl.innerHTML = (calWeekStart === 'mon' ? ['월','화','수','목','금','토','일'] : ['일','월','화','수','목','금','토']).map(w => `<div>${w}</div>`).join('');
+    if (_calDowEl) _calDowEl.innerHTML = (calWeekStart === 'mon' ? ['월','화','수','목','금','토','일'] : ['일','월','화','수','목','금','토']).map(w => `<div${w === '일' ? ' class="is-sun"' : ''}>${w}</div>`).join('');
     const startDateObj = new Date(calYear, calMonth, 1 - startOffset);
     const today = todayStr();
     const p = n => String(n).padStart(2, '0');
@@ -2675,7 +2683,8 @@
                 : `<div class="cal-covers">${list.map(renderCalBook).join('')}</div>`)
             : `<div class="cal-dot-row">${list.map(b => `<button type="button" class="cal-dot" data-book-id="${esc(b.id)}" style="background:${esc(b.color)}"></button>`).join('')}</div>`;
           const hol = KR_HOLIDAYS[d.key] || '';
-          return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}${hol ? ' is-hol' : ''}" data-cal-day="${esc(d.key)}"><div class="cal-day-head"><div class="cal-day-num">${p(d.date.getDate())}</div></div>${hol ? `<div class="cal-hol-lbl" title="${esc(hol)}">${esc(hol)}</div>` : ''}${inner}</div>`;
+          const isSun = d.date.getDay() === 0; // 일요일 시작(sun)→1열, 월요일 시작(mon)→7열이어도 실제 일요일에만
+          return `<div class="cal-day${d.other ? ' other' : ''}${d.today ? ' today' : ''}${hol ? ' is-hol' : ''}${isSun ? ' is-sun' : ''}" data-cal-day="${esc(d.key)}"><div class="cal-day-head"><div class="cal-day-num">${p(d.date.getDate())}</div></div>${hol ? `<div class="cal-hol-lbl" title="${esc(hol)}">${esc(hol)}</div>` : ''}${inner}</div>`;
         }).join('')}
       </div>`;
     }).join('');
