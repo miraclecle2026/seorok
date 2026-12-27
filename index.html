@@ -74,7 +74,7 @@
     font-size: 14px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: hidden; overflow-x: clip; /* clip: 가로 넘침만 자르고(스크롤 컨테이너를 만들지 않아) position:sticky 유지 */
   }
 
   button, input, textarea, select { font-family: inherit; color: inherit; }
@@ -97,6 +97,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 4px 0 14px;
+    position: sticky; top: 0; z-index: 45; background: var(--bg);
   }
   .brand { display: flex; flex-direction: column; gap: 1px; }
   .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
@@ -111,6 +112,18 @@
 
   .view { display: none; }
   .view.active { display: block; }
+
+  /* ── Sticky 탭 헤더: .topbar 아래로 탭별 머리 영역을 스크롤 중에도 상단 고정 (배경 불투명 + 얇은 구분선) ── */
+  .tab-stick {
+    position: sticky; top: var(--topbar-stick-h, 62px); z-index: 35;
+    display: flow-root; background: var(--bg);
+  }
+  .tab-stick > :last-child { margin-bottom: 0; }
+  /* 고정 헤더 아래 콘텐츠 간격은 스크롤 전과 똑같이 유지 */
+  #stickHome + .reading-section { margin-top: 18px; }
+  #viewTower .tower-meta { margin-top: 12px; }
+  /* 목록 탭: 검색·정렬·필터 칩 줄 아래 얇은 하단 구분선 */
+  #stickAward { padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
 
   .sec-head {
     display: flex;
@@ -1223,6 +1236,40 @@
     stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
   }
 
+  /* ── 판권지 낙관: '책탑 > 전체 책장'·'목록' 하단(중앙 정렬) + 설정 모달 맨 아랫줄 오른쪽 ── */
+  .app-colophon {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    margin: 28px 0 0; padding: 0;
+    text-align: center;
+    user-select: none; -webkit-user-select: none;
+  }
+  .colophon-seal {
+    flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 14px; height: 20px; border-radius: 2px; background: #A53A30; color: #FCF8E8;
+    font-family: 'Hahmlet', 'Noto Serif KR', Georgia, serif; font-weight: 700; font-size: 8px; line-height: 1;
+    box-shadow: inset 0 0 0 1px rgba(252, 248, 232, 0.30);
+    pointer-events: none;
+  }
+  .colophon-seal span { display: block; line-height: 1.02; }
+  .colophon-text {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.02em; line-height: 1;
+    color: var(--text-muted); white-space: nowrap;
+  }
+  /* 설정 모달 맨 아랫줄: 왼쪽 '기록 전체 초기화' + 오른쪽 끝 판권지 낙관 (같은 수평 라인) */
+  .settings-reset-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-top: 1px solid var(--line-soft);
+    padding: 0 2px;
+  }
+  .settings-reset-row .action-row {
+    width: auto; flex: 0 1 auto; border-top: 0; padding: 14px 8px 14px 0;
+  }
+  .colophon-inline {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 0 8px 8px;
+    user-select: none; -webkit-user-select: none; pointer-events: none;
+  }
+
   /* ── Modal / Sheet ── */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.36);
@@ -1514,24 +1561,27 @@
   .sr-confirm-cover { width: 52px; height: 74px; border-radius: 3px; object-fit: cover; flex-shrink: 0; background: var(--line-soft); box-shadow: 0 3px 10px rgba(0,0,0,0.14); }
   .cal-toggle button.active { background: var(--accent); color: var(--accent-inv); border-radius: 5px; }
 
-  /* ── Secret book-counting 3D coverflow (책탑 메타 줄 오른쪽 끝 책갈피 책 아이콘 → 전체 화면) ── */
+  /* ── Secret book-counting 3D coverflow (책탑 메타 줄 오른쪽 끝 미니멀 별 아이콘 → 전체 화면) ── */
   .bc-secret {
+    position: relative;
     width: 36px; height: 36px; margin: -10px -9px -10px 0;
     display: inline-flex; align-items: center; justify-content: center;
-    color: var(--text-muted); background: none; border: none; padding: 0;
+    color: #111111; background: none; border: none; padding: 0;
     cursor: pointer; border-radius: 10px;
     transition: color .15s ease, transform .15s ease;
   }
-  .bc-secret svg { width: 18px; height: 22px; display: block; }
-  .bc-secret svg .bc-ribbon { transform-box: fill-box; transform-origin: 50% 0%; animation: bcRibbonFlutter 2.9s ease-in-out infinite; }
-  @keyframes bcRibbonFlutter {
-    0%, 100% { transform: rotate(-5deg) skewX(1.5deg); }
-    50% { transform: rotate(6deg) skewX(-1.5deg); }
+  :root[data-theme="dark"] .bc-secret { color: #F3F1EA; } /* 다크 모드 흰 별 */
+  /* 터치 영역만 44×44 로 넓힘 (보이는 별 크기는 하단 탭 아이콘과 같은 19px) */
+  .bc-secret::after { content: ''; position: absolute; inset: -4px; }
+  .bc-secret svg { width: 19px; height: 19px; display: block; fill: currentColor; transform-origin: 50% 50%; animation: bcStarBreath 3s ease-in-out infinite; }
+  /* 별 하나가 천천히 숨 쉬듯: 크기 0.92 ↔ 1.04 · 투명도 0.55 ↔ 1.0 */
+  @keyframes bcStarBreath {
+    0%, 100% { transform: scale(0.92); opacity: 0.55; }
+    50% { transform: scale(1.04); opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bc-secret svg .bc-ribbon { animation: none; }
+    .bc-secret svg { animation: none; opacity: 1; transform: none; }
   }
-  .bc-secret:hover, .bc-secret:active { color: var(--text); }
   .bc-secret:active { transform: scale(0.92); }
   .bc-secret:focus-visible { outline: 2px solid var(--line-mid); outline-offset: 0; }
 
@@ -1558,7 +1608,7 @@
   .bc-close {
     position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
     width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
-    color: var(--bc-fg); font-size: 26px; font-weight: 300; line-height: 1; border-radius: 50%; opacity: .72;
+    color: var(--bc-fg); font-size: 26px; font-weight: 300; line-height: 1; border-radius: 50%; opacity: var(--bc-close-op, .72);
   }
   .bc-close:active { opacity: .45; }
   .bc-counter {
@@ -1578,6 +1628,14 @@
   @keyframes bcDetent { 0% { transform: scale(1.06); } 100% { transform: scale(1); } }
   .bc-num.detent .bc-num-in { animation: bcDetent 0.08s cubic-bezier(0.22, 0.9, 0.36, 1) both; }
   @media (prefers-reduced-motion: reduce) { .bc-num.detent .bc-num-in { animation: none; } }
+  /* # 숫자 모드: 상단 숫자 자리를 없애고, 드럼 창(큰 숫자)을 활성 책 표지 정중앙에 겹쳐 표시 + 책장은 화면 수직 중앙으로 */
+  .bc-overlay:not(.bc-stars-mode) .bc-counter { z-index: 250; pointer-events: none; will-change: transform; }
+  .bc-overlay:not(.bc-stars-mode) .bc-stage,
+  .bc-overlay:not(.bc-stars-mode) .bc-caption { will-change: transform; }
+  .bc-overlay:not(.bc-stars-mode) .bc-num {
+    color: var(--bc-num-col, #FFFFFF);
+    text-shadow: var(--bc-num-shadow, 0 2px 16px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.5));
+  }
   .bc-stage {
     position: relative; flex: 0 0 auto; width: 100%; max-width: 480px;
     height: calc(250px * var(--sf, 1.32)); --sf: 1.32;
@@ -1597,6 +1655,8 @@
   .bc-stars .bc-star { display: inline-block; width: 15px; text-align: center; }
   .bc-stars .bc-star.on { color: var(--bc-star-col, #6E6E6A); }
   .bc-stars .bc-star.off { color: var(--bc-star-empty, #D9D8D2); }
+  /* 숫자 모드(#)에서는 표지 위 작은 별점을 표시하지 않는다 — 큰 숫자·표지·책등만 깔끔하게 */
+  .bc-overlay:not(.bc-stars-mode) #bcStars { display: none !important; }
   .bc-stage:active { cursor: grabbing; }
   .bc-book { position: absolute; left: 50%; bottom: 0; width: 0; height: 100%; transform-origin: 0 100%; will-change: transform; }
   .bc-book .bc-cover, .bc-book .bc-spine { position: absolute; left: 0; bottom: 0; transform-origin: bottom center; will-change: transform, opacity; }
@@ -1640,14 +1700,14 @@
   .bc-fb-spine .bc-fb-seal span { display: block; line-height: 1.02; }
   .bc-caption {
     margin-top: 22px; max-width: 86%; min-height: 16px; padding: 0 12px; text-align: center;
-    font-size: 10.5px; color: var(--bc-mute); letter-spacing: -0.005em; line-height: 1.4; opacity: 0.8;
+    font-size: 10.5px; color: var(--bc-mute); letter-spacing: -0.005em; line-height: 1.4; opacity: var(--bc-cap-op, 0.8);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   /* ── 밤하늘 별 모드(★, 기본) — OLED 순수 블랙(#000000) · 숫자 자리에 큰 별 5개 · ★ | # 토글 ── */
   .bc-overlay.bc-stars-mode,
   :root[data-theme="dark"] .bc-overlay.bc-stars-mode {
     --bc-bg: #000000; --bc-fg: #F3F1EA; --bc-mute: #8A8A90; --bc-star-empty: #24242A;
-    background: #000000;
+    background: var(--bc-bg);
   }
   .bc-overlay.bc-stars-mode .bc-counter { -webkit-mask-image: none; mask-image: none; overflow: visible; }
   .bc-overlay.bc-stars-mode .bc-reel { opacity: 0 !important; visibility: hidden; }
@@ -1676,10 +1736,10 @@
   .bc-toggle button {
     width: 30px; height: 44px; padding: 0; border: none; background: none; cursor: pointer;
     font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 1;
-    color: var(--bc-fg); opacity: .30; transition: opacity .15s ease;
+    color: var(--bc-fg); opacity: var(--bc-toggle-off, .30); transition: opacity .15s ease;
   }
   .bc-toggle button.on { opacity: 1; }
-  .bc-toggle .sep { width: 1px; height: 10px; background: var(--bc-fg); opacity: .22; }
+  .bc-toggle .sep { width: 1px; height: 10px; background: var(--bc-fg); opacity: var(--bc-sep-op, .22); }
   @media (max-height: 700px) {
     .bc-overlay { --bc-num-h: 92px; --bc-num-fs: 92px; --bc-bigstar-fs: 34px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
     .bc-counter { margin-top: 10px; }
@@ -1720,13 +1780,13 @@
     </div>
     <div class="topbar-actions">
       <a class="icon-btn" href="https://hwajeong-bookclub.deed.page/" title="독모, 풍경 열기" aria-label="독모, 풍경 열기" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;"><span class="wind-sway">🎐</span></a>
-      <button class="icon-btn" id="btnMenu" title="설정 및 백업" aria-label="설정">⋯</button>
+      <button class="icon-btn" id="btnMenu" title="설정 및 백업" aria-label="설정"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.72 13.55Q18.72 13.55 18.72 13.55L18.42 14.53L17.98 15.45L17.4 16.3L17.03 16.7Q16.71 17.05 16.9 17.48L17.82 19.51Q18.05 20.03 17.58 20.34L17.03 20.7L16.43 21Q15.93 21.25 15.6 20.79L14.02 18.6Q14.02 18.6 14.02 18.6L14.02 18.6Q14.02 18.6 14.02 18.6L13.02 18.82L12 18.9L10.98 18.82L10.44 18.7Q9.98 18.6 9.71 18.98L8.4 20.79Q8.07 21.25 7.57 21L6.98 20.7L6.42 20.34Q5.95 20.03 6.18 19.51L7.29 17.05Q7.29 17.05 7.29 17.05L7.29 17.05Q7.29 17.05 7.29 17.05L6.6 16.3L6.02 15.45L5.58 14.53L5.42 14Q5.28 13.55 4.81 13.51L2.59 13.28Q2.02 13.22 1.99 12.66L1.95 12L1.99 11.34Q2.02 10.78 2.59 10.72L5.28 10.45Q5.28 10.45 5.28 10.45L5.28 10.45Q5.28 10.45 5.28 10.45L5.58 9.47L6.02 8.55L6.6 7.7L6.97 7.3Q7.29 6.95 7.1 6.52L6.18 4.49Q5.95 3.97 6.42 3.66L6.97 3.3L7.57 3Q8.07 2.75 8.4 3.21L9.98 5.4Q9.98 5.4 9.98 5.4L9.98 5.4Q9.98 5.4 9.98 5.4L10.98 5.18L12 5.1L13.02 5.18L13.56 5.3Q14.02 5.4 14.29 5.02L15.6 3.21Q15.93 2.75 16.43 3L17.03 3.3L17.58 3.66Q18.05 3.97 17.82 4.49L16.71 6.95Q16.71 6.95 16.71 6.95L16.71 6.95Q16.71 6.95 16.71 6.95L17.4 7.7L17.98 8.55L18.42 9.47L18.58 10Q18.72 10.45 19.19 10.49L21.41 10.72Q21.98 10.78 22.01 11.34L22.05 12L22.01 12.66Q21.98 13.22 21.41 13.28L18.72 13.55Q18.72 13.55 18.72 13.55Z"/><circle cx="12" cy="12" r="3.6"/></svg></button>
     </div>
   </header>
 
   <!-- VIEW 1: HOME -->
   <main id="viewHome" class="view active">
-    <section class="reading-section">
+    <div class="tab-stick" id="stickHome">
       <div class="sec-head">
         <h1 class="sec-title"><span style="color:#8C8B85;">내 독</span>서 <span style="color:#8C8B85;">기</span>록</h1>
         <div class="goal-box" id="goalBox" role="button" tabindex="0" aria-label="연간 목표 설정">
@@ -1736,7 +1796,8 @@
       </div>
 
       <div class="home-stats-strip" id="homeStatsStrip"></div>
-
+    </div>
+    <section class="reading-section">
       <div class="sub-head">
         <div class="sub-label">읽는 중 <span id="readingCount">0권</span></div>
         <button class="plus-btn" id="btnAddReading" aria-label="읽는 중인 책 추가">+</button>
@@ -1764,6 +1825,7 @@
 
   <!-- VIEW 2: CALENDAR -->
   <section id="viewCal" class="view">
+    <div class="tab-stick" id="stickCal">
     <div class="cal-head">
       <h1 class="cal-title" id="calTitle">2026년 12월</h1>
       <div class="cal-controls">
@@ -1782,12 +1844,14 @@
     <div class="cal-dow">
       <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
     </div>
+    </div>
     <div id="calGrid" class="cal-grid"></div>
     <div class="cal-month-summary" id="calMonthSummary"></div>
   </section>
 
   <!-- VIEW 3: YEARLY TOWER & FULL SHELF -->
   <section id="viewTower" class="view">
+    <div class="tab-stick" id="stickTower">
     <div class="sec-head">
       <div style="display:flex;align-items:center;gap:6px;">
         <button type="button" id="towerPrev" aria-label="이전 해" style="background:none;border:none;font-size:20px;color:var(--text-sub);padding:2px 6px;cursor:pointer;line-height:1;">‹</button>
@@ -1799,11 +1863,12 @@
         <button type="button" id="tModeAll">전체 책장</button>
       </div>
     </div>
+    </div>
 
     <div id="towerViewBody">
       <div class="tower-meta">
         <div>총 <strong id="towerCount">0</strong> · <span id="towerPages">0쪽</span></div>
-        <button type="button" class="bc-secret" id="btnBookCount" aria-label="완독한 책 세어 보기" title="책 세어 보기"><svg viewBox="0 0 18 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1.2" y="1" width="15.6" height="20" rx="2.4" stroke="currentColor" stroke-width="2"/><path class="bc-ribbon" d="M6.6 1.2H11.4V13.2L9 11.1L6.6 13.2Z" fill="currentColor"/></svg></button>
+        <button type="button" class="bc-secret" id="btnBookCount" aria-label="완독한 책 세어 보기" title="책 세어 보기"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M11.54 3.2 Q12 2.15 12.46 3.2 L14.39 7.57 Q14.85 8.63 15.99 8.74 L20.75 9.22 Q21.89 9.34 21.03 10.1 L17.47 13.28 Q16.61 14.05 16.86 15.17 L17.87 19.84 Q18.11 20.96 17.12 20.38 L12.99 17.98 Q12 17.4 11.01 17.98 L6.88 20.38 Q5.89 20.96 6.13 19.84 L7.14 15.17 Q7.39 14.05 6.53 13.28 L2.97 10.1 Q2.11 9.34 3.25 9.22 L8.01 8.74 Q9.15 8.63 9.61 7.57 Z"/></svg></button>
       </div>
       <div id="towerStage" class="tower-stage"></div>
       <div class="tower-stats-grid" id="towerStats"></div>
@@ -1816,11 +1881,17 @@
       </div>
       <div id="allShelfList"></div>
       <div id="allFavQuotesSection"></div>
+      <!-- 판권지 낙관: '전체 책장' 모드 스크롤 맨 아래에만 중앙 정렬로 노출 -->
+      <footer class="app-colophon" aria-label="서록 (書錄) 만듦 · 미라">
+        <span class="colophon-seal" aria-hidden="true"><span>書</span><span>錄</span></span>
+        <span class="colophon-text">만듦 · 미라</span>
+      </footer>
     </div>
   </section>
 
   <!-- VIEW 4: LIST (DATABASE) -->
   <section id="viewAward" class="view">
+    <div class="tab-stick" id="stickAward">
     <div class="sec-head">
       <h1 class="sec-title">목록</h1>
       <button type="button" class="plus-btn" id="btnListAdd" aria-label="책 추가">+</button>
@@ -1839,8 +1910,14 @@
       <div class="chip-grid" id="listFilterChips"></div>
       <div class="chip-grid" id="listGenreChips"></div>
     </div>
+    </div>
     <div class="list-count-bar" id="listCountBar">총 0권</div>
     <div class="book-list-rows" id="bookListRows"></div>
+    <!-- 판권지 낙관: '목록' 탭 스크롤 맨 아래에만 중앙 정렬로 노출 -->
+    <footer class="app-colophon" aria-label="서록 (書錄) 만듦 · 미라">
+      <span class="colophon-seal" aria-hidden="true"><span>書</span><span>錄</span></span>
+      <span class="colophon-text">만듦 · 미라</span>
+    </footer>
   </section>
 </div>
 
@@ -1864,7 +1941,7 @@
   </button>
 </nav>
 
-<!-- Secret book-counting 3D coverflow overlay (책탑 메타 줄 오른쪽 끝 책갈피 책 아이콘으로 열림) -->
+<!-- Secret book-counting 3D coverflow overlay (책탑 메타 줄 오른쪽 끝 별 아이콘으로 열림) -->
 <div class="bc-overlay" id="bcOverlay" role="dialog" aria-modal="true" aria-label="북 카운팅">
   <div class="bc-top">
     <div class="bc-toggle" id="bcToggle" role="group" aria-label="별·숫자 보기 전환">
@@ -5116,7 +5193,13 @@
         <button type="button" class="action-row" id="mFillCovers"><span>빈 표지·책등 자동 채우기</span><span style="color:var(--text-muted);font-size:11.5px;">YES24·알라딘</span></button>
         <button type="button" class="action-row" id="mExport"><span>백업 파일 저장 (.json)</span></button>
         <button type="button" class="action-row" id="mImport"><span>백업 불러오기 (.json)</span></button>
-        <button type="button" class="action-row danger" id="mReset"><span>기록 전체 초기화</span></button>
+        <div class="settings-reset-row">
+          <button type="button" class="action-row danger" id="mReset"><span>기록 전체 초기화</span></button>
+          <span class="colophon-inline" role="note" aria-label="서록 (書錄) 만듦 · 미라">
+            <span class="colophon-seal" aria-hidden="true"><span>書</span><span>錄</span></span>
+            <span class="colophon-text">만듦 · 미라</span>
+          </span>
+        </div>
       </div>
     `);
     modalBox.querySelector('#mGoal').onclick = openGoalModal;
@@ -5799,29 +5882,97 @@
       const out = hslToRgb(hsl[0], Math.min(0.66, Math.max(hsl[1] * 1.30, 0.30)), Math.max(hsl[2], 0.68));
       return { rgb: out, hex: hexOfRgb(out) };
     }
+    // ── 흑백 그라데이션 모드(시안): 책 번호 idx → t = idx/(total-1), 배경 #000000 → #FFFFFF ──
+    //  배경 상대휘도가 GRAD_FLIP_LUM(0.179 — sRGB #757575↔#767676 사이)을 넘는 순간
+    //  글자·별 계열이 어두운 밤(밝은 글자) ↔ 밝은 낮(어두운 글자)으로 한 번에 뒤집힌다.
+    //  그 지점이 검정·흰색 어느 쪽으로도 대비가 가장 커지는(hue 없는 무채색에서는 ≈4.6:1) 경계다.
+    const GRAD_FLIP_LUM = 0.179;
+    const GRAD_FLIP_G = 117.4;
+    const STAR_ON_MIN = 4.5;     // 채운 별(★) 대비 목표
+    const STAR_EMPTY_MIN = 3.0;  // 빈 별(☆) 대비 목표 (어두운 끝 기존 #5E5E68 ≈ 3.3:1 유지)
+    const CAPTION_MIN = 4.0;     // 캡션(제목·저자) 대비 목표
+    function mixRgb(a, b, k) { return { r: Math.round(a.r + (b.r - a.r) * k), g: Math.round(a.g + (b.g - a.g) * k), b: Math.round(a.b + (b.b - a.b) * k) }; }
+    // 흰 배경(숫자 모드) 별색과 같은 방향 — 밝은 표지는 차분한 회색(#6E6E6A), 그 외는 표지 대표색 그대로
+    function dayStar(hex) {
+      const out = isLightHex(hex) ? { r: 110, g: 110, b: 106 } : hexToRgb(hex);
+      return { rgb: out, hex: hexOfRgb(out) };
+    }
+    // 배경 휘도(bgLum)에서 목표 대비 ratio를 낼 때까지 HSL 명도만 밝게(어두운 쪽) 또는 어둡게(밝은 쪽) 조정
+    function pushToContrast(rgb, bgLum, lighter, ratio) {
+      const need = lighter ? ratio * (bgLum + 0.05) - 0.05 : (bgLum + 0.05) / ratio - 0.05;
+      const l0 = relLum(rgb.r, rgb.g, rgb.b);
+      if (lighter ? l0 >= need : l0 <= need) return rgb;
+      const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+      let lo = lighter ? hsl[2] : 0, hi = lighter ? 1 : hsl[2], best = lighter ? hslToRgb(hsl[0], hsl[1], 1) : hslToRgb(hsl[0], hsl[1], 0);
+      for (let i = 0; i < 18; i++) {
+        const m = (lo + hi) / 2, c = hslToRgb(hsl[0], hsl[1], m), L = relLum(c.r, c.g, c.b);
+        if (lighter ? L >= need : L <= need) { best = c; if (lighter) hi = m; else lo = m; }
+        else { if (lighter) lo = m; else hi = m; }
+      }
+      return best;
+    }
+    let grad = { g: 0, t: 0, bgLum: 0, darkSide: true };
+    let gradKey = '';
+    function applyNightGradient(b) {
+      const N = list.length;
+      const idx = clamp(Math.round(pos), 0, N - 1);
+      const t = N > 1 ? idx / (N - 1) : 0;
+      const g = Math.round(255 * t);
+      const bgLum = relLum(g, g, g);
+      const darkSide = bgLum < GRAD_FLIP_LUM;
+      grad = { g, t, bgLum, darkSide };
+      const key = g + '|' + (darkSide ? 'd' : 'l');
+      if (key === gradKey) return;
+      gradKey = key;
+      overlay.style.setProperty('--bc-bg', hexOfRgb({ r: g, g: g, b: g }));
+      const fg = darkSide ? { r: 0xF3, g: 0xF1, b: 0xEA } : { r: 0x11, g: 0x11, b: 0x11 };
+      overlay.style.setProperty('--bc-fg', hexOfRgb(fg));
+      // 캡션: 어두운 끝은 기존(#8A8A90 @0.8 → 합성 #6E6E73), 밝은 끝은 #75746E에서 출발해 대비를 지킨다
+      const capBase = darkSide ? { r: 110, g: 110, b: 115 } : hexToRgb('#75746E');
+      overlay.style.setProperty('--bc-mute', hexOfRgb(pushToContrast(capBase, bgLum, darkSide, CAPTION_MIN)));
+      overlay.style.setProperty('--bc-cap-op', '1');
+      // 반전 지점에 가까울수록 × 닫기·비활성 토글·구분선의 투명도를 올려 대비 확보
+      const mid = 1 - clamp(Math.abs(g - GRAD_FLIP_G) / GRAD_FLIP_G, 0, 1);
+      overlay.style.setProperty('--bc-close-op', (0.72 + 0.28 * mid).toFixed(3));
+      overlay.style.setProperty('--bc-toggle-off', (0.30 + 0.48 * mid).toFixed(3));
+      overlay.style.setProperty('--bc-sep-op', (0.22 + 0.38 * mid).toFixed(3));
+    }
+    function clearNightGradient() {
+      ['--bc-bg', '--bc-fg', '--bc-mute', '--bc-cap-op', '--bc-close-op', '--bc-toggle-off', '--bc-sep-op'].forEach(k => overlay.style.removeProperty(k));
+      gradKey = '';
+    }
     let bigStarKey = '';
     function drawBigStars(b) {
       if (!bigStars) return;
       const r = starCount(b);
       const base = (b && b.color) || '#A7C7E7';
-      const key = r > 0 ? (String(b.id) + '|' + r + '|' + base) : ('empty|' + String(b.id));
+      const key = (r > 0 ? (String(b.id) + '|' + r + '|' + base) : ('empty|' + String(b.id))) + '|' + grad.g;
       if (bigStarKey === key) return;
       bigStarKey = key;
       bigStars.innerHTML = '';
+      const bgLum = grad.bgLum, darkSide = grad.darkSide;
       if (r <= 0) {
         bigStars.setAttribute('aria-label', '별점 없음');
+        const em = pushToContrast(darkSide ? hexToRgb('#5E5E68') : hexToRgb('#9B9A94'), bgLum, darkSide, STAR_EMPTY_MIN);
+        bigStars.style.setProperty('--star-empty-col', hexOfRgb(em));
         for (let k = 0; k < 5; k++) {
           const s = document.createElement('span'); s.className = 'bc-bigstar empty'; s.textContent = '☆';
           bigStars.appendChild(s);
         }
         return;
       }
-      const st = nightStar(base);
-      bigStars.style.setProperty('--star-col', st.hex);
-      bigStars.style.setProperty('--star-glow', rgbaStr(st.rgb, 0.42));
-      bigStars.style.setProperty('--star-glow2', rgbaStr(st.rgb, 0.22));
-      bigStars.style.setProperty('--star-off', '#24242A');
-      bigStars.style.setProperty('--star-empty-col', '#5E5E68');
+      const baseStar = darkSide ? nightStar(base) : dayStar(base);
+      const stRgb = pushToContrast(baseStar.rgb, bgLum, darkSide, STAR_ON_MIN);
+      bigStars.style.setProperty('--star-col', hexOfRgb(stRgb));
+      // 별빛 번짐은 어두운 구간에서만 — 배경이 밝아질수록 옅어지고 밝은 구간에선 없다
+      const gk = darkSide ? (1 - smooth(grad.g, 55, 117)) : 0;
+      bigStars.style.setProperty('--star-glow', rgbaStr(stRgb, +(0.42 * gk).toFixed(3)));
+      bigStars.style.setProperty('--star-glow2', rgbaStr(stRgb, +(0.22 * gk).toFixed(3)));
+      // 별점이 덜 채워진 자리(off) — 배경과 글자색 사이의 옅은 유령(어두운 끝 #24242A · 밝은 끝 #D9D8D2와 같은 값)
+      const fgRgb = darkSide ? { r: 0xF3, g: 0xF1, b: 0xEA } : { r: 0x11, g: 0x11, b: 0x11 };
+      bigStars.style.setProperty('--star-off', hexOfRgb(mixRgb({ r: grad.g, g: grad.g, b: grad.g }, fgRgb, 0.155)));
+      const emRgb = pushToContrast(darkSide ? hexToRgb('#5E5E68') : hexToRgb('#9B9A94'), bgLum, darkSide, STAR_EMPTY_MIN);
+      bigStars.style.setProperty('--star-empty-col', hexOfRgb(emRgb));
       bigStars.setAttribute('aria-label', `별점 ${r}점`);
       for (let k = 0; k < 5; k++) {
         const s = document.createElement('span');
@@ -5839,7 +5990,13 @@
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       bigStarKey = '';
-      if (isStar && list.length) drawBigStars(list[clamp(Math.round(pos), 0, list.length - 1)]);
+      if (isStar && list.length) {
+        const b = list[clamp(Math.round(pos), 0, list.length - 1)];
+        applyNightGradient(b);
+        drawBigStars(b);
+      } else if (!isStar) {
+        clearNightGradient();
+      }
     }
     function drawStars(b) {
       if (!starsEl) return;
@@ -5860,11 +6017,15 @@
     // ── 실물 책장 비율 상수 (390px 기준, --sf 가 전체 배율) ──
     const BASE_H = 250;      // sf=1 기준 가장 큰 책의 실제 높이(px)
     const GAP = 1.5;         // 책과 책이 닿는 바닥 밀착 간격(px @sf=1)
-    // 고정 배율 — 책이 바뀌어도 줌인/줌아웃 없이 1~25번 모두 똑같은 배율 (1cm = 항상 같은 픽셀)
+    // ★ 별 모드: 고정 배율 — 책이 바뀌어도 줌인/줌아웃 없이 모든 책이 똑같은 배율 (1cm = 항상 같은 픽셀)
     // 390px 화면 기준 가장 키 큰 책 250 * 1.32 = 330px (stage 높이도 calc(250px * var(--sf)) 로 딱 맞춤)
     const FIXED_SF = 1.32;
+    // # 숫자 모드: 자동 확대 — 양옆 책등 KEEP_SIDE권이 온전히 남는 선에서 가장 크게 (b4041a5 자동 확대 복원)
+    const MAX_SF = 1.24;     // 자동 확대 상한 — 숫자(100px)·표지 상단 여백 안전 상한
+    const MIN_SF = 0.86;
     const EDGE_PAD = 3;          // 화면 양끝 최소 여백
-    const EDGE_SHIFT_MAX = 24;   // 양끝(1번·25번)에서 책장이 살짝 쏠릴 수 있는 최대 오프셋(px)
+    const EDGE_SHIFT_MAX = 24;   // ★ 모드 양끝(1번·22번)에서 책장이 살짝 쏠릴 수 있는 최대 오프셋(px)
+    const KEEP_SIDE = 2;         // # 자동 확대 — 가운데 책 양옆으로 최소 온전히 보여야 하는 책등 권수
     // 기대기 각도 (Bookshelf 참고 사진 그대로) — 왼쪽: n=1 -9.4° → n=2 0° → n=3 -6.4° …, 오른쪽: n=1 0°(직립 받침) → n=2 +8.5° → n=3 0° …
     const TILT_L_NEAR = -9.4, TILT_L_FAR = -6.4, TILT_R = 8.5;
     function settleAngle(d) {
@@ -5897,7 +6058,11 @@
     let pos = 0;
     let numH = 46;
     let numOffset = 0;
-    let sf = 1;          // 지금 적용 중인 전체 배율 (목표 배율로 부드럽게 이동)
+    let sf = 1;          // 지금 적용 중인 전체 배율 (모드별 목표 배율로 부드럽게 이동)
+    let modeT = 1;       // ★ 모드 배치 가중치 0=# 자동 확대(정중앙 고정) … 1=★ 고정 배율+좌우 쏠림 (전환 중 부드럽게 보간)
+    let stageDy = 0;     // # 모드에서 책장을 화면 수직 중앙으로 올린 이동량(px, 현재 적용값)
+    let counterDy = 0;   // # 모드에서 숫자 드럼 창을 활성 표지 정중앙으로 내린 이동량(px, 현재 적용값)
+    let sfRaf = 0;       // 배율·모드 전환 수렴용 렌더 프레임
     let raf = 0;
     let dragging = false;
     let activePointer = null;
@@ -6027,6 +6192,68 @@
       return 0;
     }
 
+    // # 숫자 모드 전용: 양옆 책등 KEEP_SIDE권이 화면 안에 온전히 남는 한도 — 가운데에서 바깥 모서리까지 필요한 절반 폭 (b4041a5 복원)
+    function needFor(a) {
+      const N = list.length, L = settled(a);
+      let need = L.W[a] / 2;
+      if (a >= 1) { const k = Math.max(0, a - KEEP_SIDE); need = Math.max(need, Math.abs(L.X[k]) + L.E[k]); }
+      if (a <= N - 2) { const k = Math.min(N - 1, a + KEEP_SIDE); need = Math.max(need, Math.abs(L.X[k]) + L.E[k]); }
+      return need;
+    }
+    function sfFor(a) {
+      const avail = Math.max(120, stage.clientWidth / 2 - EDGE_PAD);
+      return clamp(avail / Math.max(1, needFor(a)), MIN_SF, MAX_SF);
+    }
+
+    // 배율·모드 전환이 아직 수렴 전일 때 다음 프레임을 예약(위치 애니메이션 중에는 그쪽 프레임이 이어서 처리)
+    function queueSfSettle() {
+      if (sfRaf || !overlay.classList.contains('open')) return;
+      sfRaf = requestAnimationFrame(() => { sfRaf = 0; renderFlow(); });
+    }
+
+    // ── # 숫자 모드 가독성: 활성 표지 중앙(숫자가 겹치는 영역)의 실제 픽셀 평균 휘도를 재서
+    //   밝은 표지엔 진한 글자+밝은 글로우, 어두운 표지엔 흰 글자+어두운 그림자 (표지 위에서 또렷하게) ──
+    const NUM_LIGHT_LUM = 0.40;
+    const NUM_TONE_LIGHT = { col: '#1B1B1B', shadow: '0 1px 14px rgba(255,255,255,0.85), 0 1px 3px rgba(255,255,255,0.7)' };
+    const NUM_TONE_DARK = { col: '#FFFFFF', shadow: '0 2px 16px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.5)' };
+    const numToneCache = new Map();
+    let numToneShown = '';
+    function applyNumTone(idx) {
+      if (!counterEl) return;
+      const b = list[idx];
+      if (!b) return;
+      const it = items[idx];
+      const img = it && it.cover ? it.cover.querySelector('img') : null;
+      const ready = !!(img && img.complete && img.naturalWidth && img.naturalHeight);
+      const key = String(b.id || idx) + '|' + (ready ? 'img' : 'fb');
+      if (key === numToneShown) return;
+      let lum = ready ? numToneCache.get(key) : undefined;
+      if (lum === undefined) {
+        if (ready) {
+          try {
+            const cv = document.createElement('canvas'); cv.width = 24; cv.height = 24;
+            const cx = cv.getContext('2d', { willReadFrequently: true });
+            // 표지 중앙 70% × 55% 영역
+            cx.drawImage(img, img.naturalWidth * 0.15, img.naturalHeight * 0.225, img.naturalWidth * 0.70, img.naturalHeight * 0.55, 0, 0, 24, 24);
+            const d = cx.getImageData(0, 0, 24, 24).data;
+            let sum = 0, n = 0;
+            for (let k = 0; k < d.length; k += 4) { sum += relLum(d[k], d[k + 1], d[k + 2]); n++; }
+            lum = sum / n;
+            numToneCache.set(key, lum);
+          } catch (e) { lum = null; }
+        }
+        if (lum === undefined || lum === null) {
+          const c = hexToRgb(b.color || '#FFFFFF');
+          lum = relLum(c.r, c.g, c.b); // 이미지 로드 전 임시 판단(캐시 안 함 → 로드 후 실제 픽셀로 재계산)
+        }
+      }
+      const tone = lum >= NUM_LIGHT_LUM ? NUM_TONE_LIGHT : NUM_TONE_DARK;
+      counterEl.style.setProperty('--bc-num-col', tone.col);
+      counterEl.style.setProperty('--bc-num-shadow', tone.shadow);
+      counterEl.style.setProperty('--bc-num-lum', lum.toFixed(3));
+      numToneShown = key;
+    }
+
     function measure() {
       const firstNum = reel.firstElementChild;
       numH = firstNum ? firstNum.offsetHeight : 46;
@@ -6045,8 +6272,15 @@
       if (!N) return;
       const near = clamp(Math.round(pos), 0, N - 1);
 
-      // 0) 고정 배율 — 책 위치와 무관하게 1~25번 모두 같은 배율 (줌인/줌아웃 없음, --sf 는 open()에서 한 번만 설정)
-      sf = FIXED_SF;
+      // 0) 모드별 배율 — ★: 고정 1.32 · #: 자동 확대(sfFor) 로 부드럽게 수렴 + 모드 전환 시 배치(좌우 쏠림)도 함께 보간
+      const isStarMode = bcView === 'star';
+      const sfTarget = isStarMode ? FIXED_SF : sfFor(near);
+      const sfDiff = sfTarget - sf;
+      if (Math.abs(sfDiff) < 0.0015) sf = sfTarget; else { sf += sfDiff * 0.22; if (Math.abs(sfTarget - sf) < 0.0015) sf = sfTarget; }
+      const modeTarget = isStarMode ? 1 : 0;
+      const modeDiff = modeTarget - modeT;
+      if (Math.abs(modeDiff) < 0.002) modeT = modeTarget; else { modeT += modeDiff * 0.22; if (Math.abs(modeTarget - modeT) < 0.002) modeT = modeTarget; }
+      stage.style.setProperty('--sf', sf.toFixed(4));
 
       // 1) 큰 숫자 드럼 롤링 — pos 에 비례해 통째로 구르고, 움직이는 동안에만 이웃 숫자가 옅게 걸쳐 보임
       // 정착(pos 가 정수에 가까움)하면 이웃 숫자 꼬리는 깔끔히 숨겨 현재 숫자만 100% 선명하게
@@ -6073,29 +6307,32 @@
       let a = near, a2 = near, f = 0;
       if (near < N - 1) { a2 = near + 1; f = clamp(pos - near, 0, 1); }
       const La = settled(a), Lb = settled(a2);
-      const off = lerp(edgeShift(a), edgeShift(a2), f); // 끝자리에서만 살짝 쏠리는 책장 오프셋
+      const off = lerp(edgeShift(a), edgeShift(a2), f) * modeT; // ★ 모드에서만 끝자리에 살짝 쏠리는 책장 오프셋(전환 중 부드럽게 합쳐짐, # 모드는 정중앙 고정)
 
-      // 1.5) 매긴 별점 — ★ 큰 별 모드에선 숫자 자리에 큰 별 5개(표지 위 작은 별은 숨김), 숫자 모드에선 기존 표지 위 14px 별점
-      if (bcView === 'star' && bigStars && list[near]) drawBigStars(list[near]);
+      // 1.2) # 숫자 모드 배치 — 책장을 화면 수직 중앙으로 올리고, 드럼 창(큰 숫자)을 활성 표지 정중앙으로 내린다 (★ 모드는 원래 위치 그대로)
+      const wNum = 1 - modeT;
+      if (bcView !== 'star') applyNumTone(near); // ★ 모드에선 쓰지 않으므로 # 모드(전환 포함)에서만 측정
+      const stH = stage.clientHeight;
+      const baseStageTop = stage.getBoundingClientRect().top - stageDy;
+      const stageDyTarget = (overlay.clientHeight / 2 - stH / 2) - baseStageTop;
+      stageDy = stageDyTarget * wNum;
+      const moveTf = Math.abs(stageDy) < 0.05 ? '' : `translate3d(0, ${stageDy.toFixed(2)}px, 0)`;
+      stage.style.transform = moveTf;
+      caption.style.transform = moveTf;
+      if (counterEl) {
+        const cRect = counterEl.getBoundingClientRect();
+        const baseCounterCenter = cRect.top - counterDy + cRect.height / 2;
+        const activeH = lerp(geo[a].H, geo[a2].H, f); // 넘어가는 중엔 두 표지 높이를 연속 보간
+        const coverCenterY = baseStageTop + stageDy + stH - (activeH * sf) / 2;
+        counterDy = (coverCenterY - baseCounterCenter) * wNum;
+        counterEl.style.transform = Math.abs(counterDy) < 0.05 ? '' : `translate3d(0, ${counterDy.toFixed(2)}px, 0)`;
+      }
+
+      // 1.5) 매긴 별점 — ★ 별 모드의 큰 별 5개만 사용. 표지 위 작은 별점(#bcStars)은 숫자 모드(#)에서도 숨긴다
+      if (bcView === 'star' && bigStars && list[near]) { applyNightGradient(list[near]); drawBigStars(list[near]); }
       if (starsEl) {
-        let si = a, sOp = 1;
-        if (a !== a2) {
-          if (f < 0.5) { si = a; sOp = 1 - smooth(f, 0.02, 0.30); }
-          else { si = a2; sOp = smooth(f, 0.70, 0.98); }
-        }
-        const sb = list[si];
-        drawStars(sb);
-        if (bcView !== 'star' && starCount(sb) > 0 && sOp > 0.01) {
-          const xs = (lerp(La.X[si], Lb.X[si], f) + off) * sf;
-          const yTop = stage.clientHeight - geo[si].H * sf - 8; // 별점 하단 = 표지 상단 8px 위
-          starsEl.style.left = `calc(50% + ${xs.toFixed(1)}px)`;
-          starsEl.style.top = yTop.toFixed(1) + 'px';
-          starsEl.style.opacity = sOp.toFixed(3);
-          starsEl.style.visibility = 'visible';
-        } else {
-          starsEl.style.opacity = '0';
-          starsEl.style.visibility = 'hidden';
-        }
+        starsEl.style.opacity = '0';
+        starsEl.style.visibility = 'hidden';
       }
       for (let i = 0; i < N; i++) {
         const it = items[i];
@@ -6135,9 +6372,12 @@
         detentNumber(near);
         playTick();
       }
+
+      // 5) 배율·모드 전환이 수렴 전이면 다음 프레임 예약 (위치 애니메이션 중에는 그 프레임들이 이어서 처리)
+      if (!raf && (Math.abs(sfTarget - sf) >= 0.0015 || Math.abs(modeTarget - modeT) >= 0.002)) queueSfSettle();
     }
 
-    function cancelAnim() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    function cancelAnim() { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (sfRaf) { cancelAnimationFrame(sfRaf); sfRaf = 0; } }
 
     function animateTo(target, dur = 340) {
       cancelAnim();
@@ -6150,6 +6390,7 @@
         pos = t < 1 ? from + delta * (1 - Math.pow(1 - t, 3)) : target;
         renderFlow();
         raf = t < 1 ? requestAnimationFrame(step) : 0;
+        if (!raf) queueSfSettle();
       };
       raf = requestAnimationFrame(step);
     }
@@ -6168,7 +6409,7 @@
         pos = x;
         renderFlow();
         if (Math.abs(x - target) > 0.0012 || Math.abs(v) > 0.00025) raf = requestAnimationFrame(step);
-        else { pos = target; renderFlow(); raf = 0; }
+        else { pos = target; renderFlow(); raf = 0; queueSfSettle(); }
       };
       raf = requestAnimationFrame(step);
     }
@@ -6288,13 +6529,23 @@
     stage.addEventListener('pointerup', onUp);
     stage.addEventListener('pointercancel', onCancel);
 
-    // ★ | # 보기 전환 토글
+    // ★ | # 보기 전환 토글 — 모드가 바뀔 때마다(★→# · #→★ 양쪽 다) 위치를 1번 책(0)으로 즉시 리셋하고
+    //  배경 그라데이션·드럼 숫자·별점·자동 확대 배율은 renderFlow() 가 새 모드 기준으로 갱신한다.
+    //  (modeT·sf 는 리셋하지 않고 지금 값에서 새 모드 목표로 부드럽게 이어 간다 → 전환 애니메이션 유지)
+    function resetBookCountToFirst() {
+      if (activePointer !== null) { try { stage.releasePointerCapture(activePointer); } catch (err) {} }
+      cancelAnim(); // 진행 중이던 관성·스프링·배율 수렴 프레임 정지
+      dragging = false; activePointer = null; downTarget = null;
+      startPos = 0; pos = 0; vel = 0; moved = 0; wheelAccum = 0;
+      lastTick = 0; // 1번으로 착지할 때 드륵 진동·틱이 울리지 않게
+    }
     toggleBtns.forEach(btn => btn.addEventListener('click', e => {
       e.stopPropagation();
       const next = btn.dataset.bcView === 'num' ? 'num' : 'star';
-      if (next === bcView) return;
+      if (next === bcView) return; // 이미 활성인 같은 모드 재탭 → 그대로
       bcView = next;
       try { localStorage.setItem(BC_VIEW_KEY, bcView); } catch (err) {}
+      if (overlay.classList.contains('open')) resetBookCountToFirst();
       applyBcView();
       if (overlay.classList.contains('open')) renderFlow();
     }));
@@ -6354,7 +6605,11 @@
       measure();
       readGeo();
       applyGeoVars();
-      sf = FIXED_SF;
+      modeT = bcView === 'star' ? 1 : 0; // 열 때는 전환 없이 현재 모드 배치로 바로 시작
+      sf = bcView === 'star' ? FIXED_SF : sfFor(0);
+      stageDy = 0; counterDy = 0; numToneShown = '';
+      stage.style.transform = ''; caption.style.transform = '';
+      if (counterEl) counterEl.style.transform = '';
       stage.style.setProperty('--sf', sf.toFixed(4));
       applyBcView();
       renderFlow();
@@ -6377,6 +6632,18 @@
 
     closeBtn.onclick = close;
     secretBtn.onclick = open;
+  })();
+
+  // ── Sticky 헤더 기준선: 상단 .topbar 실제 높이를 CSS 변수(--topbar-stick-h)로 동기화 ──
+  (function syncStickyTop() {
+    const tb = document.querySelector('.app > .topbar');
+    if (!tb) return;
+    const set = () => document.documentElement.style.setProperty('--topbar-stick-h', tb.offsetHeight + 'px');
+    set();
+    window.addEventListener('resize', set);
+    window.addEventListener('load', set);
+    if (document.fonts && document.fonts.ready) { try { document.fonts.ready.then(set).catch(() => {}); } catch (e) {} }
+    if (window.ResizeObserver) { try { new ResizeObserver(set).observe(tb); } catch (e) {} }
   })();
 
   renderAll();
