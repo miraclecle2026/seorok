@@ -28,7 +28,7 @@
     --bg-card: #FFFFFF;
     --text: #181818;
     --text-sub: #5E5E5A;
-    --text-muted: #75746E;
+    --text-muted: #6E6D67;
     --line: #1C1C1C;
     --line-soft: #E8E7E2;
     --line-mid: #D2D0C8;
@@ -50,7 +50,7 @@
     --bg-card: #1C1C1C;
     --text: #F2F2EE;
     --text-sub: #B5B4AE;
-    --text-muted: #7C7B76;
+    --text-muted: #8E8D87;
     --line: #EAEAE4;
     --line-soft: #2C2C2A;
     --line-mid: #3E3E3A;
@@ -109,6 +109,10 @@
     color: var(--text-sub); font-size: 17px;
   }
   .icon-btn:hover { background: var(--bg-soft); }
+  /* 설정 톱니: 아주 천천히 연속 회전 (SVG만 회전 — 버튼 터치 영역·정렬 그대로) */
+  #btnMenu svg { animation: gearSlowSpin 20s linear infinite; transform-origin: center; }
+  @keyframes gearSlowSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #btnMenu svg { animation: none; } }
 
   .view { display: none; }
   .view.active { display: block; }
@@ -1401,6 +1405,7 @@
   .tpl-chip {
     padding: 5px 10px; border: 1px solid var(--line-mid); border-radius: 99px;
     font-size: 11.5px; font-weight: 600; color: var(--text-sub);
+    white-space: nowrap; flex-shrink: 0;
   }
   .tpl-chip-expand {
     margin-left: auto; padding: 5px 10px; border: 1px solid var(--line-mid); border-radius: 99px;
@@ -1564,7 +1569,7 @@
   /* ── Secret book-counting 3D coverflow (책탑 메타 줄 오른쪽 끝 미니멀 별 아이콘 → 전체 화면) ── */
   .bc-secret {
     position: relative;
-    width: 36px; height: 36px; margin: -10px -9px -10px 0;
+    width: 36px; height: 36px; margin: -7px -9px -10px 0; /* 상단 -7px: ::after(-4px)까지 44×44 터치가 sticky 헤더(#stickTower)에 가리지 않게 */
     display: inline-flex; align-items: center; justify-content: center;
     color: #111111; background: none; border: none; padding: 0;
     cursor: pointer; border-radius: 10px;
@@ -1734,9 +1739,9 @@
     display: flex; align-items: center; gap: 1px; height: 44px; z-index: 520;
   }
   .bc-toggle button {
-    width: 30px; height: 44px; padding: 0; border: none; background: none; cursor: pointer;
+    width: 44px; height: 44px; padding: 0; border: none; background: none; cursor: pointer;
     font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 1;
-    color: var(--bc-fg); opacity: var(--bc-toggle-off, .30); transition: opacity .15s ease;
+    color: var(--bc-fg); opacity: var(--bc-toggle-off, .60); transition: opacity .15s ease;
   }
   .bc-toggle button.on { opacity: 1; }
   .bc-toggle .sep { width: 1px; height: 10px; background: var(--bc-fg); opacity: var(--bc-sep-op, .22); }
@@ -1876,7 +1881,7 @@
 
     <div id="allShelfBody" style="display:none;">
       <div class="tower-meta">
-        <span style="font-size:11.5px;">올해 베스트 2권에 하트해 표지로 세워둘 수 있어요.</span>
+        <span style="font-size:11.5px;min-width:0;">올해 베스트 2권에 하트해 표지로 세워둘 수 있어요.</span>
         <button type="button" class="tpl-chip" id="btnFavPick">♡ 올해 베스트</button>
       </div>
       <div id="allShelfList"></div>
@@ -2673,10 +2678,12 @@
         const base = (book.color && /^#[0-9a-fA-F]{6}$/.test(book.color)) ? book.color : '#E8DEC8';
         const extracted = (typeof barColorFor === 'function') ? barColorFor(book) : '';
         const safeBase = (extracted && /^#[0-9a-fA-F]{6}$/.test(extracted)) ? extracted : base;
-        const bgTop = hexToRgba(tintHex(safeBase, 0.96), 0.46);
-        const bgBot = hexToRgba(tintHex(safeBase, 0.93), 0.50);
-        const bd = hexToRgba(tintHex(safeBase, 0.90), 0.42);
-        const bar = hexToRgba(tintHex(safeBase, 0.85), 0.48);
+        // 다크 모드: 반투명 틴트가 #141414 위에서 회색으로 합성되므로 모달 포스트잇과 같은 불투명 파스텔 틴트로 분기
+        const darkPostit = document.documentElement.getAttribute('data-theme') === 'dark';
+        const bgTop = darkPostit ? tintHex(safeBase, 0.86) : hexToRgba(tintHex(safeBase, 0.96), 0.46);
+        const bgBot = darkPostit ? tintHex(safeBase, 0.80) : hexToRgba(tintHex(safeBase, 0.93), 0.50);
+        const bd = darkPostit ? hexToRgba(tintHex(safeBase, 0.68), 0.85) : hexToRgba(tintHex(safeBase, 0.90), 0.42);
+        const bar = darkPostit ? hexToRgba(tintHex(safeBase, 0.55), 0.85) : hexToRgba(tintHex(safeBase, 0.85), 0.48);
         const meta = [book.title, book.author, q.page ? `${q.page}p` : ''].filter(Boolean).join(' · ');
         return `<article class="postit-card is-glitter" style="background:linear-gradient(135deg,${bgTop} 0%,${bgBot} 100%);border:1px solid ${bd};border-left:4px solid ${bar};color:#1E1E1C;cursor:default;">
           <span class="postit-spark" style="top:14px;right:20px;font-size:15px;">✦</span>
@@ -3848,14 +3855,14 @@
     statusBox.style.gap = '6px';
     statusBox.style.scrollbarWidth = 'none';
     statusBox.innerHTML = statuses.map(([k, lbl]) => {
-      const act = k === 'club' ? listClubOnly : (k === 'foreign' ? listForeignOnly : listStatus === k);
+      const act = k === '' ? (!listStatus && !listClubOnly && !listForeignOnly) : (k === 'club' ? listClubOnly : (k === 'foreign' ? listForeignOnly : listStatus === k));
       return `<button type="button" class="sel-chip${act ? ' active' : ''}" data-lst="${k}" style="white-space:nowrap;flex-shrink:0;padding:5px 11px;font-size:12px;">${lbl}</button>`;
     }).join('');
     statusBox.querySelectorAll('button').forEach(btn => btn.onclick = () => {
       const k = btn.dataset.lst;
       if (k === 'club') listClubOnly = !listClubOnly;
       else if (k === 'foreign') listForeignOnly = !listForeignOnly;
-      else if (k === '') { listStatus = ''; listClubOnly = false; listForeignOnly = false; } // 전체 = 모든 필터 초기화
+      else if (k === '') { listStatus = ''; listClubOnly = false; listForeignOnly = false; listQuery = ''; const _lsi = document.getElementById('listSearchInput'); if (_lsi) _lsi.value = ''; } // 전체 = 모든 필터 초기화
       else listStatus = k;
       renderListTab();
     });
@@ -5207,6 +5214,7 @@
       if (isDark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem(STORAGE_KEY_THEME, 'light'); }
       else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem(STORAGE_KEY_THEME, 'dark'); }
       applyThemeColorMeta();
+      renderHome(); // 다크 홈 포스트잇 틴트 분기 즉시 반영
       closeModal();
     };
     modalBox.querySelector('#mCalWeekStart').onclick = () => {
@@ -5890,7 +5898,7 @@
     const GRAD_FLIP_G = 117.4;
     const STAR_ON_MIN = 4.5;     // 채운 별(★) 대비 목표
     const STAR_EMPTY_MIN = 3.0;  // 빈 별(☆) 대비 목표 (어두운 끝 기존 #5E5E68 ≈ 3.3:1 유지)
-    const CAPTION_MIN = 4.0;     // 캡션(제목·저자) 대비 목표
+    const CAPTION_MIN = 4.5;     // 캡션(제목·저자) 대비 목표
     function mixRgb(a, b, k) { return { r: Math.round(a.r + (b.r - a.r) * k), g: Math.round(a.g + (b.g - a.g) * k), b: Math.round(a.b + (b.b - a.b) * k) }; }
     // 흰 배경(숫자 모드) 별색과 같은 방향 — 밝은 표지는 차분한 회색(#6E6E6A), 그 외는 표지 대표색 그대로
     function dayStar(hex) {
@@ -5925,7 +5933,8 @@
       if (key === gradKey) return;
       gradKey = key;
       overlay.style.setProperty('--bc-bg', hexOfRgb({ r: g, g: g, b: g }));
-      const fg = darkSide ? { r: 0xF3, g: 0xF1, b: 0xEA } : { r: 0x11, g: 0x11, b: 0x11 };
+      // 경계 구간(배경 휘도 0.179)에서도 액티브 토글·× 닫기 대비 ≥4.5가 되도록 순백/순흑 사용
+      const fg = darkSide ? { r: 0xFF, g: 0xFF, b: 0xFF } : { r: 0x00, g: 0x00, b: 0x00 };
       overlay.style.setProperty('--bc-fg', hexOfRgb(fg));
       // 캡션: 어두운 끝은 기존(#8A8A90 @0.8 → 합성 #6E6E73), 밝은 끝은 #75746E에서 출발해 대비를 지킨다
       const capBase = darkSide ? { r: 110, g: 110, b: 115 } : hexToRgb('#75746E');
@@ -5934,7 +5943,7 @@
       // 반전 지점에 가까울수록 × 닫기·비활성 토글·구분선의 투명도를 올려 대비 확보
       const mid = 1 - clamp(Math.abs(g - GRAD_FLIP_G) / GRAD_FLIP_G, 0, 1);
       overlay.style.setProperty('--bc-close-op', (0.72 + 0.28 * mid).toFixed(3));
-      overlay.style.setProperty('--bc-toggle-off', (0.30 + 0.48 * mid).toFixed(3));
+      overlay.style.setProperty('--bc-toggle-off', (0.60 + 0.18 * mid).toFixed(3));
       overlay.style.setProperty('--bc-sep-op', (0.22 + 0.38 * mid).toFixed(3));
     }
     function clearNightGradient() {
@@ -6213,9 +6222,16 @@
 
     // ── # 숫자 모드 가독성: 활성 표지 중앙(숫자가 겹치는 영역)의 실제 픽셀 평균 휘도를 재서
     //   밝은 표지엔 진한 글자+밝은 글로우, 어두운 표지엔 흰 글자+어두운 그림자 (표지 위에서 또렷하게) ──
-    const NUM_LIGHT_LUM = 0.40;
     const NUM_TONE_LIGHT = { col: '#1B1B1B', shadow: '0 1px 14px rgba(255,255,255,0.85), 0 1px 3px rgba(255,255,255,0.7)' };
     const NUM_TONE_DARK = { col: '#FFFFFF', shadow: '0 2px 16px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.5)' };
+    const NUM_INK_LUM = relLum(0x1B, 0x1B, 0x1B); // #1B1B1B 상대휘도(≈0.0110)
+    // 표지 평균 휘도 lum에서 #1B1B1B·#FFFFFF 두 후보 중 실측 대비가 더 큰 쪽을 고른다
+    // (경계 0.203 부근에서도 ≈4.15:1, 0.3881 같은 표지는 잉크 글자로 7:1 이상)
+    function numToneFor(lum) {
+      const cWhite = 1.05 / (lum + 0.05);
+      const cInk = (lum + 0.05) / (NUM_INK_LUM + 0.05);
+      return cInk >= cWhite ? NUM_TONE_LIGHT : NUM_TONE_DARK;
+    }
     const numToneCache = new Map();
     let numToneShown = '';
     function applyNumTone(idx) {
@@ -6247,7 +6263,7 @@
           lum = relLum(c.r, c.g, c.b); // 이미지 로드 전 임시 판단(캐시 안 함 → 로드 후 실제 픽셀로 재계산)
         }
       }
-      const tone = lum >= NUM_LIGHT_LUM ? NUM_TONE_LIGHT : NUM_TONE_DARK;
+      const tone = numToneFor(lum);
       counterEl.style.setProperty('--bc-num-col', tone.col);
       counterEl.style.setProperty('--bc-num-shadow', tone.shadow);
       counterEl.style.setProperty('--bc-num-lum', lum.toFixed(3));
