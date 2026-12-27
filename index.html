@@ -392,12 +392,20 @@
   .spine-title {
     writing-mode: vertical-rl; text-orientation: mixed;
     font-size: 10px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.05;
-    max-height: 98px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-height: none; overflow: visible; white-space: nowrap; flex: 0 0 auto;
   }
   .spine-author {
     writing-mode: vertical-rl; text-orientation: mixed;
-    font-size: 8px; opacity: 0.78; max-height: 36px; overflow: hidden; white-space: nowrap;
+    font-size: 8px; opacity: 0.78; max-height: none; overflow: visible; white-space: nowrap; flex: 0 0 auto;
   }
+  .spine-seal {
+    flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 2px; background: #A53A30; color: #FCF8E8;
+    font-family: 'Hahmlet', 'Noto Serif KR', Georgia, serif; font-weight: 700; line-height: 1;
+    box-shadow: inset 0 0 0 1px rgba(252, 248, 232, 0.30);
+    pointer-events: none; user-select: none; -webkit-user-select: none;
+  }
+  .spine-seal span { display: block; line-height: 1.02; }
   .spine.is-latin {
     position: relative;
     box-shadow: inset 1px 0 0 rgba(255,255,255,0.22), inset -1px 0 0 rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.10);
@@ -1113,7 +1121,7 @@
     transition: transform 0.14s ease; overflow: hidden; max-width: 100%;
   }
   .flat-book:hover, .flat-book:active { transform: translateX(4px); }
-  .fb-title { font-size: 9.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .fb-title { font-size: 9.5px; font-weight: 700; white-space: nowrap; overflow: visible; text-overflow: clip; flex: 0 0 auto; }
   .fb-title.is-latin { font-family: 'Courier Prime', 'Courier New', monospace; font-weight: 700; letter-spacing: -0.01em; }
   .fb-seal {
     flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1168,8 +1176,8 @@
   .year-shelf-row .spine.tilt-fade-1 { transform-origin: bottom right; transform: rotate(2.2deg); z-index: 1; }
   .year-shelf-row .spine.tilt-fade-2 { transform-origin: bottom right; transform: rotate(1.2deg); z-index: 1; }
   .year-shelf-row .spine.tilt-fade-3 { transform-origin: bottom right; transform: rotate(0.5deg); z-index: 1; }
-  .year-shelf-row .spine-title { font-size: 16px; max-height: 212px; }
-  .year-shelf-row .spine-author { font-size: 12px; max-height: 75px; }
+  .year-shelf-row .spine-title { font-size: 16px; }
+  .year-shelf-row .spine-author { font-size: 12px; }
   .shelf-cover {
     flex: 0 0 auto; width: 172px; aspect-ratio: 2 / 3; border-radius: 2px 2px 0 0; overflow: hidden;
     box-shadow: 0 4px 12px rgba(0,0,0,0.16); position: relative; cursor: pointer;
@@ -1690,7 +1698,7 @@
   }
   .bc-fb-spine .bc-fb-title {
     writing-mode: vertical-rl; text-orientation: mixed; font-size: 9.5px; font-weight: 700; letter-spacing: -0.02em;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-height: 0; max-width: 100%;
+    white-space: nowrap; overflow: visible; text-overflow: clip; flex: 0 0 auto; max-width: 100%;
   }
   .bc-fb-spine.is-latin .bc-fb-title {
     font-family: 'Courier Prime', 'Courier New', monospace; font-weight: 700; letter-spacing: -0.01em;
@@ -3435,6 +3443,74 @@
     window.addEventListener('touchend', resume, { passive: true });
     window.addEventListener('touchcancel', resume, { passive: true });
   })();
+  /* ── 생성형 책등 제목 자동 맞춤 ──
+     말줄임(…) 없이 제목 전체가 책등의 가용 길이에 들어가도록 글자 크기를 줄이고,
+     공간이 모자라면 저자명을 먼저 숨긴다(제목 전체 · [書錄] 낙관은 항상 유지). */
+  function fitFlatBookTitles(root) {
+    if (!root) return;
+    root.querySelectorAll('.flat-book:not(.has-spine)').forEach(btn => {
+      const title = btn.querySelector('.fb-title');
+      if (!title) return;
+      const bw = btn.clientWidth;
+      if (!bw) return; // 숨김 화면(display:none)에서는 탭이 열릴 때 다시 맞춘다
+      const cs = getComputedStyle(btn);
+      const gap = parseFloat(cs.columnGap || cs.gap) || 0;
+      const seal = btn.querySelector('.fb-seal');
+      const avail = bw - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - gap - (seal ? seal.offsetWidth : 0);
+      if (avail <= 0) return;
+      const MIN_FS = 4.5, BASE_FS = 9.5;
+      title.style.whiteSpace = 'nowrap';
+      title.style.overflow = 'visible';
+      title.style.textOverflow = 'clip';
+      let fs = BASE_FS;
+      title.style.fontSize = fs + 'px';
+      for (let k = 0; k < 4; k++) {
+        const rg = document.createRange();
+        rg.selectNodeContents(title);
+        const tw = rg.getBoundingClientRect().width;
+        if (tw <= avail + 0.25) break;
+        fs = Math.max(MIN_FS, fs * (avail / tw) * 0.985);
+        title.style.fontSize = fs.toFixed(2) + 'px';
+      }
+    });
+  }
+  function fitShelfSpines(root) {
+    if (!root) return;
+    root.querySelectorAll('.spine:not(.has-spine)').forEach(sp => {
+      const title = sp.querySelector('.spine-title');
+      if (!title) return;
+      const spcs = getComputedStyle(sp);
+      const innerH = sp.clientHeight - (parseFloat(spcs.paddingTop) || 0) - (parseFloat(spcs.paddingBottom) || 0);
+      if (innerH <= 0) return; // 숨김 화면에서는 탭이 열릴 때 다시 맞춘다
+      const author = sp.querySelector('.spine-author');
+      const seal = sp.querySelector('.spine-seal');
+      const sealH = seal ? seal.offsetHeight : 0;
+      const GAP = 4;
+      const baseT = parseFloat(title.dataset.baseFs) || 10;
+      const baseA = author ? (parseFloat(author.dataset.baseFs) || 8) : 0;
+      Object.assign(title.style, { maxHeight: 'none', overflow: 'visible', textOverflow: 'clip', whiteSpace: 'nowrap', flex: '0 0 auto', fontSize: baseT + 'px' });
+      if (author) Object.assign(author.style, { maxHeight: 'none', overflow: 'visible', textOverflow: 'clip', whiteSpace: 'nowrap', flex: '0 0 auto', display: '', fontSize: baseA + 'px' });
+      const tNat = title.offsetHeight;
+      const aNat = author ? author.offsetHeight : 0;
+      // 1) 기본 크기로 제목+저자+낙관이 모두 들어가면 그대로 유지
+      if (author && aNat > 0 && (tNat + aNat + sealH + GAP * 2) <= innerH) return;
+      // 2) 공간이 모자라면 저자명을 먼저 숨기고 제목에 공간을 몰아준다
+      if (author) author.style.display = 'none';
+      const avail = innerH - sealH - GAP;
+      let fs = baseT;
+      title.style.fontSize = fs + 'px';
+      for (let k = 0; k < 4; k++) {
+        const th = title.offsetHeight;
+        if (th <= avail + 0.25) break;
+        fs = Math.max(4.5, fs * (avail / th) * 0.985);
+        title.style.fontSize = fs.toFixed(2) + 'px';
+      }
+    });
+  }
+  function fitTowerSpines() {
+    if (towerView === 'tower') fitFlatBookTitles(document.getElementById('towerStage'));
+    else fitShelfSpines(document.getElementById('allShelfList'));
+  }
   function renderTower() {
     stopTowerPeek();
     document.getElementById('tModeTower').classList.toggle('active', towerView === 'tower');
@@ -3484,6 +3560,7 @@
         stage.innerHTML = `<div style="grid-column:1 / -1;align-self:center;text-align:center;color:var(--text-muted);padding:44px 10px;font-size:13px;">${towerYear}년에 완독한 책이 아직 없어요.</div>`;
       } else if (cols === 1) {
         stage.innerHTML = list.map((b, i) => renderFlatBook(b, i)).join('');
+        fitFlatBookTitles(stage);
         stage.querySelectorAll('.flat-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
       } else {
         // Stack 1 holds oldest 20 books (bottom = #1 oldest), overflow stacks hold newest books.
@@ -3497,6 +3574,7 @@
         stage.innerHTML = buckets.map((colBooks, cIdx) => {
           return `<div class="tower-col">${colBooks.map((b, j) => renderFlatBook(b, cIdx * 100 + j)).join('')}</div>`;
         }).join('');
+        fitFlatBookTitles(stage);
         stage.scrollLeft = 0;
         stage.querySelectorAll('.flat-book').forEach(el => el.onclick = () => openBookActions(el.dataset.bookId));
       }
@@ -3689,7 +3767,10 @@
           const tFs = w <= 22 ? '9px' : (w <= 28 ? '10px' : '11px');
           const aFs = w <= 22 ? '8px' : '9px';
           const spPad = w <= 22 ? '10px 1px' : '12px 2px';
-          return `<button type="button" class="spine${isLatinSpine ? ' is-latin' : ''}${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;padding:${spPad};background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title" style="font-size:${tFs};max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(b.title)}</span><span class="spine-author" style="font-size:${aFs};max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(authorOnly(b.author))}</span>${badge}</button>`;
+          const slW = Math.max(10, Math.min(15, Math.round(w * 0.32)));
+          const slH = Math.round(slW * 1.9);
+          const slFs = Math.max(6, Math.min(10, +(slH * 0.42).toFixed(1)));
+          return `<button type="button" class="spine${isLatinSpine ? ' is-latin' : ''}${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;padding:${spPad};background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title" data-base-fs="${tFs}" style="font-size:${tFs};max-width:100%;white-space:nowrap;">${esc(b.title)}</span><span class="spine-author" data-base-fs="${aFs}" style="font-size:${aFs};max-width:100%;white-space:nowrap;">${esc(authorOnly(b.author))}</span><span class="spine-seal" aria-hidden="true" style="width:${slW}px;height:${slH}px;font-size:${slFs}px;"><span>書</span><span>錄</span></span>${badge}</button>`;
         }).join('');
         const headHTML = isCurrentYr
           ? `<div class="year-shelf-toggle" style="cursor:default;">
@@ -3713,6 +3794,7 @@
         </div>`;
       }).join('');
       box.innerHTML = favShowcaseHTML + shelvesHTML;
+      fitShelfSpines(box);
       const fqBox = document.getElementById('allFavQuotesSection');
       if (fqBox) {
         const fiveBooks = done.filter(b => b.rating === 5);
@@ -3951,13 +4033,23 @@
       const _allQ = books.flatMap(bk => (bk.quotes || []).map(q => ({ book: bk, q })));
       if (_allQ.length > 0) spotQuoteId = pickRandomQuoteId(_allQ, spotQuoteId);
     }
-    if (tab === 'tower') startTowerPeek(); else stopTowerPeek();
+    if (tab === 'tower') { startTowerPeek(); fitTowerSpines(); requestAnimationFrame(() => fitTowerSpines()); setTimeout(fitTowerSpines, 80); } else stopTowerPeek();
     // 캘린더는 숨김 상태에서 먼저 그려질 수 있으므로, 탭이 보일 때 완독 스티커 겹침 폭을 다시 실측한다
     if (tab === 'cal') {
       const _sw = document.querySelector('#calMonthSummary .cal-sum-markers');
       if (_sw) layoutCalSumMarkers(_sw);
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  window.addEventListener('resize', () => {
+    const vt = document.getElementById('viewTower');
+    if (vt && vt.classList.contains('active')) fitTowerSpines();
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      const vt = document.getElementById('viewTower');
+      if (vt && vt.classList.contains('active')) fitTowerSpines();
+    }).catch(() => {});
   }
 
   const STORAGE_KEY_BACKUP_Q = 'seorok_backup_q_ack';
@@ -6077,6 +6169,7 @@
     let activePointer = null;
     let lastTick = 0;    // 정수 번호가 바뀐 순간 → 드륵 진동 틱
     let settledCache = new Map();
+    let bcSpineFitSf = -1;
 
     // ── 드륵 틱 사운드 (Web Audio 합성 · 첫 터치에서 resume) & 포인터/wheel 중복 발동 방지 ──
     let actx = null, lastSfxT = 0, lastPointerUpT = -1e9, lastWheelStepT = 0;
@@ -6137,6 +6230,33 @@
       const rawTitle = String(b.title || '');
       const isLatin = /[A-Za-z]/.test(rawTitle) && !/[\uAC00-\uD7A3\u3131-\u318E\u1100-\u11FF\u4E00-\u9FFF\u3040-\u30FF]/.test(rawTitle);
       return `<div class="bc-spine"><div class="bc-fb-spine${isLatin ? ' is-latin' : ''}" style="background:${esc(b.color)};color:${fg};"><span class="bc-fb-title">${esc(b.title)}</span><span class="bc-fb-seal" aria-hidden="true"><span>書</span><span>錄</span></span></div></div>`;
+    }
+    // 생성형 책등(3D 커버플로우) 제목 자동 맞춤: 말줄임 없이 제목 전체가 [書錄] 낙관 위 가용 길이에 들어가게 글자 크기를 줄인다
+    function fitBcSpines() {
+      bcSpineFitSf = sf;
+      stage.querySelectorAll('.bc-fb-spine').forEach(sp => {
+        const title = sp.querySelector('.bc-fb-title');
+        if (!title) return;
+        const csp = getComputedStyle(sp);
+        const innerH = sp.clientHeight - (parseFloat(csp.paddingTop) || 0) - (parseFloat(csp.paddingBottom) || 0);
+        if (innerH <= 0) return;
+        const seal = sp.querySelector('.bc-fb-seal');
+        const avail = innerH - (seal ? seal.offsetHeight : 0) - 3;
+        if (avail <= 8) return;
+        title.style.flex = '0 0 auto';
+        title.style.maxHeight = 'none';
+        title.style.overflow = 'visible';
+        title.style.textOverflow = 'clip';
+        const BASE_FS = 9.5;
+        let fs = BASE_FS;
+        title.style.fontSize = fs + 'px';
+        for (let k = 0; k < 4; k++) {
+          const th = title.offsetHeight;
+          if (th <= avail + 0.25) break;
+          fs = Math.max(4.5, fs * (avail / th) * 0.985);
+          title.style.fontSize = fs.toFixed(2) + 'px';
+        }
+      });
     }
 
     // 이미지 실제 픽셀 비율로 책마다 실물 높이·두께·표지 폭 계산
@@ -6297,6 +6417,7 @@
       const modeDiff = modeTarget - modeT;
       if (Math.abs(modeDiff) < 0.002) modeT = modeTarget; else { modeT += modeDiff * 0.22; if (Math.abs(modeTarget - modeT) < 0.002) modeT = modeTarget; }
       stage.style.setProperty('--sf', sf.toFixed(4));
+      if (Math.abs(sf - bcSpineFitSf) > 0.006) fitBcSpines();
 
       // 1) 큰 숫자 드럼 롤링 — pos 에 비례해 통째로 구르고, 움직이는 동안에만 이웃 숫자가 옅게 걸쳐 보임
       // 정착(pos 가 정수에 가까움)하면 이웃 숫자 꼬리는 깔끔히 숨겨 현재 숫자만 100% 선명하게
@@ -6627,6 +6748,7 @@
       stage.style.transform = ''; caption.style.transform = '';
       if (counterEl) counterEl.style.transform = '';
       stage.style.setProperty('--sf', sf.toFixed(4));
+      bcSpineFitSf = -1;
       applyBcView();
       renderFlow();
       document.body.style.overflow = 'hidden';
