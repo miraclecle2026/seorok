@@ -1737,7 +1737,7 @@
   }
   .bc-bigstar.on {
     color: var(--star-col, #EAE6DA);
-    text-shadow: 0 0 18px var(--star-glow, rgba(234,230,218,.42)), 0 0 4px var(--star-glow2, rgba(234,230,218,.22));
+    text-shadow: var(--star-halo, 0 0 0 transparent), 0 0 18px var(--star-glow, rgba(234,230,218,.42)), 0 0 4px var(--star-glow2, rgba(234,230,218,.22));
   }
   .bc-bigstar.off { color: var(--star-off, #24242A); }
   .bc-bigstar.empty { color: var(--star-empty-col, #5E5E68); }
@@ -5931,7 +5931,7 @@
     let starShown = null;
     function starCount(b) { return b ? Math.max(0, Math.min(5, parseInt(b.rating, 10) || 0)) : 0; }
 
-    // ── 밤하늘 별색: 표지 대표색을 밤하늘에 맞게 보정 (밝으면 웜화이트 #EAE6DA, 그 외 같은 색조·명도 68%·채도 ×1.3 최대 0.66) ──
+    // ── 색 변환 헬퍼 — 채운 별은 표지 대표색(b.color) 원본을 그대로 쓰고, 대비 보정은 캡션·빈 별에만 쓴다 ──
     function hexToRgb(hex) {
       let h = String(hex || '').trim().replace('#', '');
       if (h.length === 3) h = h.split('').map(c => c + c).join('');
@@ -5974,29 +5974,16 @@
     }
     const hexOfRgb = ({ r, g, b }) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
     const rgbaStr = ({ r, g, b }, a) => `rgba(${r},${g},${b},${a})`;
-    const NIGHT_IVORY = { r: 234, g: 230, b: 218 }; // #EAE6DA 별빛 아이보리
-    function nightStar(hex) {
-      const rgb = hexToRgb(hex);
-      if (relLum(rgb.r, rgb.g, rgb.b) >= 0.50) return { rgb: NIGHT_IVORY, hex: '#EAE6DA' };
-      const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-      const out = hslToRgb(hsl[0], Math.min(0.66, Math.max(hsl[1] * 1.30, 0.30)), Math.max(hsl[2], 0.68));
-      return { rgb: out, hex: hexOfRgb(out) };
-    }
     // ── 흑백 그라데이션 모드(시안): 책 번호 idx → t = idx/(total-1), 배경 #000000 → #FFFFFF ──
     //  배경 상대휘도가 GRAD_FLIP_LUM(0.179 — sRGB #757575↔#767676 사이)을 넘는 순간
     //  글자·별 계열이 어두운 밤(밝은 글자) ↔ 밝은 낮(어두운 글자)으로 한 번에 뒤집힌다.
     //  그 지점이 검정·흰색 어느 쪽으로도 대비가 가장 커지는(hue 없는 무채색에서는 ≈4.6:1) 경계다.
     const GRAD_FLIP_LUM = 0.179;
     const GRAD_FLIP_G = 117.4;
-    const STAR_ON_MIN = 4.5;     // 채운 별(★) 대비 목표
+    const STAR_HALO_MIN = 3.0;   // 채운 별(★) 윤곽 대비 하한 — 이보다 배경과 비슷하면 은은한 외곽 halo만 더한다(채우기 색은 원본 그대로)
     const STAR_EMPTY_MIN = 3.0;  // 빈 별(☆) 대비 목표 (어두운 끝 기존 #5E5E68 ≈ 3.3:1 유지)
     const CAPTION_MIN = 4.5;     // 캡션(제목·저자) 대비 목표
     function mixRgb(a, b, k) { return { r: Math.round(a.r + (b.r - a.r) * k), g: Math.round(a.g + (b.g - a.g) * k), b: Math.round(a.b + (b.b - a.b) * k) }; }
-    // 흰 배경(숫자 모드) 별색과 같은 방향 — 밝은 표지는 차분한 회색(#6E6E6A), 그 외는 표지 대표색 그대로
-    function dayStar(hex) {
-      const out = isLightHex(hex) ? { r: 110, g: 110, b: 106 } : hexToRgb(hex);
-      return { rgb: out, hex: hexOfRgb(out) };
-    }
     // 배경 휘도(bgLum)에서 목표 대비 ratio를 낼 때까지 HSL 명도만 밝게(어두운 쪽) 또는 어둡게(밝은 쪽) 조정
     function pushToContrast(rgb, bgLum, lighter, ratio) {
       const need = lighter ? ratio * (bgLum + 0.05) - 0.05 : (bgLum + 0.05) / ratio - 0.05;
@@ -6062,13 +6049,25 @@
         }
         return;
       }
-      const baseStar = darkSide ? nightStar(base) : dayStar(base);
-      const stRgb = pushToContrast(baseStar.rgb, bgLum, darkSide, STAR_ON_MIN);
-      bigStars.style.setProperty('--star-col', hexOfRgb(stRgb));
-      // 별빛 번짐은 어두운 구간에서만 — 배경이 밝아질수록 옅어지고 밝은 구간에선 없다
+      // 채운 별은 표지 대표색(b.color) 원본을 가공 없이 그대로 — 색 치환·채도/명도 보정 없음
+      const baseTrim = String(base).trim();
+      const baseHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(baseTrim) ? baseTrim : '#A7C7E7';
+      const stRgb = hexToRgb(baseHex);
+      bigStars.style.setProperty('--star-col', baseHex);
+      // 별빛 번짐은 어두운 구간에서만 — 원본 표지색 기준, 배경이 밝아질수록 옅어지고 밝은 구간에선 없다
       const gk = darkSide ? (1 - smooth(grad.g, 55, 117)) : 0;
       bigStars.style.setProperty('--star-glow', rgbaStr(stRgb, +(0.42 * gk).toFixed(3)));
       bigStars.style.setProperty('--star-glow2', rgbaStr(stRgb, +(0.22 * gk).toFixed(3)));
+      // 배경과 원본 색이 너무 비슷해 별 윤곽이 묻히는 책만 아주 은은한 외곽 halo (채우기 색은 그대로)
+      const baseLum = relLum(stRgb.r, stRgb.g, stRgb.b);
+      const bgContrast = (Math.max(baseLum, bgLum) + 0.05) / (Math.min(baseLum, bgLum) + 0.05);
+      if (bgContrast < STAR_HALO_MIN) {
+        const haloRgb = darkSide ? { r: 0xF3, g: 0xF1, b: 0xEA } : { r: 0x11, g: 0x11, b: 0x11 };
+        const haloA = darkSide ? 0.40 : 0.30;
+        bigStars.style.setProperty('--star-halo', `0 0 1px ${rgbaStr(haloRgb, haloA)}, 0 0 2.5px ${rgbaStr(haloRgb, +(haloA * 0.55).toFixed(3))}`);
+      } else {
+        bigStars.style.removeProperty('--star-halo');
+      }
       // 별점이 덜 채워진 자리(off) — 배경과 글자색 사이의 옅은 유령(어두운 끝 #24242A · 밝은 끝 #D9D8D2와 같은 값)
       const fgRgb = darkSide ? { r: 0xF3, g: 0xF1, b: 0xEA } : { r: 0x11, g: 0x11, b: 0x11 };
       bigStars.style.setProperty('--star-off', hexOfRgb(mixRgb({ r: grad.g, g: grad.g, b: grad.g }, fgRgb, 0.155)));
