@@ -1189,7 +1189,12 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 @app.get("/")
 def serve_index():
-    return send_from_directory(BASE_DIR, "index.html")
+    resp = make_response(send_from_directory(BASE_DIR, "index.html"))
+    # 홈 화면 설치 앱(PWA)이 이전 index.html을 캐시에서 열지 않도록 항상 재검증(12-29)
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    resp.headers["Pragma"] = "no-cache"
+    resp.headers["Expires"] = "0"
+    return resp
 
 @app.get("/windchime.mp3")
 def serve_chime():

@@ -6183,9 +6183,10 @@
       } catch { actx = null; }
     }
     function playTick() {
+      if (!actx) ensureAudio();
       if (!actx) return;
       try {
-        if (actx.state !== 'running') return;
+        if (actx.state !== 'running') { if (actx.state === 'suspended' && actx.resume) actx.resume().catch(() => {}); return; }
         const t = performance.now();
         if (t - lastSfxT < 45) return; // 빠른 연속 이동 시 틱이 겹치지 않게
         lastSfxT = t;
@@ -6200,6 +6201,35 @@
         osc.connect(g); g.connect(actx.destination);
         osc.start(now); osc.stop(now + 0.006);
       } catch {}
+    }
+    // ── 드륵 햅틱(진동) — 12-29 보완 ──
+    // Android Chrome·홈 화면 설치 앱(PWA)에서 12ms 진동이 느껴지지 않던 원인:
+    //  ① 12ms는 요즘 Android LRA 모터가 기동하기도 전에 끝나는 길이라 거의 안 느껴진다 (Android 권장 '짧은 임펄스' = 20ms)
+    //  ② vibrate() 호출이 스프링 스냅(rAF) 안에서만 일어나면 제스처 핸들러 밖이라 차단·지연될 수 있다
+    //  → 20ms 펄스로 올리고, 스와이프를 놓는 순간(pointerup)·휠·키보드·옆 책등 탭 같은 '사용자 제스처 핸들러'에서
+    //    먼저 울린 뒤 rAF 쪽 중복 진동은 건너뛴다. 잦은 호출이 앞 진동을 취소하지 않게 최소 간격을 둔다.
+    const HAPTIC_MS = 20;         // LRA 모터 기동 + 인지가 되는 짧은 펄스
+    const HAPTIC_MIN_GAP = 35;    // ms — 연속 vibrate() 호출은 진행 중 진동을 취소하므로 최소 간격
+    let lastHapticT = -1e9;
+    let hapticSkipNear = null;    // 제스처 핸들러에서 미리 울린 착지 번호 → renderFlow(rAF) 쪽 중복 진동 방지
+    function hapticOK() {
+      return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+    }
+    function fireHaptic(force) {
+      if (!hapticOK()) return false;
+      const t = performance.now();
+      if (!force && (t - lastHapticT) < HAPTIC_MIN_GAP) return false;
+      try {
+        lastHapticT = t;
+        return navigator.vibrate(HAPTIC_MS) !== false; // 제스처 전(비활성)·미지원이면 false
+      } catch { return false; }
+    }
+    // 제스처가 살아 있는 핸들러에서 '번호가 바뀔 게 확실한' 순간 바로 울린다
+    function hapticToward(targetIdx) {
+      if (!list.length) return;
+      const n = clamp(Math.round(targetIdx), 0, list.length - 1);
+      if (n === lastTick) return; // 이미 그 번호에서 울렸음
+      if (fireHaptic(false)) hapticSkipNear = n;
     }
     function detentNumber(idx) {
       const el = nums[idx];
@@ -6503,10 +6533,11 @@
       // 3) 하단 얇은 책 제목 · 저자
       setCaption(near);
 
-      // 4) 드륵드륵 — 책 번호가 바뀌는 순간: 숫자 드럼 디텐트(0.08s 탄성) + 진동(12ms) + 은은한 틱 소리
+      // 4) 드륵드륵 — 책 번호가 바뀌는 순간: 숫자 드럼 디텐트(0.08s 탄성) + 진동(20ms) + 은은한 틱 소리
       if (near !== lastTick) {
         lastTick = near;
-        try { if (navigator.vibrate) navigator.vibrate(12); } catch {}
+        if (hapticSkipNear === near) hapticSkipNear = null; // 제스처 핸들러(pointerup 등)에서 이미 울림
+        else fireHaptic(false);
         detentNumber(near);
         playTick();
       }
@@ -6556,6 +6587,11 @@
 
     function momentum(v) {
       cancelAnim();
+      // 놓는 순간(pointerup) 바로 한 번 울리고, 넘어가는 번호마다 renderFlow 가 이어서 울린다
+      if (v) {
+        const nextIdx = v > 0 ? Math.ceil(pos + 1e-6) : Math.floor(pos - 1e-6);
+        if (nextIdx !== Math.round(pos)) hapticToward(nextIdx);
+      }
       let prev = performance.now();
       const decay = 0.0032; // per ms — 빠른 플릭이면 여러 권이 촤르륵 지나가며 숫자도 연속 롤링
       const step = now => {
@@ -6573,6 +6609,7 @@
 
     function stepBy(dir) {
       const target = clamp(Math.round(pos) + dir, 0, list.length - 1);
+      hapticToward(target); // 휠·키보드·옆 책등 탭(제스처 핸들러)에서 바로 울림
       const dist = Math.abs(target - pos);
       if (dist <= 1.2) springTo(target, 0); else animateTo(target, 360);
     }
@@ -6639,7 +6676,8 @@
               openCalMemoModal(b.id);
             }
           } else if (!isNaN(idx) && Math.abs(delta) > 0.5) {
-            // 옆 책등 탭 → 그 책으로 이동
+            // 옆 책등 탭 → 그 책으로 이동 (pointerup 제스처 안에서 바로 진동)
+            hapticToward(idx);
             if (Math.abs(delta) <= 1.2) springTo(idx, 0); else animateTo(idx, 380);
           }
         }
@@ -6654,6 +6692,8 @@
       const strongFlick = Math.abs(dx) >= FLICK_MIN_DIST_PX && Math.abs(v) >= FLICK_VEL && Math.sign(v) === dir;
       if (strongFlick) { momentum(v); return; }
       // 일반 스와이프(60·100·150px 등 보통 속도) → 정확히 한 권만 스냅
+      // 놓는 순간(pointerup) 제스처 안에서 바로 진동 — 스프링 rAF 착지감은 renderFlow 가 이어받는다
+      hapticToward(base + dir);
       springTo(clamp(base + dir, 0, list.length - 1), 0);
     }
     function onCancel(e) {
@@ -6666,6 +6706,8 @@
     stage.addEventListener('pointermove', onMove);
     stage.addEventListener('pointerup', onUp);
     stage.addEventListener('pointercancel', onCancel);
+    // 첫 터치에서 AudioContext 깨우기(포인터 이벤트가 늦게 오는 WebView 대비)
+    stage.addEventListener('touchstart', ensureAudio, { passive: true });
 
     // ★ | # 보기 전환 토글 — 모드가 바뀔 때마다(★→# · #→★ 양쪽 다) 위치를 1번 책(0)으로 즉시 리셋하고
     //  배경 그라데이션·드럼 숫자·별점·자동 확대 배율은 renderFlow() 가 새 모드 기준으로 갱신한다.
@@ -6676,6 +6718,7 @@
       dragging = false; activePointer = null; downTarget = null;
       startPos = 0; pos = 0; vel = 0; moved = 0; wheelAccum = 0;
       lastTick = 0; // 1번으로 착지할 때 드륵 진동·틱이 울리지 않게
+      hapticSkipNear = null;
     }
     toggleBtns.forEach(btn => btn.addEventListener('click', e => {
       e.stopPropagation();
@@ -6738,6 +6781,7 @@
       nums.forEach(n => { n.style.opacity = '0'; n.__vis = 0; n.__k = undefined; });
       pos = 0; // 항상 1번(그해 첫 완독 책)부터 — 1 → 2 → 3 … 카운팅
       lastTick = 0;
+      hapticSkipNear = null;
       ensureAudio();
       overlay.classList.add('open');
       measure();
