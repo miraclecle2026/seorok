@@ -1995,18 +1995,6 @@
   .const-face.const-face-back { transform: rotateY(180deg); }
   .const-flip:not(.is-flipped) .const-face-front, .const-flip.is-flipped .const-face-back { pointer-events: auto; }
   .const-face .const-panel { width: 100%; max-width: none; height: 100%; animation: none; }
-  .flip-hint {
-    flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 0 11px;
-    font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; line-height: 1; pointer-events: none;
-    -webkit-user-select: none; user-select: none; transform-origin: center; animation: flipHintPulse 2.6s ease-in-out infinite;
-  }
-  .flip-hint svg { width: 22px; height: 22px; display: block; }
-  .const-panel[data-view="const"] .flip-hint { color: #B9C4DE; }
-  .const-panel[data-view="art"] .flip-hint { color: #685C4B; }
-  @keyframes flipHintPulse {
-    0%, 100% { opacity: 0.62; transform: scale(1); }
-    50% { opacity: 0.96; transform: scale(1.06); }
-  }
 
   /* ── 액자(수채 팔레트): 크림 수채종이 패널 ── */
   .const-panel[data-view="art"] {
@@ -2056,8 +2044,70 @@
     z-index: 2; transform: translateY(-2px);
     box-shadow: inset 0 0 0 2px #FBF8F2, inset 0 0 0 3.5px #342E26, 0 2px 6px rgba(52, 46, 38, 0.30);
   }
-  /* 바닥 색 띠 위로 궤도 뒤집기 화살표를 띄우는 여백(띠 7px, 화살표 잉크와 8px 간격) — 별자리 면은 기존 여백 그대로 */
-  .const-panel[data-view="art"] .flip-hint { padding-bottom: 15px; }
+
+  /* ── 완독 별자리 3D 천구의(지구본) — CONST_GLOBE_MIN(1)권 이상 자동 ──
+     캔버스가 밤하늘 패널 위에 구체를 그린다. 끌기=무한 회전, 핀치/휠=줌 0.65×~2.1×, 우하단 '가운데로' */
+  .const-globe-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .const-globe-canvas.dragging { cursor: grabbing; }
+  .const-globe-reset {
+    position: absolute; right: 6px; bottom: 4px; z-index: 3;
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 32px; padding: 0 11px 0 8px; border-radius: 999px;
+    border: 1px solid rgba(185, 201, 234, 0.26);
+    background: rgba(12, 20, 44, 0.72); color: #E4EAF8;
+    font-family: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    transition: transform 0.1s ease;
+  }
+  .const-globe-reset::after { content: ''; position: absolute; inset: -6px; border-radius: 999px; }
+  .const-globe-reset:active { transform: scale(0.95); }
+  .const-globe-reset:focus-visible { outline: 2px solid rgba(210, 222, 250, 0.7); outline-offset: 1px; }
+  .const-globe-reset svg { width: 13px; height: 13px; display: block; }
+  @media (prefers-reduced-motion: reduce) {
+    .const-globe-reset { transition: none; }
+  }
+
+  /* ── 독서 압화첩 21송이+ : 균등 분배 엽서 덱 (안 2 · 25송이씩 여러 장 넘기기) ──
+     좌우 스와이프로 장을 넘기고, 카드 아래 도트·쪽수, 카드 하단 '書錄 · 연도' 각인. n<=20 은 기존 1장 그대로. */
+  .const-sky.art-sky-deck { padding: 0; }
+  .art-deck {
+    position: absolute; inset: 0; padding: 9px 13px 0;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; cursor: grab;
+  }
+  .art-deck.dragging { cursor: grabbing; }
+  /* 카드 그림자는 클립 밖(패널 종이 위)에 보이도록 클립 뒤에 따로 깐다 */
+  .art-card-shadow {
+    position: absolute; left: 13px; right: 13px; top: 9px; bottom: 0; z-index: 0; border-radius: 9px; pointer-events: none;
+    box-shadow: 0 12px 28px rgba(90, 72, 48, 0.20), 0 2px 6px rgba(90, 72, 48, 0.14), 0 0 0 1px rgba(120, 104, 80, 0.17);
+  }
+  .art-deck-clip { position: absolute; left: 13px; right: 13px; top: 9px; bottom: 0; z-index: 1; overflow: hidden; border-radius: 9px; }
+  .art-deck-track { display: flex; width: 100%; height: 100%; will-change: transform; }
+  .art-card {
+    position: relative; flex: 0 0 100%; width: 100%; height: 100%; border-radius: 9px; overflow: hidden;
+    background: #FBF8F2;
+  }
+  .art-card-canvas, .art-card-selc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .art-card-selc { pointer-events: none; }
+  .art-card-cap {
+    position: absolute; left: 0; right: 0; bottom: 13px; text-align: center;
+    font-family: 'Hahmlet', var(--font-serif); font-size: 10px; font-weight: 500; letter-spacing: 0.36em; text-indent: 0.36em;
+    color: #6B5F4D; opacity: 0.84; line-height: 1; pointer-events: none;
+  }
+  .art-decknav { position: relative; z-index: 2; flex: 0 0 30px; display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .art-dots { display: flex; align-items: center; gap: 5px; }
+  .art-dots i { display: block; width: 5px; height: 5px; border-radius: 50%; background: rgba(52, 46, 38, 0.22); transition: width 0.2s ease, background-color 0.2s ease; }
+  .art-dots i.on { width: 16px; border-radius: 3px; background: #342E26; opacity: 0.84; }
+  .art-pageno { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 10.5px; font-weight: 500; letter-spacing: 0.05em; color: #6B604F; }
+  @media (prefers-reduced-motion: reduce) {
+    .art-dots i { transition: none; }
+  }
   .art-caption {
     height: 44px; display: flex; align-items: center; justify-content: center;
     font-family: 'Hahmlet', Georgia, serif; font-size: 10.5px; font-weight: 500; letter-spacing: 0.18em;
@@ -2075,7 +2125,6 @@
   @media (prefers-reduced-motion: reduce) {
     .const-flip { animation: none; }
     .const-flip-inner { transition: none; }
-    .flip-hint { animation: none; }
     .art-swatch { transition: none; }
   }
 
@@ -7161,7 +7210,6 @@
   }
 
   /* 모달 하단 뒤집기 힌트: 시안 3안 · 아주 얇은 테이퍼드 220° 궤도 화살표 (행성 동그라미 없음, 시안 원본 그대로) */
-  var _SEOROK_FLIP_ARROW_SVG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M 9.40 16.10 L 8.50 16.24 L 7.65 16.33 L 6.84 16.38 L 6.09 16.37 L 5.42 16.32 L 4.82 16.21 L 4.32 16.06 L 3.90 15.87 L 3.59 15.64 L 3.38 15.39 L 3.26 15.12 L 3.24 14.82 L 3.30 14.48 L 3.45 14.12 L 3.70 13.72 L 4.05 13.30 L 4.48 12.86 L 5.01 12.41 L 5.61 11.95 L 6.30 11.50 L 7.04 11.06 L 7.85 10.62 L 8.71 10.23 L 9.62 9.87 L 10.55 9.53 L 11.49 9.22 L 12.43 8.94 L 13.37 8.70 L 14.29 8.48 L 15.18 8.30 L 16.03 8.16 L 16.83 8.06 L 17.58 7.99 L 18.26 7.97 L 18.88 8.00 L 19.41 8.06 L 19.58 7.45 L 18.99 7.28 L 18.31 7.17 L 17.57 7.11 L 16.76 7.12 L 15.90 7.18 L 15.00 7.30 L 14.07 7.49 L 13.11 7.72 L 12.15 8.01 L 11.19 8.35 L 10.24 8.73 L 9.31 9.15 L 8.42 9.60 L 7.56 10.07 L 6.74 10.54 L 5.98 11.02 L 5.29 11.51 L 4.67 12.00 L 4.14 12.49 L 3.69 12.98 L 3.33 13.46 L 3.07 13.93 L 2.91 14.38 L 2.86 14.81 L 2.93 15.22 L 3.11 15.57 L 3.40 15.87 L 3.78 16.10 L 4.24 16.29 L 4.78 16.42 L 5.40 16.49 L 6.09 16.52 L 6.84 16.49 L 7.65 16.41 L 8.51 16.29 L 9.40 16.10 Z" fill="currentColor" stroke="none"/><path d="M 16.67 8.23 L 19.83 7.85 L 17.30 5.92" fill="none" stroke="currentColor" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* 상단 연도 요약 줄 아이콘: 같은 자리에서 별자리(앞면) ↔ 국화 B(뒷면)가 5초마다 크로스페이드된다.
      별자리가 더 선명할 때 탭 → 완독 별자리 / 국화 B가 더 선명할 때 탭 → 독서 압화첩.
@@ -8261,14 +8309,1142 @@ const SeorokPressed = (function () {
     });
   }
 
-  return { load, render, hit, silhouette, tintTexture, layoutFlowers, layoutGreens, greenCountFor, pagesNorm, sizeForT, pastelHex, GREENS_ALL, FLOWER_TEX, GREEN_TEX, PAPER_HEX, PAGE_SIZE_MIN, PAGE_SIZE_MAX, PASTEL_MAX };
+  /* ── 엽서 덱(꽃 21송이+) 전용 — 카드 한 장 레이아웃·렌더 (기존 1장 압화첩 엔진·경로는 그대로) ──
+     실사 누름꽃·파스텔·쪽수 비례·초록 소재·종이·tooth 는 위 render() 와 같은 재료를 쓰고,
+     카드(아래 '書錄 · …' 각인 여백 CAP) 안에 15~25송이를 고르게 분산(미첼 최적 후보)한다. */
+  function layoutPostcard(books, W, H, baseD) {
+    const n = books.length;
+    const rng = mulberry32((SEED ^ 0xC011A6) >>> 0);
+    const pn = pagesNorm(books);
+    const Ds = [], Ts = [], Scales = [], Pages = [];
+    for (let i = 0; i < n; i++) {
+      const t = pn.ts[i], sc = sizeForT(t);
+      Ts.push(t); Scales.push(sc); Pages.push(pn.ps[i]);
+      Ds.push(baseD * sc * (0.965 + 0.07 * rng()));
+    }
+    const pts = [];
+    function gap(x, y) {
+      let m = Infinity;
+      for (const q of pts) { const g = Math.hypot(x - q.x, y - q.y); if (g < m) m = g; }
+      return m;
+    }
+    for (let i = 0; i < n; i++) {
+      if (i === 0) { pts.push({ x: 0.42 + (rng() * 2 - 1) * 0.05, y: 0.44 + (rng() * 2 - 1) * 0.05 }); continue; }
+      let bs = -Infinity, bx = 0.5, by = 0.5;
+      for (let t = 0; t < 140; t++) {
+        const x = 0.05 + rng() * 0.90, y = 0.05 + rng() * 0.90;
+        const g = gap(x, y);
+        if (g > bs) { bs = g; bx = x; by = y; }
+      }
+      pts.push({ x: bx, y: by });
+    }
+    const PADX = 24, PADY = 22, FILL = 0.95;
+    function fit(axis, size, pad) {
+      const P = pts.map(q => q[axis]);
+      const lo = Math.min.apply(null, P), hi = Math.max.apply(null, P);
+      if (hi - lo < 1e-9) return { s: 0, o: size / 2 };
+      const box = size * FILL;
+      const f = (s) => {
+        let mn = Infinity, mx = -Infinity;
+        for (let i = 0; i < n; i++) { mn = Math.min(mn, P[i] * s - Ds[i] / 2); mx = Math.max(mx, P[i] * s + Ds[i] / 2); }
+        return mx - mn;
+      };
+      let a = 0, b = size * 2;
+      for (let it = 0; it < 60; it++) { const m = (a + b) / 2; if (f(m) < box - 2 * pad) a = m; else b = m; }
+      const S = a;
+      let mn = Infinity, mx = -Infinity;
+      for (let i = 0; i < n; i++) { mn = Math.min(mn, P[i] * S - Ds[i] / 2); mx = Math.max(mx, P[i] * S + Ds[i] / 2); }
+      const o = (size - (mx + mn)) / 2;
+      return { s: S, o };
+    }
+    const fx = fit('x', W, PADX), fy = fit('y', H, PADY);
+    const items = pts.map((q, i) => {
+      const texIndex = i % FLOWER_TEX.length;
+      return {
+        bookIndex: i, texIndex, slot: i,
+        cx: fx.o + q.x * fx.s, cy: fy.o + q.y * fy.s, D: Ds[i],
+        side: Ds[i] / FLOWER_TEX[texIndex].frac, rot: (rng() * 2 - 1) * Math.PI,
+        pages: Pages[i], tNorm: Ts[i], sizeScale: Scales[i]
+      };
+    });
+    /* 과한 겹침 완화 — 중심 거리 ≥ (D_i+D_j)/2 × 0.94, 카드 안쪽으로 클램프 */
+    for (let it = 0; it < 80; it++) {
+      let moved = false;
+      for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j];
+        const minDist = (a.D + b.D) * 0.5 * 0.94;
+        const dx = b.cx - a.cx, dy = b.cy - a.cy;
+        const d = Math.hypot(dx, dy) || 0.001;
+        if (d < minDist) {
+          const push = (minDist - d) * 0.5, ux = dx / d, uy = dy / d;
+          a.cx -= ux * push; a.cy -= uy * push; b.cx += ux * push; b.cy += uy * push;
+          moved = true;
+        }
+      }
+      for (const p of items) {
+        p.cx = clamp(p.cx, p.D / 2 + 10, W - p.D / 2 - 10);
+        p.cy = clamp(p.cy, p.D / 2 + 10, H - p.D / 2 - 10);
+      }
+      if (!moved) break;
+    }
+    items.sort((a, b) => a.cy - b.cy);
+    const frontCount = Math.max(1, Math.round(n * 0.42));
+    items.forEach((it, k) => { it.z = k; it.zGroup = k >= n - frontCount ? 'front' : 'back'; });
+    return items;
+  }
+  /* 카드 한 장 기본 꽃 지름(logical) — 담을 꽃 수 k 와 꽃 영역 높이 HL 에 맞춰 자동 */
+  function postcardBaseD(k, W, HL) {
+    return Math.sqrt(0.335 * W * HL / (Math.max(1, k) * Math.PI / 4));
+  }
+  /* 엽서 카드 판 폭 384px 스프라이트 캐시(카드 꽃은 작아 384px 로도 충분 — 100송이 메모리 절약) */
+  function spriteForCard(texIndex, hex) {
+    const key = 'card|' + texIndex + '|' + hex;
+    let sp = _tintCache.get(key);
+    if (!sp) { sp = tintTexture(_assets.flowers[texIndex], hex, 384); _tintCache.set(key, sp); }
+    return sp;
+  }
+  /* 엽서 카드 한 장 렌더 — 종이·초록·꽃·tooth 순서는 render() 와 동일. CAP = 아래 각인 여백(logical px) */
+  function renderDeck(canvas, pxW, pxH, books, baseD, capLogical) {
+    pxW = Math.max(1, Math.round(pxW)); pxH = Math.max(1, Math.round(pxH));
+    const W = 1080, H = Math.round(1080 * pxH / pxW);
+    const CAP = capLogical || 0;
+    const HL = H - CAP;
+    canvas.width = pxW; canvas.height = pxH;
+    const ctx = canvas.getContext('2d');
+    const DS = pxW / W;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    if (ctx.imageSmoothingQuality !== undefined) ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(getPaper(), 0, 0, pxW, pxH);
+    ctx.setTransform(DS, 0, 0, DS, 0, 0);
+    const placements = layoutPostcard(books, W, HL, baseD);
+    for (const p of placements) {
+      const hex = String(books[p.bookIndex].color || '#b3a082').toLowerCase();
+      p.hex = hex;
+      p.tintHex = pastelHex(hex, p.tNorm);
+      p.sprite = spriteForCard(p.texIndex, p.tintHex);
+      const prgb = hexToRgb(hex);
+      p.hexL = (0.299 * prgb[0] + 0.587 * prgb[1] + 0.114 * prgb[2]) / 255;
+      p.light = p.hexL >= LIGHT_FLOWER_L;
+    }
+    let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    for (const p of placements) {
+      bx0 = Math.min(bx0, p.cx - p.D / 2); bx1 = Math.max(bx1, p.cx + p.D / 2);
+      by0 = Math.min(by0, p.cy - p.D / 2); by1 = Math.max(by1, p.cy + p.D / 2);
+    }
+    const bbox = { x0: bx0, y0: by0, x1: bx1, y1: by1 };
+    const greens = layoutGreens(bbox, W, HL, placements.length, placements);
+    const backG = greens.filter(g => g.layer === 'back');
+    const midG = greens.filter(g => g.layer === 'mid');
+    const backF = placements.filter(p => p.zGroup === 'back');
+    const frontF = placements.filter(p => p.zGroup === 'front');
+    for (const g of backG) drawSprite(ctx, _assets.greens[g.texIndex], g.cx, g.cy, g.side, g.rot, DS, g.op);
+    for (const p of backF) drawSprite(ctx, p.sprite, p.cx, p.cy, p.side, p.rot, DS, 1, p.light ? SHADOW_LIGHT : null);
+    for (const g of midG) drawSprite(ctx, _assets.greens[g.texIndex], g.cx, g.cy, g.side, g.rot, DS, g.op);
+    for (const p of frontF) drawSprite(ctx, p.sprite, p.cx, p.cy, p.side, p.rot, DS, 1, p.light ? SHADOW_LIGHT : null);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.globalAlpha = 0.72;
+    ctx.drawImage(getTooth(), 0, 0, pxW, pxH);
+    ctx.restore();
+    ctx.setTransform(DS, 0, 0, DS, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    return { placements, greens, bbox, order: placements.map(o => 'f' + o.bookIndex + ':' + o.zGroup), W, H, pxW, pxH, HL, CAP };
+  }
+  return { load, render, hit, silhouette, tintTexture, layoutFlowers, layoutGreens, greenCountFor, pagesNorm, sizeForT, pastelHex, GREENS_ALL, FLOWER_TEX, GREEN_TEX, PAPER_HEX, PAGE_SIZE_MIN, PAGE_SIZE_MAX, PASTEL_MAX, layoutPostcard, postcardBaseD, renderDeck };
 })();
 
 
 
 
+  /* ════════════════════════════════════════════════════════════════════
+   *  완독 별자리 3D 천구의(지구본) 엔진 — CONST_GLOBE_MIN(1)권 이상 자동
+   *  Fibonacci 구면 360° · 쿼터니언 무한 회전 + 관성 · 핀치/휠 줌 0.65~2.1×
+   *  3D 대원호 MST 연결선 · 은하수 안개/별먼지/장르 성운/림 광채 · 앞면 별 탭
+   * ════════════════════════════════════════════════════════════════════ */
+  const SeorokConstGlobe = (function () {
+    'use strict';
+    const ZOOM_MIN = 0.65, ZOOM_MAX = 2.1;
+    const CAM_D = 2.1, HORIZON_Z = 1 / CAM_D, PERS_K = Math.sqrt(CAM_D * CAM_D - 1);
+    const TAU = Math.PI * 2;
+    const GENRE_NEB = { '소설': '#6C8BE8', '에세이': '#B9C9F2', '인문': '#9A82E6', '시': '#E3C27C', '과학': '#5FB6C9', '경제': '#C9825A', '청소년': '#8FD0A0', '원서': '#D77FA8', '유아': '#E8A7C4', '만화': '#E08AA0', '여행': '#7FC8B8', '역사': '#C9A26B' };
+    const NEB_DEFAULT = '#8FA8D8';
+    /* 필터별 강조 배율 — 장르별: 장르 성운·연결선 강조, 북클럽별: 북클럽 별·고리·금빛 연결선 강조 */
+    const EMPH = { all: { neb: 1.0, arc: 1.0, lw: 1.0 }, genre: { neb: 1.42, arc: 1.34, lw: 1.16 }, club: { neb: 1.22, arc: 1.26, lw: 1.14 } };
+    const SIDE_BASE = { 5: 0.205, 4: 0.158, 3: 0.092 };
+
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function smooth(t) { return t * t * (3 - 2 * t); }
+    function hexToRgb(h) {
+      let s = String(h || '#8FA8D8').replace('#', '');
+      if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+      return [parseInt(s.slice(0, 2), 16) || 0, parseInt(s.slice(2, 4), 16) || 0, parseInt(s.slice(4, 6), 16) || 0];
+    }
+
+    /* ── 쿼터니언 ── */
+    function qNorm(q) {
+      const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) || 1;
+      return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+    }
+    function qMul(a, b) {
+      return [
+        a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+        a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+        a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+        a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]
+      ];
+    }
+    function qAxisAngle(ax, ay, az, ang) {
+      const h = ang / 2, s = Math.sin(h);
+      return [Math.cos(h), ax * s, ay * s, az * s];
+    }
+    function qRot(q, vx, vy, vz) {
+      const w = q[0], qx = q[1], qy = q[2], qz = q[3];
+      const tx = 2 * (qy * vz - qz * vy), ty = 2 * (qz * vx - qx * vz), tz = 2 * (qx * vy - qy * vx);
+      return [
+        vx + w * tx + (qy * tz - qz * ty),
+        vy + w * ty + (qz * tx - qx * tz),
+        vz + w * tz + (qx * ty - qy * tx)
+      ];
+    }
+    function qSlerp(a, b, t) {
+      let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+      let bb = b;
+      if (d < 0) { bb = [-b[0], -b[1], -b[2], -b[3]]; d = -d; }
+      if (d > 0.9995) return qNorm([a[0] + (bb[0] - a[0]) * t, a[1] + (bb[1] - a[1]) * t, a[2] + (bb[2] - a[2]) * t, a[3] + (bb[3] - a[3]) * t]);
+      const th = Math.acos(Math.min(1, d)), s = Math.sin(th) || 1;
+      const wa = Math.sin((1 - t) * th) / s, wb = Math.sin(t * th) / s;
+      return [a[0] * wa + bb[0] * wb, a[1] * wa + bb[1] * wb, a[2] * wa + bb[2] * wb, a[3] * wa + bb[3] * wb];
+    }
+    function unit3(v) { const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+    function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    /* 두 구면점 사이 대원호(great-circle arc) 표본 — 회전과 무관하므로 레이아웃 때 한 번만 계산 */
+    function makeArc(a, b) {
+      const th = Math.acos(clamp(dot3(a, b), -1, 1));
+      const n = Math.max(4, Math.min(30, Math.round(th * 9) + 3));
+      const s = Math.sin(th);
+      const pts = new Float32Array((n + 1) * 3);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n; let wa, wb;
+        if (s < 1e-5) { wa = 1 - t; wb = t; }
+        else { wa = Math.sin((1 - t) * th) / s; wb = Math.sin(t * th) / s; }
+        pts[i * 3] = a[0] * wa + b[0] * wb;
+        pts[i * 3 + 1] = a[1] * wa + b[1] * wb;
+        pts[i * 3 + 2] = a[2] * wa + b[2] * wb;
+      }
+      return { n, pts };
+    }
+
+    /* ── Fibonacci 구면(황금각) — 앞면 캡에 소수 권수를 더 모아 주는 위도 밀도(다수 권수는 균일 그대로) ── */
+    function frontFraction(n) {
+      const capF = (1 - HORIZON_Z) / 2;      /* 균일 구면에서 정면 캡(z>1/D)이 차지하는 비율 ≈ 0.262 */
+      if (n <= 2) return 1;
+      if (n <= 15) return Math.min(n - 1, Math.max(1, Math.round(n * 0.72))) / n;
+      return capF + (0.65 - capF) * clamp((25 - n) / 10, 0, 1);
+    }
+    function fibPointsZ(n, twist, f) {
+      const ga = Math.PI * (3 - Math.sqrt(5));
+      const cap = HORIZON_Z, capF = (1 - cap) / 2;
+      const ff = clamp(f, capF, 1);
+      const brU = 1 - 2 * ff;
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const u = 1 - (i + 0.5) * 2 / n;     /* 균일 −1..1 (Fibonacci 위도) */
+        let z;
+        if (ff >= 0.9999) z = cap + (1 - cap) * ((u + 1) / 2);
+        else if (u <= brU) z = -1 + ((u + 1) / (brU + 1)) * (cap + 1);
+        else z = cap + ((u - brU) / (1 - brU)) * (1 - cap);
+        z = clamp(z, -1, 1);
+        const r = Math.sqrt(Math.max(0, 1 - z * z));
+        const th = i * ga + twist;
+        pts.push([Math.cos(th) * r, Math.sin(th) * r, z]);
+      }
+      return pts;
+    }
+    /* 별자리 무리(장르) 크기 순으로 경도 구역을 나눠 줄 때, 무리 안 연결 호가 가장 짧아지는 황금각 시작 twist 선택 */
+    function mstAngles(pts, idx) {
+      const m = idx.length;
+      if (m < 2) return [];
+      const used = new Array(m).fill(false); used[0] = true;
+      const out = [];
+      for (let k = 1; k < m; k++) {
+        let best = null, bd = Infinity;
+        for (let a = 0; a < m; a++) {
+          if (!used[a]) continue;
+          const P = pts[idx[a]];
+          for (let b = 0; b < m; b++) {
+            if (used[b]) continue;
+            const Q = pts[idx[b]];
+            const dx = P[0] - Q[0], dy = P[1] - Q[1], dz = P[2] - Q[2];
+            const d = dx * dx + dy * dy + dz * dz;
+            if (d < bd) { bd = d; best = b; }
+          }
+        }
+        if (best == null) break;
+        used[best] = true;
+        out.push(Math.acos(clamp(-1 + bd / 2, -1, 1)));   /* |P−Q|² = 2−2cosθ */
+      }
+      return out;
+    }
+    function pickTwist(n, f, sizes) {
+      let bestT = 2.2, bestS = Infinity;
+      for (let k = 0; k < 24; k++) {
+        const tw = (k / 24) * TAU;
+        const pts = fibPointsZ(n, tw, f);
+        const order = pts.map((p, i) => i).sort((a, b) => Math.atan2(pts[a][1], pts[a][0]) - Math.atan2(pts[b][1], pts[b][0]));
+        let sum = 0, mx = 0, c = 0;
+        for (let gi = 0; gi < sizes.length; gi++) {
+          const s = sizes[gi];
+          const idx = [];
+          for (let q = 0; q < s; q++) idx.push(order[(c + q) % n]);
+          c += s;
+          if (s < 2) continue;
+          const es = mstAngles(pts, idx);
+          for (let e = 0; e < es.length; e++) { sum += es[e]; if (es[e] > mx) mx = es[e]; }
+        }
+        const sc = sum + mx * 1.5;
+        if (sc < bestS - 1e-9) { bestS = sc; bestT = tw; }
+      }
+      return bestT;
+    }
+
+    /* ── 소수 권수 가독성 보정 ── */
+    function smallBoost(n) { return clamp((16 - n) / 10, 0, 1); }     /* 1~15권: 별·선·성운·은하수 살짝 키움 */
+    function sideScale(n) {
+      const s = clamp(Math.pow(30 / Math.max(1, n), 0.32), 0.55, 1.7);
+      return s * (1 + 0.12 * smallBoost(n));
+    }
+    function sideOf(m, k, small) {
+      const sb = small == null ? 0 : small;
+      if (m.tier === 'five') return SIDE_BASE[5] * k * (m.special ? 1.14 : 1);
+      if (m.tier === 'four') return SIDE_BASE[4] * k;
+      return SIDE_BASE[3] * k * (0.66 + 0.11 * m.rt) * (1 + 0.55 * sb);   /* 소수 권수의 잔별도 조금 더 또렷하게 */
+    }
+
+    /* ── 레이아웃: 완독 목록 → 구면 좌표(장르별 연속 구역) + 초기 자동 맞춤 카메라 ── */
+    function buildLayout(arr, metas) {
+      const N = arr.length;
+      const f = frontFraction(N);
+      const genreGroups = _constBuildGroups(arr, 'genre');
+      const twist = pickTwist(N, f, genreGroups.map(g => g.items.length));
+      const sp0 = fibPointsZ(N, twist, f);
+      const order = sp0.map((p, i) => i).sort((a, b) => Math.atan2(sp0[a][1], sp0[a][0]) - Math.atan2(sp0[b][1], sp0[b][0]));
+      const idxOf = new Map(arr.map((b, i) => [b.id, i]));
+      const items = new Array(N);
+      const sideK = sideScale(N);
+      const smallN = smallBoost(N);
+      const tinyK = 1 + 0.9 * clamp((4 - N) / 3, 0, 1);   /* 1~3권: 별점 없는 잔별도 또렷한 별빛으로 */
+      let cursor = 0;
+      genreGroups.forEach(grp => {
+        grp.items.forEach(b => {
+          const bi = idxOf.get(b.id);
+          const src = sp0[order[cursor % N]]; cursor++;
+          const m = metas[bi];
+          items[bi] = {
+            bi, id: b.id, nx: src[0], ny: src[1], nz: src[2], genre: grp.label,
+            kind: m.tier === 'five' ? 5 : (m.tier === 'four' ? 4 : 3),
+            special: !!m.special, rt: m.rt, club: !!b.isBookClub,
+            side: sideOf(m, sideK, smallN) * (m.tier === 'small' ? tinyK : 1),
+            _z: -2, _px: 0, _py: 0, _sx: 0, _sy: 0, _disp: 1, _persp: 1, _a: 0, _vis: false, _on: false, _dim: 1, _hitR: 18
+          };
+        });
+      });
+      return { N, items, f, twist, sideK, homeQ: fitHomeQuat(items), small: smallN };
+    }
+    function perspAt(z) { return PERS_K / (CAM_D - z); }
+
+    /* 초기 카메라(quat): '전체' 기준 정면 캡에 별이 가장 많이·고루·겹침 없이 모이는 방향을 촘촘히 탐색 */
+    function fitHomeQuat(items) {
+      let bestQ = [1, 0, 0, 0], bestS = -Infinity;
+      for (let yaw = -180; yaw < 180; yaw += 6) {
+        const qy = qAxisAngle(0, 1, 0, yaw * Math.PI / 180);
+        for (let pitch = -66; pitch <= 66; pitch += 6) {
+          const q = qNorm(qMul(qAxisAngle(1, 0, 0, pitch * Math.PI / 180), qy));
+          const fr = [];
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i]; if (!it) continue;
+            const p = qRot(q, it.nx, it.ny, it.nz);
+            if (p[2] <= HORIZON_Z) continue;
+            const per = perspAt(p[2]);
+            fr.push([p[0] * per, p[1] * per, p[2]]);
+          }
+          const c = fr.length;
+          if (!c) continue;
+          let edge = 0, mind = 9, sx = 0, sy = 0, sz = 0;
+          const cells = new Set();
+          for (let a = 0; a < c; a++) {
+            const u = fr[a][0], v = fr[a][1];
+            const rr = Math.sqrt(u * u + v * v);
+            edge += 1 - clamp((rr - 0.72) / 0.34, 0, 1);
+            sx += u; sy += v; sz += fr[a][2];
+            cells.add(Math.floor((u + 0.9) / 0.6) + ',' + Math.floor((v + 0.9) / 0.6));
+            for (let b2 = a + 1; b2 < c; b2++) { const d = Math.sqrt((u - fr[b2][0]) * (u - fr[b2][0]) + (v - fr[b2][1]) * (v - fr[b2][1])); if (d < mind) mind = d; }
+          }
+          const ov = Math.max(0, 0.34 - mind);
+          const s = c * 10 + (edge / c) * 4 + cells.size * 1.0 - ov * 30 - Math.sqrt(sx * sx + sy * sy) / c * 2.0 + (sz / c) * 1.0;
+          if (s > bestS + 1e-9) { bestS = s; bestQ = q; }
+        }
+      }
+      return bestQ;
+    }
+
+    /* ── 필터 모드(전체·장르별·북클럽별)별 묶음 · 3D 대원호 MST · 성운 · 라벨 ── */
+    function buildMode(arr, items, mode) {
+      const idxOf = new Map(arr.map((b, i) => [b.id, i]));
+      const raw = _constBuildGroups(arr, mode);
+      const groups = raw.map(g => ({ key: g.key, label: g.label, kind: g.kind, idx: g.items.map(b => idxOf.get(b.id)).filter(i => i != null && items[i]) }));
+      groups.forEach(g => { g.n = g.idx.length; });
+      const groupOf = new Map();
+      groups.forEach(g => g.idx.forEach(bi => groupOf.set(items[bi].id, g.key)));
+      const arcs = [];
+      groups.forEach(g => {
+        if (g.idx.length < 2) return;
+        const inTree = [g.idx[0]], rest = g.idx.slice(1);
+        while (rest.length) {
+          let best = null, bd = Infinity;
+          for (let a = 0; a < inTree.length; a++) {
+            const P = items[inTree[a]];
+            for (let b2 = 0; b2 < rest.length; b2++) {
+              const Q = items[rest[b2]];
+              const dx = P.nx - Q.nx, dy = P.ny - Q.ny, dz = P.nz - Q.nz;
+              const d = dx * dx + dy * dy + dz * dz;
+              if (d < bd) { bd = d; best = [inTree[a], rest[b2]]; }
+            }
+          }
+          const A = items[best[0]], B = items[best[1]];
+          const arc = makeArc([A.nx, A.ny, A.nz], [B.nx, B.ny, B.nz]);
+          arcs.push({ gkey: g.key, gold: g.kind === 'club', a: best[0], b: best[1], n: arc.n, pts: arc.pts });
+          inTree.push(best[1]); rest.splice(rest.indexOf(best[1]), 1);
+        }
+      });
+      const nebulas = [];
+      groups.forEach(g => {
+        if (g.idx.length < 2) return;
+        let sx = 0, sy = 0, sz = 0;
+        g.idx.forEach(bi => { const it = items[bi]; sx += it.nx; sy += it.ny; sz += it.nz; });
+        let c = Math.sqrt(sx * sx + sy * sy + sz * sz) < 1e-3 ? [items[g.idx[0]].nx, items[g.idx[0]].ny, items[g.idx[0]].nz] : unit3([sx, sy, sz]);
+        let maxA = 0;
+        g.idx.forEach(bi => { const it = items[bi]; const ang = Math.acos(clamp(dot3(c, [it.nx, it.ny, it.nz]), -1, 1)); if (ang > maxA) maxA = ang; });
+        nebulas.push({ gkey: g.key, nx: c[0], ny: c[1], nz: c[2], r: Math.min(1.05, maxA * 0.78 + 0.16), color: g.kind === 'club' ? '#E3C27C' : (GENRE_NEB[g.label] || NEB_DEFAULT) });
+      });
+      const labels = [];
+      groups.forEach(g => {
+        if (!g.label || g.idx.length < 2) return;
+        let sx = 0, sy = 0, sz = 0;
+        g.idx.forEach(bi => { const it = items[bi]; sx += it.nx; sy += it.ny; sz += it.nz; });
+        if (Math.sqrt(sx * sx + sy * sy + sz * sz) < 1e-3) return;
+        const c = unit3([sx, sy, sz]);
+        labels.push({ gkey: g.key, kind: g.kind, label: g.label, nx: c[0], ny: c[1], nz: c[2] });
+      });
+      return { mode, groups, groupOf, arcs, nebulas, labels };
+    }
+
+    /* ── 별 스프라이트 · 우주(은하수 안개·별먼지·성운) ── */
+    let STAR_SPR = null, COSMOS = null, BAND = null, DUST = null;
+    const NEB_SPR = {};
+    function makeStarSprite(kind) {
+      const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S;
+      const x = c.getContext('2d'), m = S / 2; let g;
+      if (kind === 5) {
+        /* 금빛 십자별 (별점 5 · 올해 베스트 · 인생작) */
+        g = x.createRadialGradient(m, m, 0, m, m, m * 0.98);
+        g.addColorStop(0, 'rgba(255,236,180,0.62)'); g.addColorStop(0.32, 'rgba(243,205,122,0.30)'); g.addColorStop(0.7, 'rgba(227,194,124,0.09)'); g.addColorStop(1, 'rgba(227,194,124,0)');
+        x.fillStyle = g; x.fillRect(0, 0, S, S);
+        const R = 46, w = 5.6;
+        x.save(); x.shadowColor = 'rgba(255,225,150,0.9)'; x.shadowBlur = 8;
+        g = x.createRadialGradient(m, m, 0, m, m, R);
+        g.addColorStop(0, '#FFFBF0'); g.addColorStop(0.35, '#FFE9AE'); g.addColorStop(0.75, '#F1C877'); g.addColorStop(1, '#DDA94F');
+        x.fillStyle = g;
+        x.beginPath();
+        x.moveTo(m, m - R); x.quadraticCurveTo(m + w * 0.55, m - w * 0.55, m + R, m);
+        x.quadraticCurveTo(m + w * 0.55, m + w * 0.55, m, m + R);
+        x.quadraticCurveTo(m - w * 0.55, m + w * 0.55, m - R, m);
+        x.quadraticCurveTo(m - w * 0.55, m - w * 0.55, m, m - R);
+        x.closePath(); x.fill(); x.restore();
+        x.strokeStyle = 'rgba(255,236,180,0.55)'; x.lineCap = 'round'; x.lineWidth = 1.6;
+        [Math.PI / 4, -Math.PI / 4].forEach(a => {
+          x.beginPath(); x.moveTo(m + Math.cos(a) * R * 0.44, m + Math.sin(a) * R * 0.44); x.lineTo(m + Math.cos(a) * R * 0.64, m + Math.sin(a) * R * 0.64); x.stroke();
+        });
+        g = x.createRadialGradient(m, m, 0, m, m, 10);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,248,225,0.85)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(m, m, 10, 0, TAU); x.fill();
+      } else if (kind === 4) {
+        /* 은빛 미니 십자별 (별점 4) */
+        g = x.createRadialGradient(m, m, 0, m, m, m * 0.9);
+        g.addColorStop(0, 'rgba(226,236,255,0.50)'); g.addColorStop(0.4, 'rgba(190,208,245,0.18)'); g.addColorStop(1, 'rgba(190,208,245,0)');
+        x.fillStyle = g; x.fillRect(0, 0, S, S);
+        const R2 = 34, w2 = 4.2;
+        x.save(); x.shadowColor = 'rgba(220,232,255,0.8)'; x.shadowBlur = 6;
+        g = x.createRadialGradient(m, m, 0, m, m, R2);
+        g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.5, '#EDF2FF'); g.addColorStop(1, '#BFD0F2');
+        x.fillStyle = g;
+        x.beginPath();
+        x.moveTo(m, m - R2); x.quadraticCurveTo(m + w2 * 0.55, m - w2 * 0.55, m + R2, m);
+        x.quadraticCurveTo(m + w2 * 0.55, m + w2 * 0.55, m, m + R2);
+        x.quadraticCurveTo(m - w2 * 0.55, m + w2 * 0.55, m - R2, m);
+        x.quadraticCurveTo(m - w2 * 0.55, m - w2 * 0.55, m, m - R2);
+        x.closePath(); x.fill(); x.restore();
+        g = x.createRadialGradient(m, m, 0, m, m, 7);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(m, m, 7, 0, TAU); x.fill();
+      } else {
+        /* 잔별 (별점 3 이하 · 무별점) */
+        g = x.createRadialGradient(m, m, 0, m, m, m * 0.75);
+        g.addColorStop(0, 'rgba(232,240,255,0.55)'); g.addColorStop(0.45, 'rgba(190,208,245,0.18)'); g.addColorStop(1, 'rgba(190,208,245,0)');
+        x.fillStyle = g; x.fillRect(0, 0, S, S);
+        g = x.createRadialGradient(m, m, 0, m, m, 20);
+        g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.55, '#E6EEFF'); g.addColorStop(1, '#B9C9EE');
+        x.fillStyle = g; x.beginPath(); x.arc(m, m, 19, 0, TAU); x.fill();
+      }
+      return c;
+    }
+    function ensureSprites() {
+      if (STAR_SPR) return;
+      STAR_SPR = { 5: makeStarSprite(5), 4: makeStarSprite(4), 3: makeStarSprite(3) };
+    }
+    function makeBlobSprite(rgb, stop) {
+      const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S;
+      const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, 'rgba(' + rgb + ',' + stop + ')');
+      g.addColorStop(0.5, 'rgba(' + rgb + ',' + (stop * 0.42).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      x.fillStyle = g; x.fillRect(0, 0, S, S);
+      return c;
+    }
+    function ensureCosmos() {
+      if (BAND) return;
+      if (!COSMOS) COSMOS = { cool: makeBlobSprite('150,178,238', 0.55), warm: makeBlobSprite('238,222,180', 0.50) };
+      const rng = _constRng(_constSeed('seorok-globe-cosmos|v1'));
+      const n = unit3([0.34, 0.86, 0.38]);
+      const u = unit3(cross3(n, [1, 0, 0]));
+      const v = cross3(n, u);
+      BAND = [];
+      for (let i = 0; i < 54; i++) {
+        const t = (i / 54) * TAU + (rng() - 0.5) * 0.20;
+        const wide = (rng() - 0.5) * 0.44;
+        const p = unit3([
+          Math.cos(t) * u[0] + Math.sin(t) * v[0] + n[0] * wide,
+          Math.cos(t) * u[1] + Math.sin(t) * v[1] + n[1] * wide,
+          Math.cos(t) * u[2] + Math.sin(t) * v[2] + n[2] * wide
+        ]);
+        const warm = (i % 7) === 3;
+        BAND.push({ x: p[0], y: p[1], z: p[2], r: warm ? 0.15 + rng() * 0.10 : 0.28 + rng() * 0.22, a: warm ? 0.15 + rng() * 0.09 : 0.105 + rng() * 0.075, warm });
+      }
+      DUST = [];
+      const fp = fibPointsZ(260, 1.1, (1 - HORIZON_Z) / 2);
+      for (let k = 0; k < fp.length; k++) {
+        const r2 = rng();
+        const col = r2 < 0.55 ? '225,235,255' : (r2 < 0.82 ? '255,244,220' : '190,210,255');
+        DUST.push({ x: fp[k][0], y: fp[k][1], z: fp[k][2], s: 0.007 + rng() * 0.011, a: 0.20 + rng() * 0.55, c: col });
+      }
+    }
+    function nebSprite(color) {
+      let sp = NEB_SPR[color];
+      if (sp) return sp;
+      const S = 128, c = document.createElement('canvas'); c.width = S; c.height = S;
+      const x = c.getContext('2d'), rgb = hexToRgb(color);
+      const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.46)');
+      g.addColorStop(0.42, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.17)');
+      g.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0)');
+      x.fillStyle = g; x.fillRect(0, 0, S, S);
+      NEB_SPR[color] = c;
+      return c;
+    }
+
+    /* ════════════════════════════════════════════════════════════════
+     *  mount(canvas, { arr, metas, onSelect, onEmptyTap }) → 조작 핸들
+     * ════════════════════════════════════════════════════════════════ */
+    function mount(canvas, opts) {
+      const arr = opts.arr, N = arr.length;
+      const ctx = canvas.getContext('2d');
+      const layout = buildLayout(arr, opts.metas);
+      const items = layout.items;
+      const HOME_Q = layout.homeQ.slice();
+      const small = layout.small;
+      const state = { zoom: 1, q: HOME_Q.slice(), sel: -1 };
+
+      let cw = 0, ch = 0, dpr = 1, lastDpr = 0, cvRect = null;
+      let mode = 'all', modeData = buildMode(arr, items, 'all');
+      let anim = null, rafId = 0, needDraw = false;
+      let lastDrawMs = 0;
+      let visArcFront = 0;
+
+      /* ── 기하 ── */
+      function sphereGeom() {
+        const base = Math.min(cw, ch) * 0.45;
+        return { cx: cw * 0.5, cy: ch * 0.5, Rs: base * state.zoom, base };
+      }
+
+      /* ── 그리기 ── */
+      function draw() {
+        if (!cw || !ch) return;
+        const t0 = (window.performance && performance.now) ? performance.now() : 0;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ensureSprites(); ensureCosmos();
+        const g = sphereGeom(), cx = g.cx, cy = g.cy, Rs = g.Rs, q = state.q;
+        const emph = EMPH[mode] || EMPH.all;
+        const kBand = 1 + 0.30 * small;
+        const kNeb = 1 + 0.60 * small;
+        const kNebR = 1 + 0.16 * small;
+        const kArc = 1 + 0.50 * small;
+        const kArcLw = 1 + 0.28 * small;
+        const selBi = state.sel;
+        const selId = selBi >= 0 && arr[selBi] ? arr[selBi].id : null;
+        const selGroup = selId != null ? (modeData.groupOf.get(selId) || null) : null;
+        const dimClub = (mode === 'club' && modeData.groups.length > 0);
+
+        /* ① 구체 내부 대기 — 천구의 부피감 */
+        const atmo = ctx.createRadialGradient(cx - Rs * 0.10, cy - Rs * 0.14, Rs * 0.05, cx, cy, Rs);
+        atmo.addColorStop(0, 'rgba(52,84,168,0.26)');
+        atmo.addColorStop(0.55, 'rgba(34,56,124,0.18)');
+        atmo.addColorStop(0.88, 'rgba(14,26,66,0.16)');
+        atmo.addColorStop(1, 'rgba(8,14,40,0.10)');
+        ctx.fillStyle = atmo; ctx.beginPath(); ctx.arc(cx, cy, Rs, 0, TAU); ctx.fill();
+
+        /* ② 별 위치 — 앞·뒤 모두 구면 회전·원근 투영 */
+        for (let i = 0; i < N; i++) {
+          const it = items[i];
+          if (!it) continue;
+          const p = qRot(q, it.nx, it.ny, it.nz);
+          const persp = perspAt(p[2]);
+          it._z = p[2]; it._px = p[0]; it._py = p[1]; it._persp = persp;
+          it._sx = cx + p[0] * Rs * persp; it._sy = cy - p[1] * Rs * persp;
+          it._disp = it.side * Rs * persp;
+          const pad = it._disp * 0.6;
+          it._on = it._sx + pad > -8 && it._sx - pad < cw + 8 && it._sy + pad > -8 && it._sy - pad < ch + 8;
+          it._vis = p[2] > HORIZON_Z && it._on;
+          if (p[2] > HORIZON_Z) {
+            const tf = clamp((p[2] - HORIZON_Z) / 0.22, 0, 1);
+            const lo = 0.45 + 0.25 * small;                 /* 소수 권수: 가장자리 별도 조금 더 또렷하게 */
+            it._a = lo + (1 - lo) * smooth(tf);             /* 앞면: 또렷하게 */
+          } else {
+            it._a = 0.10 + 0.12 * clamp(1 + p[2], 0, 1);    /* 뒷면: 은하수 잔별처럼 옅게 비침 (α 0.10~0.22) */
+          }
+          it._hitR = Math.max(18, it._disp * 0.36);
+          let dimK = 1;
+          if (dimClub && !modeData.groupOf.has(it.id)) dimK = 0.30;
+          if (selId != null && it.id !== selId) {
+            const ok = selGroup && modeData.groupOf.get(it.id) === selGroup;
+            if (!ok) dimK = Math.min(dimK, 0.30);
+          }
+          it._dim = dimK;
+        }
+
+        /* ③ 은하수 안개 밴드 + 미세 별먼지 — 구면에 붙어 함께 회전 */
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < BAND.length; i++) {
+          const bd = BAND[i];
+          const bp = qRot(q, bd.x, bd.y, bd.z);
+          const bper = perspAt(bp[2]);
+          const bx = cx + bp[0] * Rs * bper, by = cy - bp[1] * Rs * bper;
+          const br = bd.r * Rs * bper;
+          if (bx + br < -20 || bx - br > cw + 20 || by + br < -20 || by - br > ch + 20) continue;
+          const ba = clamp(bd.a * (bp[2] > HORIZON_Z ? (0.45 + 0.55 * bp[2]) : (0.16 + 0.24 * clamp(1 + bp[2], 0, 1))) * kBand, 0, 1);
+          ctx.globalAlpha = ba;
+          ctx.drawImage(bd.warm ? COSMOS.warm : COSMOS.cool, bx - br, by - br, br * 2, br * 2);
+        }
+        ctx.restore();
+        for (let i = 0; i < DUST.length; i++) {
+          const d = DUST[i];
+          const dp = qRot(q, d.x, d.y, d.z);
+          if (dp[2] < -0.35) continue;
+          const dper = perspAt(dp[2]);
+          const dx = cx + dp[0] * Rs * dper, dy = cy - dp[1] * Rs * dper;
+          if (dx < -2 || dx > cw + 2 || dy < -2 || dy > ch + 2) continue;
+          const dw = Math.max(0.8, d.s * Rs * dper);
+          const da = clamp(d.a * (dp[2] > HORIZON_Z ? (0.35 + 0.65 * Math.min(1, dp[2] * 1.3)) : 0.15) * kBand, 0, 1);
+          ctx.fillStyle = 'rgba(' + d.c + ',' + da.toFixed(3) + ')';
+          ctx.fillRect(dx - dw / 2, dy - dw / 2, dw, dw);
+        }
+
+        /* ④ 장르 성운 — 구면에 붙은 빛무리 (장르별 필터에서 강조) */
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < modeData.nebulas.length; i++) {
+          const nb = modeData.nebulas[i];
+          const np = qRot(q, nb.nx, nb.ny, nb.nz);
+          if (np[2] < -0.35) continue;
+          const nper = perspAt(np[2]);
+          const nx = cx + np[0] * Rs * nper, ny = cy - np[1] * Rs * nper;
+          const nr = nb.r * kNebR * Rs * nper * 0.62;
+          if (nx + nr < -10 || nx - nr > cw + 10 || ny + nr < -10 || ny - nr > ch + 10) continue;
+          let na = (np[2] > HORIZON_Z ? (0.5 + 0.5 * np[2]) : 0.22) * 0.78 * emph.neb * kNeb;
+          if (selGroup) na *= (nb.gkey === selGroup ? 1.3 : 0.45);
+          ctx.globalAlpha = clamp(na, 0, 1);
+          ctx.drawImage(nebSprite(nb.color), nx - nr, ny - nr, nr * 2, nr * 2);
+        }
+        ctx.restore();
+
+        /* ⑤ 뒷면 연결선 → ⑥ 뒷면 별 → ⑦ 앞면 연결선 → ⑧ 앞면 별 */
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const lwK = clamp(0.85 + 0.22 * state.zoom, 0.9, 1.45) * emph.lw * kArcLw;
+        drawArcs(false, cx, cy, Rs, q, lwK, emph, kArc, selGroup);
+        const back = [], front = [];
+        for (let i = 0; i < N; i++) {
+          const it = items[i];
+          if (!it || !it._on) continue;
+          if (it._z > HORIZON_Z) front.push(it); else back.push(it);
+        }
+        back.sort((a, b) => a._z - b._z);
+        for (let k = 0; k < back.length; k++) drawStar(back[k], false);
+        drawArcs(true, cx, cy, Rs, q, lwK, emph, kArc, selGroup);
+        front.sort((a, b) => a._z - b._z);                /* 먼 별 먼저 → 앞쪽 별이 위로 */
+        for (let k = 0; k < front.length; k++) drawStar(front[k], true);
+
+        /* ⑨ 구체 테두리 광채 */
+        ctx.globalAlpha = 1;
+        const lg = ctx.createRadialGradient(cx, cy, Rs * 0.78, cx, cy, Rs * 1.06);
+        lg.addColorStop(0, 'rgba(120,150,225,0)');
+        lg.addColorStop(0.70, 'rgba(120,155,230,0.08)');
+        lg.addColorStop(0.90, 'rgba(185,212,255,0.24)');
+        lg.addColorStop(1, 'rgba(185,212,255,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(cx, cy, Rs * 1.07, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,215,255,0.22)'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(cx, cy, Rs, 0, TAU); ctx.stroke();
+
+        /* ⑩ 무리 이름 라벨 — 앞면 무리 중심에만 */
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '600 10.5px Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        for (let i = 0; i < modeData.labels.length; i++) {
+          const lb = modeData.labels[i];
+          const lp = qRot(q, lb.nx, lb.ny, lb.nz);
+          if (lp[2] <= HORIZON_Z + 0.03) continue;
+          const lper = perspAt(lp[2]);
+          const lx = cx + lp[0] * Rs * lper, ly = cy - lp[1] * Rs * lper;
+          let la = clamp((lp[2] - HORIZON_Z - 0.03) / 0.22, 0, 1) * 0.92;
+          if (selGroup && lb.gkey !== selGroup) la *= 0.35;
+          if (la <= 0.02) continue;
+          ctx.globalAlpha = la;
+          ctx.fillStyle = lb.kind === 'club' ? '#E2CFA0' : '#DCE6FA';
+          ctx.shadowColor = 'rgba(4, 7, 15, 0.9)'; ctx.shadowBlur = 4;
+          ctx.fillText(lb.label, lx, ly);
+          ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+        }
+        ctx.globalAlpha = 1;
+
+        /* ⑪ 선택한 별 고리 */
+        if (selBi >= 0) {
+          const it = items[selBi];
+          if (it && it._vis) {
+            const r2 = it._disp * 0.42 + 3;
+            ctx.globalAlpha = 0.95;
+            ctx.strokeStyle = 'rgba(227,194,124,0.38)'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.arc(it._sx, it._sy, r2, 0, TAU); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,236,180,0.95)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(it._sx, it._sy, r2, 0, TAU); ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        lastDrawMs = ((window.performance && performance.now) ? performance.now() : 0) - t0;
+      }
+
+      function drawStar(o, isFront) {
+        const sp = STAR_SPR[o.kind];
+        if (!sp) return;
+        ctx.globalAlpha = clamp(o._a * o._dim * (o.kind === 3 ? 0.9 : 1), 0, 1);
+        ctx.drawImage(sp, o._sx - o._disp / 2, o._sy - o._disp / 2, o._disp, o._disp);
+        if (o.club) {
+          /* 북클럽 고리 */
+          ctx.globalAlpha = clamp(o._a * o._dim * 0.85, 0, 1);
+          ctx.strokeStyle = o.kind === 5 ? 'rgba(227,194,124,0.88)' : 'rgba(227,194,124,0.62)';
+          ctx.lineWidth = isFront ? 1.25 : 1.15;
+          ctx.beginPath(); ctx.arc(o._sx, o._sy, Math.max(4, o._disp * 0.36), 0, TAU); ctx.stroke();
+        }
+        if (o.special) {
+          /* 올해 베스트 · 인생작 바깥 고리 */
+          ctx.globalAlpha = clamp(o._a * o._dim * 0.78, 0, 1);
+          ctx.strokeStyle = 'rgba(241,223,176,0.9)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.arc(o._sx, o._sy, Math.max(5, o._disp * 0.47), 0, TAU); ctx.stroke();
+        }
+      }
+
+      /* 연결선: 3D 대원호 표본을 회전·투영해 앞면(z>지평선)/뒷면 조각으로 나눠 그린다 */
+      function drawArcs(frontPass, cx, cy, Rs, q, lwK, emph, kArc, selGroup) {
+        const w = q[0], qx = q[1], qy = q[2], qz = q[3];
+        const lines = modeData.arcs;
+        let drawn = 0;
+        for (let e = 0; e < lines.length; e++) {
+          const ln = lines[e], pts = ln.pts, n = ln.n;
+          let started = false, sumZ = 0, cnt = 0;
+          ctx.beginPath();
+          for (let i = 0; i <= n; i++) {
+            const vx = pts[i * 3], vy = pts[i * 3 + 1], vz = pts[i * 3 + 2];
+            const tx = 2 * (qy * vz - qz * vy), ty = 2 * (qz * vx - qx * vz), tz = 2 * (qx * vy - qy * vx);
+            const rx = vx + w * tx + (qy * tz - qz * ty);
+            const ry = vy + w * ty + (qz * tx - qx * tz);
+            const rz = vz + w * tz + (qx * ty - qy * tx);
+            const isFront = rz > HORIZON_Z;
+            if (isFront !== frontPass) { started = false; continue; }
+            const per = perspAt(rz);
+            const sx = cx + rx * Rs * per, sy = cy - ry * Rs * per;
+            if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+            sumZ += rz; cnt++;
+          }
+          if (!cnt) continue;
+          const avgZ = sumZ / cnt;
+          const base = ln.gold ? 0.44 : 0.30;
+          let alpha = (frontPass ? base * (0.42 + 0.58 * avgZ) : base * 0.26) * emph.arc * kArc;
+          if (selGroup) alpha *= (ln.gkey === selGroup ? 1.35 : 0.40);
+          ctx.strokeStyle = ln.gold ? 'rgba(227,194,124,' + clamp(alpha, 0, 1).toFixed(3) + ')' : 'rgba(185,201,234,' + clamp(alpha, 0, 1).toFixed(3) + ')';
+          ctx.lineWidth = (ln.gold ? 1.15 : 0.95) * lwK;
+          ctx.stroke();
+          if (frontPass) drawn++;
+        }
+        if (frontPass) visArcFront = drawn;
+      }
+
+      /* ── rAF: 관성 회전 · 가운데로(쿼터니언 slerp + 줌) 트윈 ── */
+      function requestDraw() { needDraw = true; if (!rafId) rafId = requestAnimationFrame(frame); }
+      function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+      function frame(now) {
+        rafId = 0;
+        if (!canvas.isConnected) { anim = null; return; }
+        let again = false;
+        if (anim) {
+          if (anim.type === 'inertia') {
+            const dt = Math.min(40, Math.max(1, now - anim.last)); anim.last = now;
+            const dq = qMul(qAxisAngle(1, 0, 0, anim.wx * dt), qAxisAngle(0, 1, 0, anim.wy * dt));
+            state.q = qNorm(qMul(dq, state.q));
+            const fdec = Math.pow(0.93, dt / 16.667);
+            anim.wx *= fdec; anim.wy *= fdec;
+            if (Math.hypot(anim.wx, anim.wy) < 4e-5) anim = null; else again = true;
+          } else if (anim.type === 'reset') {
+            const u = clamp((now - anim.t0) / anim.dur, 0, 1);
+            const e = 1 - Math.pow(1 - u, 3);
+            if (u >= 1) { state.q = HOME_Q.slice(); state.zoom = 1; anim = null; }
+            else { state.q = qSlerp(anim.fromQ, HOME_Q, e); state.zoom = lerp(anim.fromZ, 1, e); again = true; }
+          }
+        }
+        if (needDraw || again) { needDraw = false; draw(); }
+        if (again) rafId = requestAnimationFrame(frame);
+      }
+      function stopAnim() { anim = null; }
+      function resetCamera() {
+        stopAnim();
+        if (Math.abs(state.q[0]) > 0.999999 && Math.abs(state.zoom - 1) < 0.002) return;
+        anim = { type: 'reset', fromQ: state.q.slice(), fromZ: state.zoom, t0: nowMs(), dur: 380 };
+        if (!rafId) rafId = requestAnimationFrame(frame);
+      }
+
+      /* ── 제스처: 지구본 직접 굴리기(쿼터니언) · 관성 · 핀치/휠 줌 · 탭(8px) ── */
+      const ptrs = new Map();
+      let drag = null, moved = false, hadPinch = false, pinch = null, velX = 0, velY = 0;
+      let swallowClick = false;
+
+      function localPt(e) {
+        if (!cvRect) cvRect = canvas.getBoundingClientRect();
+        return { x: e.clientX - cvRect.left, y: e.clientY - cvRect.top };
+      }
+      function twoPts() {
+        const out = [];
+        ptrs.forEach(p => { if (out.length < 2) out.push(p); });
+        return out;
+      }
+      function spherePx() { return Math.min(cw, ch) * 0.45 * state.zoom; }
+      /* 화면을 끄는 만큼 구체를 그 자리에서 굴린다 (화면 기준 축-각 → 짐벌 락 없음) */
+      function applyDrag(dx, dy) {
+        const k = 0.66 / Math.max(30, spherePx());
+        const aY = dx * k, aX = dy * k;
+        const dq = qMul(qAxisAngle(1, 0, 0, aX), qAxisAngle(0, 1, 0, aY));
+        state.q = qNorm(qMul(dq, state.q));
+        return { aX, aY };
+      }
+
+      function onDown(e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        swallowClick = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        cvRect = canvas.getBoundingClientRect();
+        const p = { x: e.clientX - cvRect.left, y: e.clientY - cvRect.top };
+        ptrs.set(e.pointerId, p);
+        stopAnim();
+        if (ptrs.size === 1) {
+          hadPinch = false;
+          drag = { x0: p.x, y0: p.y, lx: p.x, ly: p.y, lt: nowMs(), t0: nowMs() };
+          moved = false; velX = 0; velY = 0;
+          canvas.classList.add('dragging');
+        } else {
+          hadPinch = true; moved = true;
+          const a = twoPts();
+          if (a.length >= 2) pinch = { d: Math.max(1, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y)) };
+        }
+      }
+      function onMove(e) {
+        if (!ptrs.has(e.pointerId)) return;
+        e.preventDefault();
+        const p = { x: e.clientX - cvRect.left, y: e.clientY - cvRect.top };
+        ptrs.set(e.pointerId, p);
+        if (ptrs.size === 1 && drag) {
+          const dx = p.x - drag.lx, dy = p.y - drag.ly;
+          if (!moved && Math.hypot(p.x - drag.x0, p.y - drag.y0) > 8) moved = true;
+          const ang = applyDrag(dx, dy);
+          const now = nowMs();
+          const dtms = Math.max(1, now - drag.lt);
+          velX = velX * 0.5 + (ang.aX / dtms) * 0.5;
+          velY = velY * 0.5 + (ang.aY / dtms) * 0.5;
+          drag.lx = p.x; drag.ly = p.y; drag.lt = now;
+          requestDraw();
+        } else if (ptrs.size >= 2) {
+          const a = twoPts();
+          if (a.length >= 2 && pinch) {
+            const d = Math.max(1, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
+            state.zoom = clamp(state.zoom * (d / pinch.d), ZOOM_MIN, ZOOM_MAX);
+            pinch.d = d;
+            requestDraw();
+          }
+        }
+      }
+      function endPointer(e, cancelled) {
+        if (!ptrs.has(e.pointerId)) return;
+        const p = ptrs.get(e.pointerId);
+        ptrs.delete(e.pointerId);
+        if (ptrs.size === 1) {
+          const rest = twoPts()[0];
+          drag = { x0: rest.x, y0: rest.y, lx: rest.x, ly: rest.y, lt: nowMs(), t0: nowMs() };
+          moved = true; pinch = null; velX = 0; velY = 0;
+          return;
+        }
+        if (ptrs.size >= 2) return;
+        canvas.classList.remove('dragging');
+        const elapsed = nowMs() - (drag ? drag.t0 : 0);
+        swallowClick = true;       /* 캔버스의 탭·드래그는 여기서 직접 처리 — 뒤따르는 click 이 플립으로 새지 않는다 */
+        if (!cancelled && !moved && !hadPinch && drag && elapsed < 650) {
+          handleTap(p.x, p.y);
+        } else if (!cancelled && moved && !hadPinch) {
+          const speed = Math.hypot(velX, velY);
+          if (speed > 0.00022) { anim = { type: 'inertia', wx: velX, wy: velY, last: nowMs() }; if (!rafId) rafId = requestAnimationFrame(frame); }
+        }
+        drag = null; pinch = null; hadPinch = false;
+      }
+      function onWheel(e) {
+        e.preventDefault();
+        stopAnim();
+        const factor = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016));
+        state.zoom = clamp(state.zoom * factor, ZOOM_MIN, ZOOM_MAX);
+        requestDraw();
+      }
+      function onClick(e) {
+        if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); }
+      }
+      /* ── 탭 히트 판정: 앞면(z>지평선)만, 겹치면 가까운 쪽 우선 ── */
+      function hitTest(x, y) {
+        let best = -1, bestScore = Infinity, bestZ = -2;
+        for (let i = 0; i < N; i++) {
+          const it = items[i];
+          if (!it || !it._vis) continue;
+          const d = Math.hypot(x - it._sx, y - it._sy);
+          const rr = it._hitR || 18;
+          if (d > rr) continue;
+          const score = d / rr;
+          if (score < bestScore - 0.02 || (Math.abs(score - bestScore) <= 0.02 && it._z > bestZ)) { best = i; bestScore = score; bestZ = it._z; }
+        }
+        return best;
+      }
+      function handleTap(x, y) {
+        const hit = hitTest(x, y);
+        if (hit >= 0) {
+          setSel(state.sel === hit ? -1 : hit);          /* 별 탭 → 책 카드(재탭 해제) · 플립 없음 */
+          return;
+        }
+        if (opts.onEmptyTap) opts.onEmptyTap();           /* 빈 여백 탭 → 선택 해제 + const↔art 무한 플립 */
+      }
+      function setSel(bi) {
+        state.sel = (bi >= 0 && bi < N) ? bi : -1;
+        if (opts.onSelect) opts.onSelect(state.sel);
+        requestDraw();
+      }
+
+      /* ── 크기 ── */
+      function resize() {
+        const r = canvas.getBoundingClientRect();
+        const nw = Math.max(1, Math.round(canvas.clientWidth || r.width)), nh = Math.max(1, Math.round(canvas.clientHeight || r.height));
+        const nd = Math.min(window.devicePixelRatio || 1, 2);
+        if (nw === cw && nh === ch && nd === lastDpr) return;
+        cw = nw; ch = nh; dpr = nd; lastDpr = nd;
+        canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+        cvRect = null;
+        draw();
+      }
+
+      canvas.addEventListener('pointerdown', onDown);
+      canvas.addEventListener('pointermove', onMove);
+      canvas.addEventListener('pointerup', function (e) { e.preventDefault(); endPointer(e, false); });
+      canvas.addEventListener('pointercancel', function (e) { endPointer(e, true); });
+      canvas.addEventListener('lostpointercapture', function (e) { if (ptrs.has(e.pointerId)) endPointer(e, true); });
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+      canvas.addEventListener('click', onClick);
+      let ro = null;
+      if (window.ResizeObserver) { ro = new ResizeObserver(() => resize()); ro.observe(canvas); }
+      window.addEventListener('resize', resize);
+
+      const api = {
+        items,
+        getState() {
+          return { N, mode, zoom: state.zoom, quat: state.q.slice(), homeQuat: HOME_Q.slice(), sel: state.sel, animating: !!anim, Rs: Math.min(cw, ch) * 0.45 * state.zoom, base: Math.min(cw, ch) * 0.45, D: CAM_D, Hz: HORIZON_Z, cw, ch, dpr, lastDrawMs, arcsFront: visArcFront, small, sideK: layout.sideK, frontFrac: layout.f, twist: layout.twist };
+        },
+        item(bi) {
+          const it = items[bi]; if (!it) return null;
+          return { bi, id: it.id, title: arr[bi].title, nx: it.nx, ny: it.ny, nz: it.nz, z: it._z, px: it._px, py: it._py, sx: it._sx, sy: it._sy, disp: it._disp, vis: !!it._vis, on: !!it._on, alpha: it._a, hitR: it._hitR, side: it.side, kind: it.kind, special: it.special, club: it.club, dim: it._dim, persp: it._persp };
+        },
+        frontIds() { return items.filter(it => it && it._z > HORIZON_Z && it._on).sort((a, b) => a._z - b._z).map(it => it.id); },
+        backIds() { return items.filter(it => it && it._z <= HORIZON_Z && it._on).map(it => it.id); },
+        visibleCount() { return items.filter(it => it && it._vis).length; },
+        hitAt(x, y) { return hitTest(x, y); },
+        select(bi) { setSel(bi); },
+        resetCamera, reset() { anim = null; state.q = HOME_Q.slice(); state.zoom = 1; draw(); },
+        setZoom(z) { state.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX); requestDraw(); },
+        rotateTo(yawDeg, pitchDeg) {
+          anim = null;
+          const qy = qAxisAngle(0, 1, 0, (yawDeg || 0) * Math.PI / 180);
+          const qx = qAxisAngle(1, 0, 0, (pitchDeg || 0) * Math.PI / 180);
+          state.q = qNorm(qMul(qx, qy));
+          draw();
+        },
+        rotateBy(dx, dy) { anim = null; applyDrag(dx, dy); draw(); },
+        project(nx, ny, nz) {
+          const p = qRot(state.q, nx, ny, nz);
+          const per = perspAt(p[2]);
+          const base = Math.min(cw, ch) * 0.45 * state.zoom;
+          return { x: p[0], y: p[1], z: p[2], sx: cw / 2 + p[0] * base * per, sy: ch / 2 - p[1] * base * per, persp: per };
+        },
+        setMode(md, m) { modeData = md; mode = m; draw(); },
+        modeInfo() {
+          return {
+            mode,
+            groups: modeData.groups.map(g => ({ key: g.key, label: g.label, kind: g.kind, n: g.n })),
+            arcs: modeData.arcs.length, arcsGold: modeData.arcs.filter(a => a.gold).length, arcsSilver: modeData.arcs.filter(a => !a.gold).length,
+            nebulas: modeData.nebulas.length, nebulaColors: modeData.nebulas.map(nb => nb.color), labels: modeData.labels.map(l => l.label)
+          };
+        },
+        arcInfo(idx) {
+          const ln = modeData.arcs[idx]; if (!ln) return null;
+          const out = [], q = state.q, base = Math.min(cw, ch) * 0.45 * state.zoom;
+          for (let i = 0; i <= ln.n; i++) {
+            const p = qRot(q, ln.pts[i * 3], ln.pts[i * 3 + 1], ln.pts[i * 3 + 2]);
+            const per = perspAt(p[2]);
+            out.push({ x: p[0], y: p[1], z: p[2], sx: cw / 2 + p[0] * base * per, sy: ch / 2 - p[1] * base * per });
+          }
+          return { gkey: ln.gkey, gold: ln.gold, n: ln.n, pts: out };
+        },
+        draw,
+        destroy() {
+          if (rafId) { try { cancelAnimationFrame(rafId); } catch (e) {} rafId = 0; }
+          anim = null;
+          if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; }
+          window.removeEventListener('resize', resize);
+          canvas.removeEventListener('pointerdown', onDown);
+          canvas.removeEventListener('pointermove', onMove);
+          canvas.removeEventListener('wheel', onWheel);
+          canvas.removeEventListener('click', onClick);
+        }
+      };
+      canvas._seorokGlobe = api;
+      resize();
+      return api;
+    }
+
+    return { mount, buildMode, buildLayout, frontFraction, sideScale, smallBoost, ZOOM_MIN, ZOOM_MAX, CAM_D, HORIZON_Z, PERS_K };
+  })();
+
+  /* ── 완독 별자리 3D 천구의 뷰 바인딩 (CONST_GLOBE_MIN권 이상) ──
+     필터(전체·장르별·북클럽별) · 별 탭 책 카드(const-sheet) · 빈 여백 탭 const↔art 플립 · '가운데로' */
+  function _bindConstGlobeView(faceEl, yr, cctx) {
+    const panel = faceEl.querySelector('.const-panel');
+    const canvas = faceEl.querySelector('.const-globe-canvas');
+    const sheetBody = faceEl.querySelector('.const-sheet-body');
+    const legendEl = faceEl.querySelector('.const-legend');
+    const resetBtn = faceEl.querySelector('.const-globe-reset');
+    const chips = [...faceEl.querySelectorAll('.const-chip')];
+    const hintHTML = `<div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div>`;
+    const metas = cctx.metas;
+    const arr = metas.map(m => m.b);
+    let curMode = 'all';
+    let cur = null;
+    let selId = null;
+
+    function toggleFlip() {
+      const fl = faceEl.closest ? faceEl.closest('.const-flip') : null;
+      if (!fl) return;
+      fl.classList.toggle('is-flipped');
+      fl.dataset.flip = fl.classList.contains('is-flipped') ? '1' : '0';
+    }
+    function cardHTML(bi) {
+      const m = metas[bi], b = m.b;
+      const gkey = cur.groupOf.get(b.id) || null;
+      const g = gkey ? cur.groups.find(c => c.key === gkey) : null;
+      const tag = b.yearBest ? '올해 베스트' : (b.favorite ? '인생작' : (g ? (g.kind === 'club' ? (g.label === '독서모임' ? '독서모임 도서' : g.label + ' 북클럽') : g.label) : '내 서재'));
+      const rt = m.rt;
+      const rate = rt
+        ? `<span class="const-card-stars" aria-label="별점 ${rt}점">${'★'.repeat(rt)}<span class="off">${'☆'.repeat(5 - rt)}</span></span>`
+        : `<span class="const-card-norate">별점 없음</span>`;
+      const fg = b.color ? (isLightHex(b.color) ? '#181818' : '#FFFFFF') : '#F4F1E8';
+      const cover = b.cover
+        ? `<img class="const-card-cover-img" src="${esc(b.cover)}" alt="" draggable="false">`
+        : `<div class="const-card-cover-fb" style="background:${esc(b.color || '#33415E')};color:${fg};">${esc(b.title)}</div>`;
+      return `<div class="const-card">
+          <div class="const-card-cover">${cover}</div>
+          <div class="const-card-body">
+            <div class="const-card-tag">${esc(tag)}</div>
+            <div class="const-card-title">${esc(b.title)}</div>
+            ${b.author ? `<div class="const-card-author">${esc(authorOnly(b.author))}</div>` : ''}
+            <div class="const-card-meta">${rate}<span class="const-card-sep" aria-hidden="true">·</span><span class="const-card-date">${esc(_constDateLabel(b.date))} 완독</span></div>
+            ${b.oneLine ? `<div class="const-card-oneline">${esc(b.oneLine)}</div>` : ''}
+          </div>
+        </div>`;
+    }
+    const ctl = SeorokConstGlobe.mount(canvas, {
+      arr, metas,
+      onSelect(bi) {
+        if (bi < 0) { selId = null; sheetBody.innerHTML = hintHTML; return; }
+        selId = metas[bi].b.id;
+        sheetBody.innerHTML = cardHTML(bi);
+      },
+      onEmptyTap() {
+        if (selId != null || ctl.getState().sel >= 0) { selId = null; ctl.select(-1); }
+        toggleFlip();
+      }
+    });
+    function applyMode(nextMode) {
+      if (selId != null || ctl.getState().sel >= 0) { selId = null; ctl.select(-1); }
+      curMode = nextMode;
+      panel.setAttribute('data-cmode', nextMode);
+      chips.forEach(ch => ch.setAttribute('aria-pressed', ch.dataset.cmode === nextMode ? 'true' : 'false'));
+      cur = SeorokConstGlobe.buildMode(arr, ctl.items, nextMode);
+      ctl.setMode(cur, nextMode);
+      const groups = cur.groups;
+      const legend = groups.length > 1
+        ? groups.map(g => `<span class="const-lg-i${g.n >= 2 ? '' : ' is-solo'}${g.kind === 'club' ? ' is-club' : ''}">${esc(g.label)} <span class="const-lg-n">${g.n}</span></span>`).join('')
+        : '';
+      legendEl.innerHTML = legend;
+    }
+    chips.forEach(ch => { ch.addEventListener('click', () => { if (ch.dataset.cmode !== curMode) applyMode(ch.dataset.cmode); }); });
+    if (resetBtn) resetBtn.addEventListener('click', (e) => { e.stopPropagation(); ctl.resetCamera(); });
+    const overlay = faceEl.closest ? faceEl.closest('.const-backdrop') : null;
+    if (overlay) {
+      if (!overlay._globeCleanups) overlay._globeCleanups = [];
+      overlay._globeCleanups.push(() => { try { ctl.destroy(); } catch (e) {} });
+    }
+    applyMode('all');
+    ctl.draw();
+  }
+
+  const CONST_GLOBE_MIN = 1;
   function _seorokConstCtx(yr, arr) {
     const metas = arr.map(b => Object.assign({ b }, _constStarMeta(b)));
+    if (metas.length >= CONST_GLOBE_MIN) return { globe: true, metas };
     const groups0 = _constBuildGroups(arr, 'all');
     const lay0 = _constLayout(arr, groups0, yr);
     const key0 = {};
@@ -8278,21 +9454,12 @@ const SeorokPressed = (function () {
       return _constStarHTML(m, i, yr, p.x, p.y, key0[m.b.id] || '');
     }).join('');
     const dust = _constDust(yr, arr.length);
-    return { metas, groups0, lay0, key0, starHTML, dust };
+    return { globe: false, metas, groups0, lay0, key0, starHTML, dust };
   }
 
   function _seorokConstHTML(yr, cctx) {
     const count = cctx.metas.length;
-    return `<div class="const-panel" role="document" data-view="const" data-cmode="all">
-        <div class="const-head">
-          <div class="const-head-text">
-            <h2 class="const-title">${esc(yr)} 완독 별자리</h2>
-            <div class="const-sub">${count}권의 완독이 별이 되었어요</div>
-            <div class="const-legend" aria-label="별자리 묶음"></div>
-          </div>
-          <button type="button" class="const-close" aria-label="닫기">×</button>
-        </div>
-        <div class="const-sky">
+    const skyFlat = () => `        <div class="const-sky">
           <svg class="const-svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${esc(yr)}년 완독 별자리, 완독 ${count}권">
             <defs>
               <radialGradient id="constGlowGrad"><stop offset="0%" stop-color="#FFF6E0" stop-opacity="0.85"/><stop offset="40%" stop-color="#F7E6BE" stop-opacity="0.36"/><stop offset="100%" stop-color="#F7E6BE" stop-opacity="0"/></radialGradient>
@@ -8311,7 +9478,22 @@ const SeorokPressed = (function () {
             <g class="const-stars">${cctx.starHTML}</g>
             <g class="const-labels" aria-hidden="true"></g>
           </svg>
+        </div>`;
+    const skyGlobe = `<div class="const-sky">
+          <canvas class="const-globe-canvas" role="img" aria-label="${esc(yr)}년 완독 별자리 천구의, 완독 ${count}권"></canvas>
+          <button type="button" class="const-globe-reset" aria-label="가운데로"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5.2" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2.6v4M12 17.4v4M2.6 12h4M17.4 12h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>가운데로</span></button>
+        </div>`;
+    const skyHTML = cctx.globe ? skyGlobe : skyFlat();
+    return `<div class="const-panel" role="document" data-view="const" data-cmode="all" data-globe="${cctx.globe ? '1' : '0'}">
+        <div class="const-head">
+          <div class="const-head-text">
+            <h2 class="const-title">${esc(yr)} 완독 별자리</h2>
+            <div class="const-sub">${count}권의 완독이 별이 되었어요</div>
+            <div class="const-legend" aria-label="별자리 묶음"></div>
+          </div>
+          <button type="button" class="const-close" aria-label="닫기">×</button>
         </div>
+        ${skyHTML}
         <div class="const-sheet">
           <div class="const-filters" role="group" aria-label="별자리 기준">
             <button type="button" class="const-chip" data-cmode="all" aria-pressed="true"><span>전체</span></button>
@@ -8320,8 +9502,19 @@ const SeorokPressed = (function () {
           </div>
           <div class="const-sheet-body" aria-live="polite"><div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div></div>
         </div>
-        <div class="flip-hint" aria-hidden="true">${_SEOROK_FLIP_ARROW_SVG}</div>
       </div>`;
+  }
+
+  const ART_DECK_MIN = 21, ART_DECK_PER = 25;
+  /* 꽃 21송이+ → 엽서 여러 장 균등 분배: pages = ceil(n/25), 앞 페이지부터 1송이씩 더 (30→15+15, 100→25×4) */
+  function _artDeckSplit(n) {
+    if (n < ART_DECK_MIN) return null;
+    const pages = Math.ceil(n / ART_DECK_PER);
+    const base = Math.floor(n / pages), rem = n % pages;
+    const out = [];
+    let c = 0;
+    for (let p = 0; p < pages; p++) { const k = base + (p < rem ? 1 : 0); out.push([c, c + k]); c += k; }
+    return out;
   }
 
   function _seorokArtHTML(yr, pal) {
@@ -8329,6 +9522,33 @@ const SeorokPressed = (function () {
     const sub = pal.raw !== n ? `${pal.raw}권 중 ${n}권의 컬러칩이 꽃으로 피어났어요` : `${n}권의 컬러칩이 꽃으로 피어났어요`;
     const sw = pal.list.map((x, i) => `<button type="button" class="art-swatch" data-i="${i}" data-bid="${esc(x.b.id || '')}" data-hex="${x.hex}" style="background:${x.hex};" aria-pressed="false" aria-label="${esc((x.b.title || '') + ' · 컬러칩 ' + x.hex.toUpperCase())}"></button>`).join('');
     const btns = pal.list.map((x, i) => `<button type="button" class="art-petal-btn" data-i="${i}" data-bid="${esc(x.b.id || '')}" data-hex="${x.hex}" aria-pressed="false">${esc((x.b.title || '') + ' · 컬러칩 ' + x.hex.toUpperCase())}</button>`).join('');
+    const deckSplit = _artDeckSplit(n);
+    if (deckSplit) {
+      const pages = deckSplit.length;
+      const cards = deckSplit.map((rg, pi) => `<div class="art-card" data-page="${pi}"><canvas class="art-card-canvas" role="img" aria-label="${esc(yr)}년 압화 엽서 ${pi + 1}장, 꽃송이 ${rg[1] - rg[0]}송이"></canvas><canvas class="art-card-selc" aria-hidden="true"></canvas><div class="art-card-cap" aria-hidden="true">書錄 · ${esc(yr)}</div></div>`).join('');
+      const dots = deckSplit.map((_, pi) => `<i${pi === 0 ? ' class="on"' : ''}></i>`).join('');
+      return `<div class="const-panel" role="document" data-view="art" data-art-layout="deck" data-raw-count="${pal.raw}" data-uniq-count="${n}" data-pages="${pages}">
+        <div class="const-head">
+          <div class="const-head-text">
+            <h2 class="const-title">${esc(yr)} 독서 압화첩</h2>
+            <div class="const-sub">${esc(sub)}</div>
+          </div>
+          <button type="button" class="const-close" aria-label="닫기">×</button>
+        </div>
+        <div class="const-sky art-sky art-sky-deck">
+          <div class="art-deck" role="group" aria-label="${esc(yr)}년 압화 엽서 ${pages}장">
+            <div class="art-card-shadow" aria-hidden="true"></div>
+            <div class="art-deck-clip"><div class="art-deck-track">${cards}</div></div>
+          </div>
+          <div class="art-a11y" role="group" aria-label="꽃송이 목록">${btns}</div>
+        </div>
+        <div class="art-decknav"><div class="art-dots" aria-hidden="true">${dots}</div><div class="art-pageno">1 / ${pages}장</div></div>
+        <div class="const-sheet is-empty">
+          <div class="const-sheet-body" aria-live="polite"></div>
+        </div>
+        <div class="const-legend art-swatches" aria-label="컬러칩 ${n}색">${sw}</div>
+      </div>`;
+    }
     return `<div class="const-panel" role="document" data-view="art" data-raw-count="${pal.raw}" data-uniq-count="${n}">
         <div class="const-head">
           <div class="const-head-text">
@@ -8348,7 +9568,6 @@ const SeorokPressed = (function () {
           <div class="const-sheet-body" aria-live="polite"></div>
         </div>
         <div class="const-legend art-swatches" aria-label="컬러칩 ${n}색">${sw}</div>
-        <div class="flip-hint" aria-hidden="true">${_SEOROK_FLIP_ARROW_SVG}</div>
       </div>`;
   }
 
@@ -8374,6 +9593,7 @@ const SeorokPressed = (function () {
   }
 
   function _bindArtView(ov, yr, pal) {
+    if (ov.querySelector('.art-deck')) { _bindArtDeckView(ov, yr, pal); return; }
     const stage = ov.querySelector('.art-stage');
     const base = ov.querySelector('.art-canvas');
     const overlay = ov.querySelector('.art-selc');
@@ -8507,7 +9727,223 @@ const SeorokPressed = (function () {
     }
   }
 
+  /* ── 독서 압화첩 21송이+ : 엽서 덱 바인딩 ──
+     좌우 스와이프(8px 임계값·관성 없음)로 장을 넘기고, 꽃 탭 → const-sheet 책 카드,
+     카드 빈 곳 탭 → 선택 해제 + const↔art 무한 플립(스와이프와 충돌 금지).
+     n<=20 은 기존 1장 _bindArtView 경로를 그대로 쓴다. */
+  function _bindArtDeckView(faceEl, yr, pal) {
+    const deck = faceEl.querySelector('.art-deck');
+    const track = faceEl.querySelector('.art-deck-track');
+    const cards = [...faceEl.querySelectorAll('.art-card')];
+    const dots = [...faceEl.querySelectorAll('.art-dots i')];
+    const pageno = faceEl.querySelector('.art-pageno');
+    const sheetEl = faceEl.querySelector('.const-sheet');
+    const sheetBody = faceEl.querySelector('.const-sheet-body');
+    const btns = [...faceEl.querySelectorAll('.art-petal-btn')];
+    const swBtns = [...faceEl.querySelectorAll('.art-swatch')];
+    const split = _artDeckSplit(pal.list.length);
+    const pages = split.length;
+    const hintHTML = '';
+    const CAP_LOGICAL = 112;
+    const state = { cur: 0, sel: null, ready: false, w: 0, h: 0, dpr: 0, dx: 0 };
+    const pg = split.map(rg => ({ placements: [], W: 1080, H: 1080, HL: 1080, baseD: 0, w: 0, h: 0, painted: false, from: rg[0], to: rg[1] }));
+
+    function applyTrack(animate) {
+      track.style.transition = animate ? 'transform 0.28s cubic-bezier(.22,.61,.36,1)' : 'none';
+      track.style.transform = `translate3d(${(-state.cur * 100).toFixed(4)}%, 0, 0)`;
+      dots.forEach((d, i) => d.classList.toggle('on', i === state.cur));
+      if (pageno) pageno.textContent = `${state.cur + 1} / ${pages}장`;
+      deck.dataset.page = String(state.cur + 1);
+    }
+    function goToPage(p, instant) {
+      state.cur = Math.max(0, Math.min(pages - 1, p));
+      state.dx = 0;
+      applyTrack(!instant);
+    }
+
+    function drawSelOn(p) {
+      const selc = cards[p].querySelector('.art-card-selc');
+      const pw = selc.width, ph = selc.height;
+      if (!pw || !ph) return;
+      const x2 = selc.getContext('2d');
+      x2.setTransform(1, 0, 0, 1, 0, 0);
+      x2.clearRect(0, 0, pw, ph);
+      if (state.sel == null) return;
+      const gi = state.sel, st = pg[p];
+      if (gi < st.from || gi >= st.to) return;
+      const pl = st.placements.find(q => q.bookIndex === gi - st.from);
+      if (!pl) return;
+      const DS = pw / st.W;
+      x2.setTransform(DS, 0, 0, DS, 0, 0);
+      /* 베일: 선택한 꽃송이 실루엣만 남기고 종이빛으로 덮는다 */
+      x2.fillStyle = 'rgba(251,248,242,0.60)';
+      x2.fillRect(0, 0, st.W, st.H);
+      x2.globalCompositeOperation = 'destination-out';
+      x2.save();
+      x2.translate(pl.cx, pl.cy); x2.rotate(pl.rot);
+      x2.drawImage(pl.sprite, -pl.side / 2, -pl.side / 2, pl.side, pl.side);
+      x2.restore();
+      x2.globalCompositeOperation = 'source-over';
+      x2.strokeStyle = 'rgba(90,76,58,0.84)';
+      x2.lineWidth = 3.4; x2.lineJoin = 'round'; x2.setLineDash([10, 9]);
+      for (const lp of SeorokPressed.silhouette(pl)) {
+        x2.beginPath();
+        x2.moveTo(lp[0], lp[1]);
+        for (let i = 2; i < lp.length; i += 2) x2.lineTo(lp[i], lp[i + 1]);
+        x2.closePath();
+        x2.stroke();
+      }
+      x2.setLineDash([]);
+    }
+
+    function paint(force) {
+      if (!state.ready || !deck.isConnected || !cards.length) return;
+      const cw = Math.max(60, Math.floor(cards[0].clientWidth)), ch = Math.max(60, Math.floor(cards[0].clientHeight));
+      if (!cw || !ch) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      if (!force && state.w === cw && state.h === ch && state.dpr === dpr && pg.every(p => p.painted)) return;
+      state.w = cw; state.h = ch; state.dpr = dpr;
+      const pxW = Math.max(1, Math.round(cw * dpr)), pxH = Math.max(1, Math.round(ch * dpr));
+      const Hl = Math.round(1080 * pxH / pxW);
+      for (let p = 0; p < pages; p++) {
+        const rg = split[p];
+        const sub = pal.list.slice(rg[0], rg[1]);
+        const books = sub.map(x => ({ title: x.b.title || '', color: x.hex, pages: Number(x.b.pages) || 0 }));
+        const baseD = SeorokPressed.postcardBaseD(books.length, 1080, Hl - CAP_LOGICAL);
+        const cv = cards[p].querySelector('.art-card-canvas');
+        const selc = cards[p].querySelector('.art-card-selc');
+        const m = SeorokPressed.renderDeck(cv, pxW, pxH, books, baseD, CAP_LOGICAL);
+        selc.width = pxW; selc.height = pxH;
+        pg[p] = { placements: m.placements, greens: m.greens, bbox: m.bbox, W: m.W, H: m.H, HL: m.HL, baseD, w: cw, h: ch, painted: true, from: rg[0], to: rg[1] };
+        cards[p]._seorokDeckPage = {
+          page: p, from: rg[0], to: rg[1], n: sub.length, W: m.W, H: m.H, HL: m.HL, CAP: m.CAP, pxW: pxW, pxH: pxH, baseD: +baseD.toFixed(2), count: m.placements.length,
+          hexes: sub.map(x => x.hex), greens: m.greens.length,
+          placements: m.placements.map(q => ({ bookIndex: q.bookIndex, cx: +q.cx.toFixed(1), cy: +q.cy.toFixed(1), D: +q.D.toFixed(1), side: +q.side.toFixed(1), rot: +q.rot.toFixed(4), hex: q.hex, tintHex: q.tintHex, group: q.zGroup })),
+          hit: (x, y, list) => SeorokPressed.hit(list || pg[p].placements, x, y)
+        };
+      }
+      for (let p = 0; p < pages; p++) drawSelOn(p);
+    }
+
+    function clearSel() {
+      if (state.sel == null) return;
+      state.sel = null;
+      btns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+      swBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+      sheetBody.innerHTML = hintHTML;
+      if (sheetEl) sheetEl.classList.add('is-empty');
+      for (let p = 0; p < pages; p++) drawSelOn(p);
+    }
+    function selectPetal(gi) {
+      const item = pal.list[gi];
+      if (!item) return;
+      if (state.sel === gi) { clearSel(); return; }
+      const pageOf = split.findIndex(rg => gi >= rg[0] && gi < rg[1]);
+      if (pageOf >= 0 && pageOf !== state.cur) goToPage(pageOf, true);
+      state.sel = gi;
+      btns.forEach((b, i) => b.setAttribute('aria-pressed', i === gi ? 'true' : 'false'));
+      swBtns.forEach((b, i) => b.setAttribute('aria-pressed', i === gi ? 'true' : 'false'));
+      sheetBody.innerHTML = _artCardHTML(item.b, item.hex);
+      if (sheetEl) sheetEl.classList.remove('is-empty');
+      for (let p = 0; p < pages; p++) drawSelOn(p);
+    }
+    function toggleFlip() {
+      const fl = faceEl.closest ? faceEl.closest('.const-flip') : null;
+      if (!fl) return;
+      fl.classList.toggle('is-flipped');
+      fl.dataset.flip = fl.classList.contains('is-flipped') ? '1' : '0';
+    }
+    function hitAtClient(clientX, clientY) {
+      const card = cards[state.cur];
+      const cv = card.querySelector('.art-card-canvas');
+      const r = cv.getBoundingClientRect();
+      const st = pg[state.cur];
+      if (!st.placements.length || clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) return -1;
+      const X = (clientX - r.left) / r.width * st.W;
+      const Y = (clientY - r.top) / r.height * st.H;
+      return SeorokPressed.hit(st.placements, X, Y);
+    }
+
+    /* ── 좌우 스와이프 · 탭(꽃 → 카드 / 빈 곳 → 플립) ── */
+    let ptr = null, swallowClick = false;
+    deck.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      swallowClick = false;
+      try { deck.setPointerCapture(e.pointerId); } catch (err) {}
+      const now = performance.now();
+      ptr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, lt: now, t0: now, vx: 0, drag: false };
+      state.dx = 0;
+      track.style.transition = 'none';
+    });
+    deck.addEventListener('pointermove', (e) => {
+      if (!ptr || e.pointerId !== ptr.id) return;
+      const dx = e.clientX - ptr.x0, dy = e.clientY - ptr.y0;
+      if (!ptr.drag) {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { ptr.drag = true; deck.classList.add('dragging'); }
+        else return;
+      }
+      e.preventDefault();
+      const now = performance.now(); const dt = Math.max(1, now - ptr.lt);
+      ptr.vx = ptr.vx * 0.5 + ((e.clientX - ptr.x) / dt) * 0.5;
+      ptr.x = e.clientX; ptr.lt = now;
+      let d = dx;
+      if ((state.cur === 0 && d > 0) || (state.cur === pages - 1 && d < 0)) d *= 0.35;
+      state.dx = d;
+      track.style.transform = `translate3d(calc(${(-state.cur * 100).toFixed(4)}% + ${d.toFixed(1)}px), 0, 0)`;
+    });
+    function endPtr(e, cancelled) {
+      if (!ptr || e.pointerId !== ptr.id) return;
+      const p = ptr; ptr = null;
+      deck.classList.remove('dragging');
+      swallowClick = true;                 /* 스와이프·탭은 여기서 직접 처리 — 뒤따르는 click 이 플립으로 새지 않는다 */
+      if (p.drag) {
+        const W = cards[0].offsetWidth || 1;
+        let target = state.cur;
+        if (!cancelled) {
+          if (state.dx <= -W * 0.18 || (p.vx < -0.35 && state.dx < -18)) target = state.cur + 1;
+          else if (state.dx >= W * 0.18 || (p.vx > 0.35 && state.dx > 18)) target = state.cur - 1;
+        }
+        goToPage(target, false);
+        return;
+      }
+      if (cancelled) return;
+      if (performance.now() - p.t0 >= 650) return;
+      const bi = hitAtClient(e.clientX, e.clientY);
+      if (bi >= 0) { selectPetal(split[state.cur][0] + bi); return; }
+      if (state.sel != null) clearSel();
+      toggleFlip();                        /* 카드 빈 종이·여백 탭 → const ↔ art 무한 플립 */
+    }
+    deck.addEventListener('pointerup', (e) => { if (ptr && e.pointerId === ptr.id) { e.preventDefault(); endPtr(e, false); } });
+    deck.addEventListener('pointercancel', (e) => { if (ptr && e.pointerId === ptr.id) endPtr(e, true); });
+    deck.addEventListener('lostpointercapture', (e) => { if (ptr && e.pointerId === ptr.id) endPtr(e, true); });
+    deck.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } });
+    btns.forEach((b, i) => { b.addEventListener('click', (e) => { e.stopPropagation(); selectPetal(i); }); });
+    swBtns.forEach((b, i) => { b.addEventListener('click', (e) => { e.stopPropagation(); selectPetal(i); }); });
+
+    const api = {
+      get pages() { return pages; },
+      get cur() { return state.cur; },
+      get sel() { return state.sel; },
+      get split() { return split.map(rg => rg.slice()); },
+      get pg() { return pg; },
+      get w() { return state.w; },
+      get h() { return state.h; },
+      get dpr() { return state.dpr; },
+      get ready() { return state.ready; },
+      goToPage, selectPetal, clearSel, hitAt: hitAtClient
+    };
+    deck._seorokDeck = api;
+    applyTrack(false);
+    SeorokPressed.load().then(() => { state.ready = true; paint(true); }).catch(() => {});
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => { paint(false); });
+      ro.observe(cards[0]);
+      faceEl._artRO = ro;
+    }
+  }
+
   function _bindConstView(ov, yr, cctx) {
+    if (cctx.globe) { _bindConstGlobeView(ov, yr, cctx); return; }
     const { metas, lay0, starHTML } = cctx;
     const panel = ov.querySelector('.const-panel');
     const svgEl = ov.querySelector('.const-svg');
@@ -8677,6 +10113,7 @@ const SeorokPressed = (function () {
     const st = _seorokModal;
     if (!st) return;
     if (ov._artRO) { try { ov._artRO.disconnect(); } catch (e) {} ov._artRO = null; }
+    if (ov._globeCleanups) { ov._globeCleanups.forEach(f => { try { f(); } catch (e) {} }); ov._globeCleanups = []; }
     const yr = st.yr, arr = st.arr;
     const pal = _artPalette(arr);
     const cctx = _seorokConstCtx(yr, arr);
@@ -8693,7 +10130,7 @@ const SeorokPressed = (function () {
       const t = e.target;
       if (t === ov) { closeConstellation(); return; }
       // 예외: 닫기 버튼·필터 칩·개별 별·꽃잎(캔버스는 자체 히트 테스트로 stopPropagation)·상세 카드 내부 링크/버튼은 해당 동작만
-      if (t && t.closest && t.closest('.const-close, .const-chip, .const-star, .art-swatch, .art-petal-btn, .const-card a, .const-card button')) return;
+      if (t && t.closest && t.closest('.const-close, .const-chip, .const-star, .const-globe-reset, .art-decknav, .art-swatch, .art-petal-btn, .const-card a, .const-card button')) return;
       const fl = ov.querySelector('.const-flip');
       if (!fl) return;
       fl.classList.toggle('is-flipped');
@@ -8735,6 +10172,7 @@ const SeorokPressed = (function () {
     const ov = document.getElementById('constOverlay');
     if (!ov || !ov.classList.contains('open')) return;
     if (ov._artRO) { try { ov._artRO.disconnect(); } catch (e) {} ov._artRO = null; }
+    if (ov._globeCleanups) { ov._globeCleanups.forEach(f => { try { f(); } catch (e) {} }); ov._globeCleanups = []; }
     ov.classList.remove('open');
     ov.innerHTML = '';
     _seorokModal = null;
