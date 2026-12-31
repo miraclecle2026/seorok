@@ -1799,6 +1799,37 @@
   .shelf-const-btn svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; }
   .shelf-const-btn:active { opacity: 0.6; }
   .shelf-const-btn:focus-visible { outline: 2px solid var(--line-mid); outline-offset: 0; }
+  /* 별자리 아이콘(복원): 은빛 선·shimmer·별 점 — 동그란 ::before 헤일로 없음. 액자 아이콘은 정적 A · 울트라 슬림 그대로 */
+  .shelf-ico-pair[data-ico-kind="const"] .shelf-const-btn svg { overflow: visible; filter: drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 2px rgba(120,132,152,0.85)) drop-shadow(0 0 5px rgba(170,184,206,0.6)); }
+  :root[data-theme="dark"] .shelf-ico-pair[data-ico-kind="const"] .shelf-const-btn svg { filter: drop-shadow(0 0 1px rgba(255,255,255,0.9)) drop-shadow(0 0 2.5px rgba(196,212,240,0.85)) drop-shadow(0 0 6px rgba(150,170,210,0.6)); }
+  .shelf-const-btn .sc-line { fill: none; stroke: #7C8798; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+  .shelf-const-btn .sc-shim { fill: none; stroke: #52657F; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20 80; stroke-dashoffset: 20; opacity: 0; animation: scShimmer 5.8s ease-in-out infinite; filter: drop-shadow(0 0 1.5px rgba(255,255,255,0.95)); }
+  :root[data-theme="dark"] .shelf-const-btn .sc-line { stroke: #CBD3E2; opacity: 0.55; }
+  :root[data-theme="dark"] .shelf-const-btn .sc-shim { stroke: #F6F9FF; filter: drop-shadow(0 0 1.8px rgba(208,226,255,0.95)); }
+  .shelf-const-btn .sc-dot { fill: #FAFBFD; stroke: #66748A; stroke-width: 0.6; opacity: 0.82; transform-box: fill-box; transform-origin: center; animation: scTwinkle 5.8s ease-in-out infinite; }
+  :root[data-theme="dark"] .shelf-const-btn .sc-dot { fill: #F7FAFF; stroke: #B4C0D6; stroke-width: 0.45; }
+  .shelf-const-btn .sc-dot.d1 { animation-delay: 0s; }
+  .shelf-const-btn .sc-dot.d2 { animation-delay: -1.45s; }
+  .shelf-const-btn .sc-dot.d3 { animation-delay: -2.9s; }
+  .shelf-const-btn .sc-dot.d4 { animation-delay: -4.35s; }
+  @keyframes scShimmer {
+    0% { stroke-dashoffset: 20; opacity: 0; }
+    10% { opacity: 1; }
+    58% { opacity: 0.9; }
+    78% { stroke-dashoffset: -100; opacity: 0; }
+    100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  @keyframes scTwinkle {
+    0%, 100% { opacity: 0.68; transform: scale(0.92); }
+    50% { opacity: 1; transform: scale(1.1); }
+  }
+  .flip-hint .sc-line { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  .flip-hint .sc-shim { display: none; }
+  .flip-hint .sc-dot { fill: currentColor; stroke: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .shelf-const-btn .sc-shim { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0.7; }
+    .shelf-const-btn .sc-dot { animation: none; opacity: 0.92; transform: none; }
+  }
 
   /* ── {연도} 완독 별자리 모달 v2: 밤하늘(성운·십자별·라벨·포커스) ── */
   .const-backdrop {
@@ -1964,7 +1995,7 @@
   }
   .flip-hint svg { width: 13px; height: 13px; display: block; }
   .const-panel[data-view="const"] .flip-hint { color: #B9C4DE; }
-  .const-panel[data-view="art"] .flip-hint { color: #7A6E5C; }
+  .const-panel[data-view="art"] .flip-hint { color: #685C4B; }
   @keyframes flipHintPulse {
     0%, 100% { opacity: 0.62; transform: scale(1); }
     50% { opacity: 0.96; transform: scale(1.06); }
@@ -2000,19 +2031,16 @@
     font-family: 'Hahmlet', Georgia, serif; font-size: 10.5px; font-weight: 500; letter-spacing: 0.18em;
     color: #66594A; white-space: nowrap;
   }
-  .art-foot {
-    font-family: 'Hahmlet', Georgia, serif; font-size: 7.6px; font-weight: 500; letter-spacing: 0.24em;
-    fill: #6B5D4E;
-  }
   .art-chip-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 1px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(52, 46, 38, 0.24); }
-  .art-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; isolation: isolate; }
-  .art-blobs .art-blob { cursor: pointer; outline: none; transition: opacity 0.25s ease; -webkit-tap-highlight-color: transparent; }
-  .art-blobs.has-sel .art-blob:not(.selected) { opacity: 0.28; }
-  .art-blob .art-sel { opacity: 0; transition: opacity 0.2s ease; }
-  .art-blob.selected .art-sel { opacity: 0.85; }
-  .art-blob:focus-visible .art-sel { opacity: 0.75; }
+  .art-sky { overflow: hidden; }
+  .art-stage { position: absolute; inset: 0; }
+  .art-canvas, .art-selc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; }
+  .art-canvas { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .art-canvas:focus-visible { outline: 2px solid rgba(52, 46, 38, 0.7); outline-offset: 2px; }
+  .art-selc { pointer-events: none; }
+  .art-a11y { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .art-petal-btn { font: inherit; }
   @media (prefers-reduced-motion: reduce) {
-    .art-blobs .art-blob, .art-blob .art-sel { transition: none; }
     .const-flip { animation: none; }
     .const-flip-inner { transition: none; }
     .flip-hint { animation: none; }
@@ -7088,15 +7116,17 @@
   let _constReturnFocus = null;
   let _seorokModal = null;   // { yr, arr } — 열려 있는 모달의 연도·완독 목록
 
-  /* 아이콘 페어: A · 울트라 슬림 (24×24 viewBox · currentColor · 1.3px 정적 라인). 색은 CSS(.shelf-const-btn) */
+  /* 아이콘 페어: 별자리 = 오리지널 은빛 선·shimmer·별 점 SVG / 액자 = A · 울트라 슬림 정적 라인 */
   function _seorokIcoSVG(kind) {
     if (kind === 'const') {
-      return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-        '<path d="M4.2 17.2 L7.6 10.2 L13.4 7.4 L19.6 11.0"/>' +
-        '<circle cx="4.2" cy="17.2" r="1.15" fill="currentColor" stroke="none"/>' +
-        '<circle cx="7.6" cy="10.2" r="1.3" fill="currentColor" stroke="none"/>' +
-        '<circle cx="13.4" cy="7.4" r="1.35" fill="currentColor" stroke="none"/>' +
-        '<circle cx="19.6" cy="11.0" r="1.25" fill="currentColor" stroke="none"/></svg>';
+      const pts = 'M3.6 16.6 L8.2 8.8 L13.9 12.4 L20.2 5.4';
+      return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path class="sc-line" d="' + pts + '"/>' +
+        '<path class="sc-shim" d="' + pts + '" pathLength="100"/>' +
+        '<circle class="sc-dot d1" cx="3.6" cy="16.6" r="1.55"/>' +
+        '<circle class="sc-dot d2" cx="8.2" cy="8.8" r="1.9"/>' +
+        '<circle class="sc-dot d3" cx="13.9" cy="12.4" r="1.65"/>' +
+        '<circle class="sc-dot d4" cx="20.2" cy="5.4" r="2.05"/></svg>';
     }
     return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
       '<rect x="3.2" y="4.0" width="17.6" height="16.0" rx="1.0"/>' +
@@ -7104,10 +7134,12 @@
       '<path d="M7.0 15.4 Q12.0 10.6 17.0 15.4" stroke-width="1.1"/></svg>';
   }
 
-  /* 앱을 열 때마다(페이지 첫 렌더) 아이콘 1개를 별자리 ↔ 액자(수채 팔레트)로 번갈아 바꾼다 (localStorage 카운터: 0=별자리, 1=액자, 2=별자리 …) */
+  /* 앱을 열 때마다(페이지 첫 렌더) 아이콘 1개를 별자리 ↔ 액자(수채 팔레트)로 번갈아 바꾼다 (localStorage 카운터: 0=별자리, 1=액자, 2=별자리 …)
+     앱을 백그라운드로 내렸다 다시 열면(visibilitychange·pageshow persisted) 페이지가 새로 로드되지 않아도 즉시 반대 면으로 번갈아 바꾼다. */
   var _seorokIconCache;   // 초기값 없음 — renderAll()이 이 블록보다 먼저 실행되므로 여기서 undefined로 덮어쓰지 않는다
-  function _seorokIconKind() {
-    if (_seorokIconCache) return _seorokIconCache;
+  let _seorokAltWasHidden = false;
+  let _seorokAltLastFlip = 0;
+  function _seorokAltNext() {
     let n = 0;
     try {
       const raw = localStorage.getItem('readlog_seorok_alt_v1');
@@ -7120,6 +7152,37 @@
     _seorokIconCache = (n % 2 === 0) ? 'const' : 'art';
     return _seorokIconCache;
   }
+  function _seorokIconKind() {
+    if (_seorokIconCache) return _seorokIconCache;
+    return _seorokAltNext();
+  }
+  function _seorokBindIconBtn(btn) {
+    if (!btn) return;
+    if (btn.dataset.constYr) btn.onclick = (e) => { e.stopPropagation(); openConstellation(btn.dataset.constYr, 'const'); };
+    else if (btn.dataset.artYr) btn.onclick = (e) => { e.stopPropagation(); openConstellation(btn.dataset.artYr, 'art'); };
+  }
+  function _seorokFlipIcon() {
+    const now = Date.now();
+    if (now - _seorokAltLastFlip < 400) return;   // visibilitychange 와 pageshow 가 함께 올 때 이중 반전 방지
+    _seorokAltLastFlip = now;
+    _seorokAltNext();
+    document.querySelectorAll('.shelf-ico-pair').forEach(pair => {
+      const cur = pair.querySelector('.shelf-const-btn');
+      const yy = cur ? String(cur.dataset.constYr || cur.dataset.artYr || '') : '';
+      if (!yy) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = shelfConstBtnHTML(yy);
+      const np = tmp.firstElementChild;
+      if (!np) return;
+      pair.replaceWith(np);
+      _seorokBindIconBtn(np.querySelector('.shelf-const-btn'));
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { _seorokAltWasHidden = true; return; }
+    if (document.visibilityState === 'visible' && _seorokAltWasHidden) { _seorokAltWasHidden = false; _seorokFlipIcon(); }
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { _seorokAltWasHidden = false; _seorokFlipIcon(); } });
 
   function shelfConstBtnHTML(y) {
     const yy = esc(String(y));
@@ -7441,124 +7504,527 @@
     return { list, raw: arr.length };
   }
 
-  /* 수채 꽃잎 배치 슬롯: [cx, cy, rx, ry, rot, alpha, feather, deform, rim, layer]
-     밝은 색(연한 워시)은 큰 부드러운 번짐, 진한 색은 작고 또렷한 방울로 배치된다. */
-  const ART_SLOTS = [
-    [134, 91, 92, 77, -0.25, 0.82, 22, 0.085, 0.56, 0],
-    [120, 192, 86, 74, 0.12, 0.80, 20, 0.085, 0.56, 0],
-    [232, 74, 68, 59, 0.28, 0.84, 9, 0.085, 0.58, 0],
-    [288, 132, 50, 43, 0.45, 0.84, 5, 0.085, 0.60, 0],
-    [152, 150, 65, 55, -0.38, 0.86, 5, 0.09, 0.62, 1],
-    [230, 138, 58, 49, 0.34, 0.86, 5, 0.085, 0.62, 1],
-    [268, 228, 36, 31, -0.22, 0.88, 4.5, 0.095, 0.64, 2],
-    [116, 262, 43, 37, -0.15, 0.84, 4, 0.09, 0.60, 2],
-    [182, 258, 40, 34, 0.22, 0.86, 4.5, 0.095, 0.62, 2],
-    [238, 268, 24, 21, 0.40, 0.82, 3.5, 0.09, 0.60, 2],
-    [72, 62, 36, 30, -0.40, 0.82, 4.5, 0.08, 0.60, 2],
-    [296, 72, 32, 26, 0.50, 0.82, 4.5, 0.08, 0.60, 2]
-  ];
-  function _artSlot(i) {
-    if (i < ART_SLOTS.length) return ART_SLOTS[i];
-    const a = i * 2.39996, r = 142 - (i % 5) * 8;
-    return [180 + Math.cos(a) * r, 150 + Math.sin(a) * r * 0.8, 28, 24, a * 0.3, 0.82, 4.5, 0.09, 0.60, 2];
-  }
-  /* 유기적 수채 번짐 외곽선(라디얼 하모닉스 + Catmull-Rom 곡선) */
-  function _artBlobPath(cx, cy, rx, ry, rot, deform, seed) {
-    const rng = _constRng(seed >>> 0);
-    const harms = [2, 3, 5, 7, 9];
-    const ph = harms.map(() => rng() * Math.PI * 2);
-    const amp = harms.map(k => deform / (1 + 0.30 * (k - 2)) * (0.45 + 0.55 * rng()));
-    const n = 18;
-    const cr = Math.cos(rot), sr = Math.sin(rot);
-    const P = [];
-    for (let i = 0; i < n; i++) {
-      const th = (i / n) * Math.PI * 2;
-      let rd = 1;
-      harms.forEach((k, j) => { rd += amp[j] * Math.sin(k * th + ph[j]); });
-      const x = Math.cos(th) * rx * rd, y = Math.sin(th) * ry * rd;
-      P.push([cx + x * cr - y * sr, cy + x * sr + y * cr]);
-    }
-    const f = v => +v.toFixed(2);
-    let d = `M${f(P[0][0])} ${f(P[0][1])}`;
-    for (let i = 0; i < n; i++) {
-      const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
-      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
-      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
-      d += ` C${f(c1x)} ${f(c1y)} ${f(c2x)} ${f(c2y)} ${f(p2[0])} ${f(p2[1])}`;
-    }
-    return d + ' Z';
-  }
+  /* ══ 압화 꽃잎 콜라주 엔진 — C · 겹친 투명 압화 콜라주 (동적 Canvas 2D) ══
+     《서록》 2026 완독 책 컬러칩마다 여리여리한 압화 꽃잎 한 장을 눌러 말린 결로 그려
+     겹친 자리는 multiply 로 은은한 새 색을 만든다. 책이 늘면 꽃잎도 한 장씩 늘어난다.
+     (_work/seorok_petals/petal_engine.js 의 layoutLayered 를 정사각 스테이지 SZ×SZ 로 적응) */
+  const SeorokPetals = (function () {
+    'use strict';
+    const TAU = Math.PI * 2, SZ = 1080, W = SZ, H = SZ;
+    const PAPER_HEX = '#FBF8F2';
+    const WHITE = [255, 253, 248];
 
-  function _artSvgHTML(pal, yr) {
-    const items = pal.list;
-    const n = items.length;
-    const defs = [];
-    const wash = [];
-    const blobs = [];
-    const drops = [];
-    defs.push(
-      '<filter id="artBlurSoft" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
-      '<filter id="artBlurMid" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="0.8"/></filter>' +
-      '<filter id="artBlurCrisp" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="0.35"/></filter>' +
-      '<filter id="artBlurRim" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="0.25"/></filter>' +
-      '<pattern id="artGrain" patternUnits="userSpaceOnUse" width="96" height="96"><image href="data:image/webp;base64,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" width="96" height="96"/></pattern>'
-    );
-    const geom = [];
-    items.forEach((it, i) => {
-      const s = _artSlot(i);
-      const cx = s[0], cy = s[1], rx = s[2], ry = s[3], rot = s[4], alpha0 = s[5], feather = s[6], deform = s[7], rim0 = s[8], layer = s[9];
-      const pale = it.lum > 0.62;
-      const alpha = pale ? Math.max(alpha0, 0.78) : alpha0;
-      const rimA = pale ? Math.max(rim0, 0.36) : rim0;
-      const light = _artMix(it.hex, '#ffffff', pale ? 0.10 : 0.20);
-      const dark = _artMix(it.hex, '#000000', pale ? 0.22 : 0.12);
-      const seed = _constSeed('seorok-art|' + yr + '|' + (it.b.id || i));
-      const d = _artBlobPath(cx, cy, rx, ry, rot, deform, seed);
-      const blur = feather >= 16 ? 'artBlurSoft' : (feather >= 8 ? 'artBlurMid' : 'artBlurCrisp');
-      const rimW = Math.max(1.1, Math.min(2.6, Math.min(rx, ry) * 0.055 + 0.6));
-      geom.push({ it, i, cx, cy, rx, ry, layer, d, alpha, rimA, light, dark, blur, rimW, pale });
-    });
-    geom.sort((a, b) => (a.layer - b.layer) || (a.i - b.i));
-    geom.forEach(g => {
-      const gid = 'artG' + g.i;
-      defs.push(`<radialGradient id="${gid}" cx="42%" cy="40%" r="70%"><stop offset="0%" stop-color="${g.light}"/><stop offset="55%" stop-color="${g.it.hex}"/><stop offset="100%" stop-color="${g.dark}"/></radialGradient>`);
-      const hitR = Math.max(18, Math.max(g.rx, g.ry) + 4);
-      const selRx = g.rx + 5, selRy = g.ry + 5;
-      blobs.push(`<g class="art-blob" data-bid="${esc(g.it.b.id || '')}" data-hex="${g.it.hex}" data-i="${g.i}" tabindex="0" role="button" aria-label="${esc((g.it.b.title || '') + ' · 컬러칩 ' + g.it.hex)}">` +
-        `<circle class="art-hit" cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" r="${hitR.toFixed(1)}" fill="transparent"/>` +
-        `<path class="art-bleed" d="${g.d}" fill="${g.it.hex}" opacity="0.06" filter="url(#artBlurMid)" style="mix-blend-mode:multiply"/>` +
-        `<path class="art-fill" d="${g.d}" fill="url(#${gid})" opacity="${g.alpha.toFixed(2)}" filter="url(#${g.blur})" style="mix-blend-mode:multiply"/>` +
-        `<path class="art-rim" d="${g.d}" fill="none" stroke="${g.dark}" stroke-width="${g.rimW.toFixed(2)}" stroke-linejoin="round" opacity="${g.rimA.toFixed(2)}" filter="url(#artBlurRim)" style="mix-blend-mode:multiply"/>` +
-        `<ellipse class="art-sel" cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${selRx.toFixed(1)}" ry="${selRy.toFixed(1)}" fill="none" stroke="#5A4C3A" stroke-width="1" stroke-dasharray="2.6 2.8" pointer-events="none"/>` +
-        `</g>`);
-    });
-    const light3 = items.slice(0, 3);
-    const washDefs = [[66, 6.5, 168, 304, 0.16], [48, 5, 238, 310, 0.13], [44, 5, 118, 314, 0.12]];
-    washDefs.forEach((w, i) => {
-      const it = light3[i % Math.max(1, light3.length)];
-      if (!it) return;
-      wash.push(`<ellipse cx="${w[2]}" cy="${w[3]}" rx="${w[0]}" ry="${w[1]}" fill="${it.hex}" opacity="${w[4]}" filter="url(#artBlurMid)" style="mix-blend-mode:multiply"/>`);
-    });
-    const rng = _constRng(_constSeed('seorok-art-drops|' + yr + '|' + items.map(x => x.b.id).join('|')));
-    for (let i = 0; i < 30; i++) {
-      const ang = rng() * Math.PI * 2;
-      const rad = 124 + rng() * 82;
-      const x = 180 + Math.cos(ang) * rad * 0.98;
-      const y = 148 + Math.sin(ang) * rad * 0.80;
-      const r = 0.9 + Math.pow(rng(), 1.6) * 2.6;
-      const it = items[Math.floor(rng() * n)];
-      const op = 0.24 + rng() * 0.34;
-      if (x < 12 || x > 348 || y < 12 || y > 300) continue;
-      drops.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${it.hex}" opacity="${op.toFixed(2)}" style="mix-blend-mode:multiply"/>`);
+    function hashString(s) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
     }
-    return `<defs>${defs.join('')}</defs>` +
-      `<rect x="0" y="0" width="360" height="360" fill="#F8F5ED"/>` +
-      `<rect x="0" y="0" width="360" height="360" fill="url(#artGrain)" opacity="0.45"/>` +
-      `<g class="art-washes" aria-hidden="true">${wash.join('')}</g>` +
-      `<g class="art-blobs">${blobs.join('')}</g>` +
-      `<g class="art-drops" aria-hidden="true" pointer-events="none">${drops.join('')}</g>` +
-      `<text class="art-foot" x="180" y="334" text-anchor="middle" aria-hidden="true">${n} BOOKS, ONE WATERCOLOUR GARDEN</text>`;
-  }
+    function mulberry32(a) {
+      a = a >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+    /* ── color ── */
+    function hexToRgb(hex) {
+      const h = String(hex).trim().replace('#', '');
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    function rgba(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a === undefined ? 1 : a) + ')'; }
+    function mixRgb(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+    function deepen(c, k) {
+      const d = [c[0] * k, c[1] * k, c[2] * k];
+      const mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]);
+      if (mx - mn > 12) {
+        const gray = (c[0] + c[1] + c[2]) / 3;
+        for (let i = 0; i < 3; i++) d[i] = clamp(gray + (c[i] - gray) * (1 + (1 - k) * 0.9) - (255 - k * 255) * 0.15, 0, 255);
+      }
+      return [clamp(d[0], 0, 255), clamp(d[1], 0, 255), clamp(d[2], 0, 255)];
+    }
+
+    /* ── petal shape spec (seed 로 결정적) ── */
+    function cubicPoint(p0, p1, p2, p3, t) {
+      const mt = 1 - t;
+      const a = mt * mt * mt, b = 3 * mt * mt * t, c = 3 * mt * t * t, d = t * t * t;
+      return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]];
+    }
+    function buildPetal(colorHex, seed, opts) {
+      opts = opts || {};
+      const rng = mulberry32(seed);
+      const color = hexToRgb(colorHex);
+      const WR = opts.wRatio !== undefined ? opts.wRatio : lerp(0.405, 0.46, rng());
+      const notch = opts.notch !== undefined ? opts.notch : lerp(0.050, 0.108, rng());
+      const ruffle = opts.ruffle !== undefined ? opts.ruffle : lerp(0.013, 0.025, rng());
+      const bend = opts.bend !== undefined ? opts.bend : (rng() * 2 - 1) * 0.05;
+      const asym = (rng() * 2 - 1) * 0.05;
+      const f0 = lerp(0.9, 1.5, rng()), f1 = lerp(2.4, 3.4, rng()), f2 = lerp(4.6, 6.6, rng()), f3 = lerp(8.0, 11.0, rng());
+      const p0 = rng() * TAU, p1 = rng() * TAU, p2 = rng() * TAU, p3 = rng() * TAU;
+      const segs = [
+        [[0.112, -0.010], [0.060, 0.028], [-0.060, 0.028], [-0.112, -0.010]],
+        [[-0.112, -0.010], [-0.52, -0.120], [-0.985, -0.35], [-0.975, -0.615]],
+        [[-0.975, -0.615], [-0.96, -0.865], [-0.52, -1.005], [-0.045, -1 + notch]],
+        [[0.045, -1 + notch], [0.52, -1.005], [0.96, -0.865], [0.975, -0.615]],
+        [[0.975, -0.615], [0.985, -0.35], [0.52, -0.120], [0.112, -0.010]]
+      ];
+      const M = 26;
+      const base = [];
+      for (let s = 0; s < segs.length; s++) for (let i = 0; i < M; i++) {
+        const pt = cubicPoint(segs[s][0], segs[s][1], segs[s][2], segs[s][3], i / M);
+        base.push([pt[0] * WR * 1000, pt[1] * 1000]);
+      }
+      const N = base.length;
+      const normals = [];
+      for (let i = 0; i < N; i++) {
+        const a = base[(i - 1 + N) % N], b = base[(i + 1) % N];
+        let nx = (b[1] - a[1]), ny = -(b[0] - a[0]);
+        const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        const cx = base[i][0], cy = base[i][1] + 550;
+        if (nx * cx + ny * cy < 0) { nx = -nx; ny = -ny; }
+        normals.push([nx, ny]);
+      }
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        const t = i / N;
+        const x0 = base[i][0], y0 = base[i][1];
+        const u = clamp(-y0 / 1000, 0, 1.05);
+        const sw = Math.pow(smoothstep(0.05, 0.50, u), 1.2);
+        const wv = 0.42 * Math.sin(TAU * f0 * t + p0) + 0.42 * Math.sin(TAU * f1 * t + p1)
+                 + 0.26 * Math.sin(TAU * f2 * t + p2) + 0.12 * Math.sin(TAU * f3 * t + p3);
+        const d = ruffle * 1000 * sw * wv;
+        let x = x0 + normals[i][0] * d;
+        let y = y0 + normals[i][1] * d;
+        x *= 1 + asym * u;
+        const bu = u * u * (3 - 2 * u);
+        x += bend * 1000 * bu + 0.14 * bend * 1000 * Math.sin(u * Math.PI);
+        pts.push([x, y]);
+      }
+      const path = new Path2D();
+      path.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < N; i++) path.lineTo(pts[i][0], pts[i][1]);
+      path.closePath();
+
+      /* 극세맥 5~7줄 */
+      const veinCount = 5 + (rng() < 0.55 ? 1 : 0) + (rng() < 0.25 ? 1 : 0);
+      const veinShapes = [];
+      for (let j = 0; j < veinCount; j++) {
+        const f = lerp(-1, 1, j / (veinCount - 1));
+        const len = (0.875 - 0.24 * f * f) * lerp(0.92, 1.02, rng());
+        const bow = (rng() * 2 - 1) * 34 + f * 16;
+        const w0 = lerp(2.0, 2.8, rng()) * (1 - 0.30 * Math.abs(f));
+        const sx = f * WR * 1000 * 0.075, sy = -74 - 26 * (1 - Math.abs(f));
+        const ex = f * WR * 1000 * 0.585, ey = -len * 1000;
+        const ctrlX = f * WR * 1000 * 0.40 + bow, ctrlY = -len * 1000 * 0.46;
+        const K = 22;
+        const cpts = [];
+        for (let q = 0; q <= K; q++) {
+          const tt = q / K, mt = 1 - tt;
+          cpts.push([mt * mt * sx + 2 * mt * tt * ctrlX + tt * tt * ex, mt * mt * sy + 2 * mt * tt * ctrlY + tt * tt * ey]);
+        }
+        const vp = new Path2D();
+        const left = [], right = [];
+        for (let q = 0; q <= K; q++) {
+          const tt = q / K;
+          const a = cpts[Math.max(0, q - 1)], b = cpts[Math.min(K, q + 1)];
+          let nx = (b[1] - a[1]), ny = -(b[0] - a[0]);
+          const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+          const w = w0 * Math.pow(1 - tt * 0.96, 0.85) + 0.15;
+          left.push([cpts[q][0] + nx * w, cpts[q][1] + ny * w]);
+          right.push([cpts[q][0] - nx * w, cpts[q][1] - ny * w]);
+        }
+        const poly = left.concat(right.reverse());
+        vp.moveTo(poly[0][0], poly[0][1]);
+        for (let q = 1; q < poly.length; q++) vp.lineTo(poly[q][0], poly[q][1]);
+        vp.closePath();
+        veinShapes.push(vp);
+      }
+
+      /* wet-in-wet 안료 얼룩 */
+      const blots = [];
+      const nb = 8 + Math.floor(rng() * 4);
+      for (let b = 0; b < nb; b++) {
+        const bx = (rng() * 2 - 1) * WR * 1000 * 0.66;
+        const by = -lerp(150, 830, rng());
+        blots.push({ x: bx, y: by, r: lerp(110, 270, rng()),
+          a: rng() < 0.5 ? lerp(0.05, 0.115, rng()) : lerp(0.04, 0.10, rng()),
+          kind: rng() < 0.42 ? 'deep' : 'light' });
+      }
+      /* 눌러 말린 가는 주름선 */
+      const creases = [];
+      const nc = 2 + Math.floor(rng() * 2);
+      for (let c = 0; c < nc; c++) {
+        const f = lerp(-0.5, 0.5, rng());
+        const t0 = lerp(0.10, 0.38, rng()), t1 = lerp(0.52, 0.86, rng());
+        const x0 = f * WR * 1000 * 0.55, x1 = (f + (rng() - 0.5) * 0.35) * WR * 1000 * 0.85;
+        creases.push({ x0, y0: -t0 * 1000, cx: (x0 + x1) / 2 + (rng() - 0.5) * 46, cy: -(t0 + t1) * 500,
+                       x1, y1: -t1 * 1000, w: lerp(2.6, 4.6, rng()) });
+      }
+
+      const lum = 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2];
+      const hl = clamp((lum - 30) / 135, 0.34, 1.0);
+      const deep = deepen(color, 0.74);
+      const deepSoft = mixRgb(color, deep, 0.48);
+      const veinCol = mixRgb(color, deep, 0.30);
+      const pale = mixRgb(color, WHITE, 0.18 * hl);
+      const light = mixRgb(color, WHITE, 0.42 * hl);
+      return {
+        color, colorHex, hl, WR, notch, ruffle, bend, asym, veinCount, blots, creases, veinShapes, pts, path,
+        css: {
+          base: rgba(color), deep: rgba(deep), deepSoft: rgba(deepSoft), vein: rgba(veinCol),
+          pale: rgba(pale), light: rgba(light), mid: rgba(mixRgb(color, WHITE, 0.20))
+        },
+        rgb: { base: color, deep, deepSoft, vein: veinCol, pale, light }
+      };
+    }
+
+    /* ── transforms / geometry ── */
+    function polyOf(pl, stride) {
+      const s = pl.spec.pts;
+      const kx = (pl.L / 1000) * (pl.sx || 1), ky = (pl.L / 1000) * (pl.sy || 1);
+      const c = Math.cos(pl.rot), sn = Math.sin(pl.rot);
+      const st = stride || 1;
+      const out = [];
+      for (let i = 0; i < s.length; i += st) {
+        let x = s[i][0] * kx, y = s[i][1] * ky;
+        if (pl.flip) x = -x;
+        out.push([pl.x + x * c - y * sn, pl.y + x * sn + y * c]);
+      }
+      return out;
+    }
+    function polyBBox(poly) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const p of poly) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+      return [x0, y0, x1, y1];
+    }
+    function polyBBoxAll(pls) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const pl of pls) for (const p of pl.poly) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+      return [x0, y0, x1, y1];
+    }
+    function pointInPoly(x, y, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+    function fitPlacements(pls, targetW, targetH, cx, cy) {
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (const pl of pls) {
+        pl.poly = polyOf(pl);
+        const bb = polyBBox(pl.poly);
+        bx0 = Math.min(bx0, bb[0]); by0 = Math.min(by0, bb[1]); bx1 = Math.max(bx1, bb[2]); by1 = Math.max(by1, bb[3]);
+      }
+      const bw = bx1 - bx0, bh = by1 - by0;
+      const k = Math.min(targetW / bw, targetH / bh);
+      const bcx = (bx0 + bx1) / 2, bcy = (by0 + by1) / 2;
+      for (const pl of pls) {
+        pl.x = (pl.x - bcx) * k + cx;
+        pl.y = (pl.y - bcy) * k + cy;
+        pl.L *= k;
+        if (pl.cx !== undefined) { pl.cx = (pl.cx - bcx) * k + cx; pl.cy = (pl.cy - bcy) * k + cy; }
+        pl.poly = polyOf(pl);
+      }
+      return { scale: k, bbox: polyBBoxAll(pls) };
+    }
+
+    /* ── layout C: 겹친 투명 압화 콜라주 — 황금각 나선 + multiply 겹침 ── */
+    function layoutLayered(books) {
+      const n = books.length;
+      const GA = 2.399963229728653;
+      const pls = [];
+      const slots = [];
+      for (let s = 0; s < n; s++) {
+        const rs = mulberry32((0xC0FFEE ^ Math.imul(s + 1, 2246822519)) >>> 0);
+        const phi = s * GA + 0.35 + (rs() - 0.5) * 0.26;
+        const rad = Math.sqrt((s + 0.55) / n);
+        const ccx = Math.cos(phi) * rad * 392;
+        const ccy = Math.sin(phi) * rad * 392;
+        const L = lerp(322, 268, rad) * 0.86 * lerp(0.93, 1.07, rs());
+        const dir = phi + Math.PI / 2 + (rs() - 0.5) * 0.95;
+        const rot = dir + Math.PI / 2;
+        const flip = rs() < 0.5;
+        const wr = lerp(0.415, 0.465, rs());
+        slots.push({ ccx, ccy, L, rot, flip, wr });
+      }
+      /* 강한 겹침이 부드러운 색 쌍에 오도록 (10권 이상) 순열 배정 */
+      const PERM10 = [0, 3, 2, 4, 6, 9, 5, 8, 1, 7];
+      for (let s = 0; s < n; s++) {
+        const bi = (n >= 10) ? (s < 10 ? PERM10[s] : s) : s;
+        const color = books[bi].color;
+        const seed = hashString('C|' + bi + '|' + color);
+        const sl = slots[s];
+        const spec = buildPetal(color, seed, { wRatio: sl.wr });
+        const dxx = Math.sin(sl.rot), dyy = -Math.cos(sl.rot);
+        const pl = { x: sl.ccx - dxx * 0.56 * sl.L, y: sl.ccy - dyy * 0.56 * sl.L, rot: sl.rot, L: sl.L,
+                     flip: sl.flip, sx: 1, sy: 1, color, seed, spec, cx: sl.ccx, cy: sl.ccy, bookIndex: bi };
+        pl.poly = polyOf(pl);
+        pls.push(pl);
+      }
+      const fit = fitPlacements(pls, 0.84 * W, 0.84 * H, W / 2, H / 2);
+      pls.sort((a, b) => a.bookIndex - b.bookIndex);
+      return { placements: pls, fit, bbox: polyBBoxAll(pls) };
+    }
+
+    /* ── 크림 코튼지 결 · 종이 이(tooth) ── */
+    function vnoise(g, nx, ny, u, v) {
+      const fx = u * nx, fy = v * ny;
+      let ix = Math.floor(fx), iy = Math.floor(fy);
+      const tx = fx - ix, ty = fy - iy;
+      const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+      ix = clamp(ix, 0, nx - 1); iy = clamp(iy, 0, ny - 1);
+      const i00 = iy * (nx + 1) + ix, i10 = i00 + 1, i01 = i00 + (nx + 1), i11 = i01 + 1;
+      const a = g[i00] + (g[i10] - g[i00]) * sx, b = g[i01] + (g[i11] - g[i01]) * sx;
+      return a + (b - a) * sy;
+    }
+    function makeGrid(rng, nx, ny) { const g = new Float32Array((nx + 1) * (ny + 1)); for (let i = 0; i < g.length; i++) g[i] = rng() * 2 - 1; return g; }
+    function makePaper(res, seed) {
+      const rng = mulberry32(seed);
+      const c = document.createElement('canvas'); c.width = res; c.height = res;
+      const x = c.getContext('2d');
+      const img = x.createImageData(res, res);
+      const data = img.data;
+      const n1 = makeGrid(rng, 5, 6), n2 = makeGrid(rng, 17, 21), n3 = makeGrid(rng, 64, 80), n4 = makeGrid(rng, 150, 190);
+      const fib = makeGrid(rng, 9, 300), fib2 = makeGrid(rng, 220, 7);
+      const base = hexToRgb(PAPER_HEX);
+      let idx = 0;
+      for (let y = 0; y < res; y++) {
+        const v = y / res;
+        for (let xx = 0; xx < res; xx++) {
+          const u = xx / res;
+          const n = 2.2 * vnoise(n1, 5, 6, u, v) + 1.25 * vnoise(n2, 17, 21, u, v)
+            + 0.60 * vnoise(n3, 64, 80, u, v) + 0.40 * vnoise(n4, 150, 190, u, v)
+            + 0.60 * vnoise(fib, 9, 300, u, v) + 0.45 * vnoise(fib2, 220, 7, u, v)
+            + 1.25 * (rng() * 2 - 1);
+          const dx = (u - 0.5), dy = (v - 0.5) * 0.92;
+          const vig = smoothstep(0.20, 0.64, dx * dx + dy * dy) * 3.2;
+          data[idx * 4 + 0] = clamp(base[0] + n - vig, 0, 255);
+          data[idx * 4 + 1] = clamp(base[1] + n * 0.97 - vig * 0.96, 0, 255);
+          data[idx * 4 + 2] = clamp(base[2] + n * 0.92 - vig * 0.86, 0, 255);
+          data[idx * 4 + 3] = 255;
+          idx++;
+        }
+      }
+      x.putImageData(img, 0, 0);
+      return c;
+    }
+    function makeTooth(res, seed) {
+      const rng = mulberry32(seed);
+      const c = document.createElement('canvas'); c.width = res; c.height = res;
+      const x = c.getContext('2d');
+      const img = x.createImageData(res, res);
+      const data = img.data;
+      const t1 = makeGrid(rng, 220, 275), t2 = makeGrid(rng, 520, 650), t3 = makeGrid(rng, 60, 75);
+      for (let y = 0; y < res; y++) {
+        const v = y / res;
+        for (let xx = 0; xx < res; xx++) {
+          const u = xx / res;
+          const n = 8.0 * vnoise(t1, 220, 275, u, v) + 7.5 * vnoise(t2, 520, 650, u, v)
+                  + 2.6 * vnoise(t3, 60, 75, u, v) + 3.2 * (rng() * 2 - 1);
+          const val = clamp(128 + n * 1.55, 0, 255);
+          const i = (y * res + xx) * 4;
+          data[i] = val; data[i + 1] = val; data[i + 2] = val; data[i + 3] = 255;
+        }
+      }
+      x.putImageData(img, 0, 0);
+      return c;
+    }
+    const TEX_RES = 640;
+    let _paper = null, _tooth = null;
+
+    /* ── 꽃잎 한 장 그리기 (물번짐·wash·빛·안료·극세맥·주름·wet-edge) ── */
+    function drawPetal(ctx, pl, env) {
+      const sp = pl.spec, path = sp.path, rgb = sp.rgb, css = sp.css;
+      const kx = (pl.L / 1000) * (pl.sx || 1), ky = (pl.L / 1000) * (pl.sy || 1);
+      const DS = env.DS;
+      const bl = (px) => 'blur(' + (px * DS).toFixed(2) + 'px)';
+      ctx.save();
+      ctx.translate(pl.x, pl.y);
+      ctx.rotate(pl.rot);
+      ctx.scale(pl.flip ? -kx : kx, ky);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.filter = bl(1.8);
+      ctx.globalAlpha = 0.085;
+      ctx.fillStyle = css.pale;
+      ctx.fill(path);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.filter = bl(0.5);
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = css.base;
+      ctx.fill(path);
+      ctx.restore();
+
+      ctx.save();
+      ctx.clip(path);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      let g = ctx.createLinearGradient(0, -20, 0, -1000);
+      g.addColorStop(0.00, rgba(rgb.deepSoft, 1.0));
+      g.addColorStop(0.075, rgba(rgb.base, 1.0));
+      g.addColorStop(0.66, rgba(rgb.base, 1.0));
+      g.addColorStop(0.85, rgba(rgb.pale, 0.96));
+      g.addColorStop(0.96, rgba(rgb.light, 0.90));
+      g.addColorStop(1.00, rgba(rgb.light, 0.82));
+      ctx.fillStyle = g;
+      ctx.fillRect(-900, -1150, 1800, 1250);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      g = ctx.createLinearGradient(-sp.WR * 1000, 0, sp.WR * 1000, 0);
+      g.addColorStop(0.00, 'rgba(255,253,247,' + (0.14 * sp.hl) + ')');
+      g.addColorStop(0.40, 'rgba(255,253,247,' + (0.025 * sp.hl) + ')');
+      g.addColorStop(0.68, 'rgba(255,253,247,0)');
+      g.addColorStop(0.80, 'rgba(255,253,247,0)');
+      g.addColorStop(1.00, rgba(rgb.deepSoft, 0.10));
+      ctx.fillStyle = g;
+      ctx.fillRect(-900, -1150, 1800, 1250);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      const gx = 0.03 * sp.WR * 1000, gy = -0.58 * 1000;
+      g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 0.56 * 1000);
+      g.addColorStop(0.00, 'rgba(255,252,245,' + (0.20 * sp.hl) + ')');
+      g.addColorStop(0.46, 'rgba(255,252,245,' + (0.10 * sp.hl) + ')');
+      g.addColorStop(1.00, 'rgba(255,252,245,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-900, -1150, 1800, 1250);
+      ctx.restore();
+
+      for (const b of sp.blots) {
+        const rr = b.r;
+        const gg = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, rr);
+        if (b.kind === 'deep') {
+          ctx.globalCompositeOperation = 'multiply';
+          gg.addColorStop(0.0, rgba(rgb.deepSoft, b.a));
+          gg.addColorStop(0.62, rgba(rgb.deepSoft, b.a * 0.52));
+          gg.addColorStop(1.0, rgba(rgb.deepSoft, 0));
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          const la = b.a * sp.hl;
+          gg.addColorStop(0.0, 'rgba(255,252,246,' + la + ')');
+          gg.addColorStop(0.6, 'rgba(255,252,246,' + (la * 0.5) + ')');
+          gg.addColorStop(1.0, 'rgba(255,252,246,0)');
+        }
+        ctx.fillStyle = gg;
+        ctx.fillRect(b.x - rr, b.y - rr, rr * 2, rr * 2);
+      }
+
+      ctx.globalCompositeOperation = 'multiply';
+      g = ctx.createRadialGradient(0, -10, 0, 0, -10, 300);
+      g.addColorStop(0.0, rgba(rgb.deepSoft, 0.20));
+      g.addColorStop(0.42, rgba(rgb.deepSoft, 0.08));
+      g.addColorStop(1.0, rgba(rgb.deepSoft, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(-420, -360, 840, 420);
+
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = rgba(rgb.vein, 0.30);
+      for (const v of sp.veinShapes) ctx.fill(v);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.filter = bl(6.5);
+      ctx.strokeStyle = 'rgba(255,253,248,' + (0.10 * sp.hl) + ')';
+      ctx.lineWidth = 48;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -120);
+      ctx.quadraticCurveTo(sp.bend * 150, -500, sp.bend * 50, -830);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineCap = 'round';
+      for (const cr of sp.creases) {
+        ctx.save();
+        ctx.filter = bl(0.75);
+        ctx.strokeStyle = 'rgba(255,253,248,' + (0.13 * sp.hl + 0.03) + ')';
+        ctx.lineWidth = cr.w;
+        ctx.beginPath();
+        ctx.moveTo(cr.x0, cr.y0);
+        ctx.quadraticCurveTo(cr.cx, cr.cy, cr.x1, cr.y1);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.filter = bl(0.7);
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.strokeStyle = rgba(rgb.vein, 0.10 + 0.06 * (1 - sp.hl));
+        ctx.lineWidth = cr.w * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(cr.x0 + 4, cr.y0 + 3);
+        ctx.quadraticCurveTo(cr.cx + 4, cr.cy + 3, cr.x1 + 4, cr.y1 + 3);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      function rim(blurLogical, width, alpha, col, scaleAbout) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.filter = bl(blurLogical);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = width;
+        ctx.lineJoin = 'round';
+        if (scaleAbout) {
+          ctx.translate(0, -500);
+          ctx.scale(scaleAbout, scaleAbout);
+          ctx.translate(0, 500);
+        }
+        ctx.stroke(path);
+        ctx.restore();
+      }
+      rim(2.2, 22, 0.15, css.deepSoft, 1.0);
+      rim(0.40, 4.6, 0.44, css.deep, 1.0);
+      rim(0.9, 3.0, 0.14, css.vein, 0.958);
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    /* ── render(baseCanvas, devicePx, books) → { placements, bbox } ── */
+    function render(canvas, px, books) {
+      px = Math.max(1, Math.round(px));
+      canvas.width = px; canvas.height = px;
+      const ctx = canvas.getContext('2d');
+      const S = px / SZ;
+      if (!_paper) _paper = makePaper(TEX_RES, 20261231);
+      if (!_tooth) _tooth = makeTooth(TEX_RES, 717171);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.imageSmoothingEnabled = true;
+      if (ctx.imageSmoothingQuality !== undefined) ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(_paper, 0, 0, px, px);
+      const lay = layoutLayered(books);
+      const env = { DS: S, SZ };
+      ctx.setTransform(S, 0, 0, S, 0, 0);
+      for (const pl of lay.placements) drawPetal(ctx, pl, env);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(_tooth, 0, 0, px, px);
+      ctx.restore();
+      return { placements: lay.placements, bbox: lay.bbox, fit: lay.fit };
+    }
+
+    return { render, pointInPoly, layoutLayered, SZ };
+  })();
 
   function _seorokConstCtx(yr, arr) {
     const metas = arr.map(b => Object.assign({ b }, _constStarMeta(b)));
@@ -7621,6 +8087,7 @@
     const n = pal.list.length;
     const sub = pal.raw !== n ? `${pal.raw}권 중 ${n}권의 컬러칩이 수채로 번졌어요` : `${n}권의 컬러칩이 수채로 번졌어요`;
     const sw = pal.list.map(x => `<span class="art-swatch" style="background:${x.hex};"></span>`).join('');
+    const btns = pal.list.map((x, i) => `<button type="button" class="art-petal-btn" data-i="${i}" data-bid="${esc(x.b.id || '')}" data-hex="${x.hex}" aria-pressed="false">${esc((x.b.title || '') + ' · 컬러칩 ' + x.hex.toUpperCase())}</button>`).join('');
     return `<div class="const-panel" role="document" data-view="art" data-raw-count="${pal.raw}" data-uniq-count="${n}">
         <div class="const-head">
           <div class="const-head-text">
@@ -7630,14 +8097,16 @@
           </div>
           <button type="button" class="const-close" aria-label="닫기">×</button>
         </div>
-        <div class="const-sky">
-          <svg class="const-svg art-svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${esc(yr)}년 수채 팔레트, 컬러칩 ${n}권">
-            ${_artSvgHTML(pal, yr)}
-          </svg>
+        <div class="const-sky art-sky">
+          <div class="art-stage">
+            <canvas class="art-canvas" role="img" aria-label="${esc(yr)}년 압화 꽃잎 콜라주, 꽃잎 ${n}장"></canvas>
+            <canvas class="art-selc" aria-hidden="true"></canvas>
+          </div>
+          <div class="art-a11y" role="group" aria-label="꽃잎 목록">${btns}</div>
         </div>
         <div class="const-sheet">
           <div class="art-caption" aria-hidden="true">WATERCOLOUR · READING PALETTE</div>
-          <div class="const-sheet-body" aria-live="polite"><div class="const-hint">수채 방울을 눌러 그 책의 컬러칩을 만나 보세요.</div></div>
+          <div class="const-sheet-body" aria-live="polite"><div class="const-hint">꽃잎을 눌러 그 책의 컬러칩을 만나 보세요.</div></div>
         </div>
         <div class="flip-hint" aria-hidden="true">${_seorokIcoSVG('const')}<span>탭하면 뒤집혀요</span></div>
       </div>`;
@@ -7665,36 +8134,108 @@
   }
 
   function _bindArtView(ov, yr, pal) {
-    const svgEl = ov.querySelector('.art-svg');
+    const stage = ov.querySelector('.art-stage');
+    const base = ov.querySelector('.art-canvas');
+    const overlay = ov.querySelector('.art-selc');
     const sheetBody = ov.querySelector('.const-sheet-body');
-    const blobsLayer = ov.querySelector('.art-blobs');
-    const blobEls = [...ov.querySelectorAll('.art-blob')];
-    const hintHTML = `<div class="const-hint">수채 방울을 눌러 그 책의 컬러칩을 만나 보세요.</div>`;
-    let selBid = null;
-    const clearSel = () => {
-      selBid = null;
-      blobsLayer.classList.remove('has-sel');
-      blobEls.forEach(g => g.classList.remove('selected'));
+    const hintHTML = `<div class="const-hint">꽃잎을 눌러 그 책의 컬러칩을 만나 보세요.</div>`;
+    const books = pal.list.map(x => ({ title: x.b.title || '', color: x.hex }));
+    const btns = [...ov.querySelectorAll('.art-petal-btn')];
+    const state = { placements: [], sel: null, size: 0, dpr: 0, px: 0 };
+    const SZ = SeorokPetals.SZ;
+
+    function drawSelection() {
+      const px = overlay.width;
+      if (!px) return;
+      const x2 = overlay.getContext('2d');
+      x2.setTransform(1, 0, 0, 1, 0, 0);
+      x2.clearRect(0, 0, px, px);
+      if (state.sel == null || !state.placements[state.sel]) return;
+      const S = px / SZ;
+      x2.setTransform(S, 0, 0, S, 0, 0);
+      const poly = state.placements[state.sel].poly;
+      const ring = new Path2D();
+      ring.moveTo(poly[0][0], poly[0][1]);
+      for (let i = 1; i < poly.length; i++) ring.lineTo(poly[i][0], poly[i][1]);
+      ring.closePath();
+      const veil = new Path2D();
+      veil.rect(0, 0, SZ, SZ);
+      veil.addPath(ring);
+      x2.fillStyle = 'rgba(251,248,242,0.60)';
+      x2.fill(veil, 'evenodd');
+      x2.strokeStyle = 'rgba(90,76,58,0.84)';
+      x2.lineWidth = 3.4; x2.lineJoin = 'round'; x2.setLineDash([10, 9]);
+      x2.stroke(ring);
+    }
+
+    function paint(force) {
+      /* clientWidth/Height = 레이아웃 크기 (popIn transform 에 영향받지 않음) */
+      const size = Math.max(120, Math.floor(Math.min(stage.clientWidth, stage.clientHeight)));
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      if (!force && state.size === size && state.dpr === dpr && state.placements.length) return;
+      state.size = size; state.dpr = dpr;
+      const px = Math.max(1, Math.round(size * dpr));
+      state.px = px;
+      base.style.width = size + 'px'; base.style.height = size + 'px';
+      overlay.style.width = size + 'px'; overlay.style.height = size + 'px';
+      overlay.width = px; overlay.height = px;
+      const m = SeorokPetals.render(base, px, books);
+      state.placements = m.placements;
+      base._seorokPetals = {
+        count: m.placements.length, bbox: m.bbox, size: size, px: px, sel: null,
+        colors: m.placements.map(p => p.color), hexes: books.map(b => b.color),
+        polys: m.placements.map(p => p.poly)
+      };
+      if (state.sel != null) base._seorokPetals.sel = state.sel;
+      drawSelection();
+    }
+
+    function clearSel() {
+      if (state.sel == null) return;
+      state.sel = null;
+      if (base._seorokPetals) base._seorokPetals.sel = null;
+      btns.forEach(b => b.setAttribute('aria-pressed', 'false'));
       sheetBody.innerHTML = hintHTML;
-    };
-    const selectBlob = (bid) => {
-      if (selBid === bid) { clearSel(); return; }
-      const item = pal.list.find(x => String(x.b.id) === String(bid));
+      drawSelection();
+    }
+
+    function selectPetal(bi) {
+      const item = pal.list[bi];
       if (!item) return;
-      selBid = bid;
-      blobsLayer.classList.add('has-sel');
-      blobEls.forEach(g => g.classList.toggle('selected', g.dataset.bid === String(bid)));
+      if (state.sel === bi) { clearSel(); return; }
+      state.sel = bi;
+      if (base._seorokPetals) base._seorokPetals.sel = bi;
+      btns.forEach((b, i) => b.setAttribute('aria-pressed', i === bi ? 'true' : 'false'));
       sheetBody.innerHTML = _artCardHTML(item.b, item.hex);
-    };
-    svgEl.addEventListener('click', (e) => {
-      const g = e.target.closest ? e.target.closest('.art-blob') : null;
-      if (g) { selectBlob(g.dataset.bid); return; }
-      if (selBid != null) clearSel();
+      drawSelection();
+    }
+
+    function hitAt(clientX, clientY) {
+      const r = base.getBoundingClientRect();
+      if (!r.width) return -1;
+      const X = (clientX - r.left) / r.width * SZ;
+      const Y = (clientY - r.top) / r.height * SZ;
+      for (let i = state.placements.length - 1; i >= 0; i--) {
+        if (SeorokPetals.pointInPoly(X, Y, state.placements[i].poly)) return i;
+      }
+      return -1;
+    }
+
+    base.addEventListener('click', (e) => {
+      const bi = hitAt(e.clientX, e.clientY);
+      if (bi >= 0) { e.stopPropagation(); selectPetal(bi); return; }
+      if (state.sel != null) clearSel();
     });
-    svgEl.addEventListener('keydown', (e) => {
-      const g = e.target.closest ? e.target.closest('.art-blob') : null;
-      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectBlob(g.dataset.bid); }
+    btns.forEach((b, i) => {
+      b.addEventListener('click', (e) => { e.stopPropagation(); selectPetal(i); });
     });
+
+    paint(true);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => { paint(false); });
+      ro.observe(stage);
+      ov._artRO = ro;
+    }
   }
 
   function _bindConstView(ov, yr, cctx) {
@@ -7866,6 +8407,7 @@
   function _renderSeorokModal(ov, view) {
     const st = _seorokModal;
     if (!st) return;
+    if (ov._artRO) { try { ov._artRO.disconnect(); } catch (e) {} ov._artRO = null; }
     const yr = st.yr, arr = st.arr;
     const pal = _artPalette(arr);
     const cctx = _seorokConstCtx(yr, arr);
@@ -7881,8 +8423,8 @@
     ov.onclick = (e) => {
       const t = e.target;
       if (t === ov) { closeConstellation(); return; }
-      // 예외: 닫기 버튼·필터 칩·개별 별·꽃/방울·상세 카드 내부 링크/버튼은 해당 동작만
-      if (t && t.closest && t.closest('.const-close, .const-chip, .const-star, .art-blob, .const-card a, .const-card button')) return;
+      // 예외: 닫기 버튼·필터 칩·개별 별·꽃잎(캔버스는 자체 히트 테스트로 stopPropagation)·상세 카드 내부 링크/버튼은 해당 동작만
+      if (t && t.closest && t.closest('.const-close, .const-chip, .const-star, .art-petal-btn, .const-card a, .const-card button')) return;
       const fl = ov.querySelector('.const-flip');
       if (!fl) return;
       fl.classList.toggle('is-flipped');
@@ -7923,6 +8465,7 @@
   function closeConstellation() {
     const ov = document.getElementById('constOverlay');
     if (!ov || !ov.classList.contains('open')) return;
+    if (ov._artRO) { try { ov._artRO.disconnect(); } catch (e) {} ov._artRO = null; }
     ov.classList.remove('open');
     ov.innerHTML = '';
     _seorokModal = null;
