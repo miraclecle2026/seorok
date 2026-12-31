@@ -2022,6 +2022,8 @@
   .const-panel[data-view="art"] .const-close { color: #4A4237; }
   .const-panel[data-view="art"] .const-close:focus-visible { outline-color: rgba(52, 46, 38, 0.7); }
   .const-panel[data-view="art"] .const-sheet { background: linear-gradient(180deg, rgba(247, 243, 234, 0) 0%, rgba(243, 238, 227, 0.92) 100%); border-top-color: rgba(90, 76, 56, 0.16); }
+  /* 꽃을 누르지 않았을 때(빈 상태)에는 안내 문구가 없으니 시트 경계선·그라데이션 없이 종이 면 그대로 — 책 카드가 뜰 때만 시트가 드러난다 */
+  .const-panel[data-view="art"] .const-sheet.is-empty { background: none; border-top-color: transparent; }
   .const-panel[data-view="art"] .const-hint { color: #5E5445; }
   .const-panel[data-view="art"] .const-card-tag { color: #7A5C26; }
   .const-panel[data-view="art"] .const-card-title { color: #2F2A22; }
@@ -2031,11 +2033,12 @@
   .const-panel[data-view="art"] .const-card-oneline { color: #3E362C; }
   .const-panel[data-view="art"] .const-card-cover { background: #E7DFD2; box-shadow: 0 6px 16px rgba(80, 62, 38, 0.22), 0 0 0 1px rgba(70, 56, 36, 0.14); }
   .const-panel[data-view="art"] .const-card-stars { color: #6F5318; }
-  /* 컬러칩 스와치 바: 직각 네모 · 간격 0 · 한 줄(책이 늘어도 줄바꿈 없음) · 바깥 테두리만 옅게 */
+  /* 컬러칩 스와치 바로: 모달 하단 궤도 화살표(.flip-hint) 바로 위 · 가운데 정렬 · 두께는 기존 26px의 절반(13px)
+     직각 네모 · 간격 0 · 한 줄(책이 늘어도 줄바꿈 없음) · 바깥 테두리만 옅게 · 히트 영역(::before)만 위아래로 넓게 */
   .art-swatches {
-    display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0;
-    width: 100%; max-width: 100%; box-sizing: border-box;
-    height: 26px; margin-top: 7px; overflow: visible;
+    display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; justify-content: center;
+    flex: 0 0 auto; width: 80%; max-width: 100%; box-sizing: border-box;
+    height: 13px; margin: 6px auto 2px; overflow: visible;
     border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 0;
   }
   .art-swatch {
@@ -2045,7 +2048,7 @@
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.14s ease, box-shadow 0.14s ease;
   }
-  .art-swatch::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+  .art-swatch::before { content: ''; position: absolute; left: 0; right: 0; top: -18px; bottom: -6px; }
   .art-swatch:active { transform: translateY(0.5px); }
   .art-swatch:focus-visible { outline: 2px solid rgba(52, 46, 38, 0.7); outline-offset: 1px; z-index: 3; }
   .art-swatch[aria-pressed="true"] {
@@ -7561,9 +7564,16 @@ const SeorokPressed = (function () {
      완독 책들 사이 상대 정규화 t (0 = 가장 얇은 책, 1 = 가장 두꺼운 책).
      꽃 지름 배율 = 0.80×(얇음) ~ 1.20×(두꺼움), 페이지 수가 없거나 0인 책은 t=0.5 → 정확히 1.00×.
      파스텔은 t 가 높을수록(꽃이 클수록) 강해져 흰/아이보리 쪽으로 최대 PASTEL_MAX(34%) 옅게 섞는다. */
+  const CORNER_PULL = 40.0;   /* 논리 좌표(폭 1080) — 위쪽 코너 꽃을 가운데로 당기는 거리 */
+  const EUC_BACK_LIFT = 0.055;   /* 왼쪽 위 코너 꽃을 당겼을 때 뒤쪽 유칼립투스(back)를 올리는 비율(bbox 높이 대비) */
   const PAGE_SIZE_MIN = 0.80, PAGE_SIZE_MAX = 1.20;
   const PASTEL_MAX = 0.34;
   const PASTEL_IVORY = [255, 252, 244];
+  /* 아주 밝은 원본 색(명도 L0 ≥ 0.85, 예: #e6e4e3·#ddd9d6·#eaeaea)은 파스텔 아이보리 블렌딩이
+     크림 종이 쪽으로 더 밀어 꽃을 묻히게 한다. 밝을수록 블렌딩·명도 상승을 줄여 상한을 둔다. */
+  const PASTEL_BRIGHT_LO = 0.78, PASTEL_BRIGHT_HI = 0.92;
+  const PASTEL_BRIGHT_KEEP = 0.88;
+  const PASTEL_BRIGHT_LIFT = 0.90;
 
   /* 실사 누름꽃 텍스처 4종 — bw/bh = 1024 캔버스 안 꽃의 바운딩박스(px), 중심 (512,512),
      radial = 중심에서 꽃잎 끝까지 최대 반지름 / (max(bw,bh)/2) */
@@ -7643,12 +7653,15 @@ const SeorokPressed = (function () {
      명도 ↑ · 채도 ↓ 뒤 흰/아이보리 쪽으로 k(최대 PASTEL_MAX) 만큼 부드럽게 섞는다. */
   function pastelHex(hex, t) {
     const tt = clamp(t, 0, 1);
-    const k = PASTEL_MAX * Math.pow(tt, 1.15);
-    if (k < 0.004) return hex;
+    const k0 = PASTEL_MAX * Math.pow(tt, 1.15);
+    if (k0 < 0.004) return hex;
     const rgb0 = hexToRgb(hex);
     const hsl = rgbToHsl(rgb0[0], rgb0[1], rgb0[2]);
-    const f = k / PASTEL_MAX;
-    const l2 = hsl[2] + (1 - hsl[2]) * 0.16 * f;
+    const lum0 = (0.299 * rgb0[0] + 0.587 * rgb0[1] + 0.114 * rgb0[2]) / 255;   /* 지각 명도(Rec.601) — 흰·담백한 색 판정 */
+    const bright = smoothstep(PASTEL_BRIGHT_LO, PASTEL_BRIGHT_HI, lum0);
+    const k = k0 * (1 - PASTEL_BRIGHT_KEEP * bright);
+    const f = k0 / PASTEL_MAX;
+    const l2 = hsl[2] + (1 - hsl[2]) * 0.16 * f * (1 - PASTEL_BRIGHT_LIFT * bright);
     const s2 = hsl[1] * (1 - 0.22 * f);
     const c = hslToRgb(hsl[0], s2, l2);
     return rgbToHex([0, 1, 2].map(i => c[i] + (PASTEL_IVORY[i] - c[i]) * k));
@@ -7983,6 +7996,23 @@ const SeorokPressed = (function () {
         pages: Pages[i], tNorm: Ts[i], sizeScale: Scales[i]
       };
     });
+    /* 위쪽 코너에 홀로 떠 보이는 꽃(좌상·우상 가장자리)은 가운데 잎사귀 다발 쪽으로 살짝 당겨
+       뒤쪽 유칼립투스·고사리·안개꽃 끝이 은은하게 스치게 한다 (논리 40 ≈ 390 화면 13.5px, 5권 이상). */
+    if (n >= 5) {
+      const pullIn = (it) => {
+        const vx = W / 2 - it.cx, vy = H / 2 - it.cy, len = Math.hypot(vx, vy) || 1;
+        it.cx0 = it.cx; it.cy0 = it.cy;
+        it.cx += vx / len * CORNER_PULL; it.cy += vy / len * CORNER_PULL;
+      };
+      const pickCorner = (test) => {
+        let best = null;
+        for (const it of items) if (test(it.cx) && it.cy < H * 0.42 && (!best || it.cy < best.cy)) best = it;
+        return best;
+      };
+      const cL = pickCorner(x => x < W * 0.30), cR = pickCorner(x => x > W * 0.70);
+      if (cL) { pullIn(cL); cL.cornerPull = 'L'; }
+      if (cR) { pullIn(cR); cR.cornerPull = 'R'; }
+    }
     /* 위(작은 cy) = 뒤 → 아래 = 앞 으로 그려 자연스러운 겹침; 아래쪽 일부는 '앞 꽃' 그룹 */
     items.sort((a, b) => a.cy - b.cy);
     const frontCount = n <= 2 ? n : Math.max(1, Math.round(n * 0.42));
@@ -8061,10 +8091,13 @@ const SeorokPressed = (function () {
     const span = Math.max(bw, bh);
     const list = GREENS_ALL.slice(0, greenCountFor(n));
     const facePts = placements ? _facePointsForGreens(placements) : [];
+    /* 위쪽 코너 꽃을 안쪽으로 당겼을 때(L)는 뒤쪽 유칼립투스 끝을 살짝 올려 그 꽃 아래를 은은하게 스치게 한다 */
+    const cornerL = !!(placements && placements.some(p => p.cornerPull === 'L'));
     const STEP = [0, 0.04, -0.04, 0.08, -0.08];
     const ROT = [0, -0.22, 0.22, -0.44, 0.44];
     return list.map((g, i) => {
       const side = g.k * span;
+      const fyLift = (cornerL && g.id === 'euc-back') ? EUC_BACK_LIFT : 0;
       let best = null;
       if (g.layer === 'mid' && facePts.length && _greenAlpha[g.t]) {
         for (const dx of STEP) for (const dy of STEP) for (const dr of ROT) {
@@ -8079,7 +8112,7 @@ const SeorokPressed = (function () {
           if (!best || score < best.score) best = { score, cand };
         }
       }
-      const c = best ? best.cand : { cx: bbox.x0 + g.fx * bw, cy: bbox.y0 + g.fy * bh, side, rot: g.rot };
+      const c = best ? best.cand : { cx: bbox.x0 + g.fx * bw, cy: bbox.y0 + (g.fy - fyLift) * bh, side, rot: g.rot };
       return {
         idx: i, id: g.id, texIndex: g.t, kind: GREEN_TEX[g.t].key, layer: g.layer, op: g.op,
         cx: c.cx, cy: c.cy, side, rot: c.rot
@@ -8090,17 +8123,21 @@ const SeorokPressed = (function () {
   /* ------------------------------------------------------------ draw */
   /* 아주 옅고 납작한 누름꽃 밀착 그림자 한 겹 (CSS px) */
   const SHADOW = { dx: 0.25, dy: 1.5, blur: 1.9, alpha: 0.26, rgb: [96, 76, 52] };
+  /* 아주 밝은 책(명도 L ≥ 0.85)의 흰 꽃에만 살짝 보강 — 크림 종이 위에서도 윤곽이 남도록 아주 미세한 밀착 외곽 그림자 */
+  const SHADOW_LIGHT = { dx: 0.25, dy: 1.5, blur: 2.8, alpha: 0.38, rgb: [96, 76, 52] };
+  const LIGHT_FLOWER_L = 0.85;
   /* canvas shadow 의 offset·blur 는 CTM 배율을 먹지 않으므로 DS 를 곱해 장치 픽셀 단위로 넘긴다.
      op < 1 이면 잎 스프라이트를 한 번만 그려 불투명도가 겹쳐 진해지지 않게 한다. */
-  function drawSprite(ctx, sprite, cx, cy, side, rot, DS, op) {
+  function drawSprite(ctx, sprite, cx, cy, side, rot, DS, op, shadow) {
+    const sh = shadow || SHADOW;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rot);
     if (op !== undefined && op < 1) ctx.globalAlpha = op;
-    ctx.shadowColor = rgba(SHADOW.rgb, SHADOW.alpha);
-    ctx.shadowBlur = SHADOW.blur * DS;
-    ctx.shadowOffsetX = SHADOW.dx * DS;
-    ctx.shadowOffsetY = SHADOW.dy * DS;
+    ctx.shadowColor = rgba(sh.rgb, sh.alpha);
+    ctx.shadowBlur = sh.blur * DS;
+    ctx.shadowOffsetX = sh.dx * DS;
+    ctx.shadowOffsetY = sh.dy * DS;
     ctx.drawImage(sprite, -side / 2, -side / 2, side, side);
     if (op === undefined || op >= 1) {
       /* 불투명 꽃은 그림자 위에 한 번 더 또렷하게 */
@@ -8137,6 +8174,9 @@ const SeorokPressed = (function () {
       p.hex = hex;                                       /* 원래 책 컬러칩(스와치·카드 표시용) */
       p.tintHex = pastelHex(hex, p.tNorm);               /* 꽃 염색에만 쓰는 파스텔 톤 */
       p.sprite = spriteFor(p.texIndex, p.tintHex);
+      const prgb = hexToRgb(hex);
+      p.hexL = (0.299 * prgb[0] + 0.587 * prgb[1] + 0.114 * prgb[2]) / 255;   /* 원본 책 색의 명도 */
+      p.light = p.hexL >= LIGHT_FLOWER_L;                /* 아주 밝은 책 꽃 → 외곽 그림자 살짝 보강 */
     }
     let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
     for (const p of placements) {
@@ -8157,7 +8197,7 @@ const SeorokPressed = (function () {
       order.push({ type: 'green', id: g.id, layer: 'back' });
     }
     for (const p of backF) {
-      drawSprite(ctx, p.sprite, p.cx, p.cy, p.side, p.rot, DS, 1);
+      drawSprite(ctx, p.sprite, p.cx, p.cy, p.side, p.rot, DS, 1, p.light ? SHADOW_LIGHT : null);
       order.push({ type: 'flower', bookIndex: p.bookIndex, group: 'back' });
     }
     for (const g of midG) {
@@ -8165,7 +8205,7 @@ const SeorokPressed = (function () {
       order.push({ type: 'green', id: g.id, layer: 'mid' });
     }
     for (const p of frontF) {
-      drawSprite(ctx, p.sprite, p.cx, p.cy, p.side, p.rot, DS, 1);
+      drawSprite(ctx, p.sprite, p.cx, p.cy, p.side, p.rot, DS, 1, p.light ? SHADOW_LIGHT : null);
       order.push({ type: 'flower', bookIndex: p.bookIndex, group: 'front' });
     }
 
@@ -8283,7 +8323,7 @@ const SeorokPressed = (function () {
 
   function _seorokArtHTML(yr, pal) {
     const n = pal.list.length;
-    const sub = pal.raw !== n ? `${pal.raw}권 중 ${n}권의 컬러칩이 수채로 번졌어요` : `${n}권의 컬러칩이 수채로 번졌어요`;
+    const sub = pal.raw !== n ? `${pal.raw}권 중 ${n}권의 컬러칩이 꽃으로 피어났어요` : `${n}권의 컬러칩이 꽃으로 피어났어요`;
     const sw = pal.list.map((x, i) => `<button type="button" class="art-swatch" data-i="${i}" data-bid="${esc(x.b.id || '')}" data-hex="${x.hex}" style="background:${x.hex};" aria-pressed="false" aria-label="${esc((x.b.title || '') + ' · 컬러칩 ' + x.hex.toUpperCase())}"></button>`).join('');
     const btns = pal.list.map((x, i) => `<button type="button" class="art-petal-btn" data-i="${i}" data-bid="${esc(x.b.id || '')}" data-hex="${x.hex}" aria-pressed="false">${esc((x.b.title || '') + ' · 컬러칩 ' + x.hex.toUpperCase())}</button>`).join('');
     return `<div class="const-panel" role="document" data-view="art" data-raw-count="${pal.raw}" data-uniq-count="${n}">
@@ -8291,7 +8331,6 @@ const SeorokPressed = (function () {
           <div class="const-head-text">
             <h2 class="const-title">${esc(yr)} 독서 압화첩</h2>
             <div class="const-sub">${esc(sub)}</div>
-            <div class="const-legend art-swatches" aria-label="컬러칩 ${n}색">${sw}</div>
           </div>
           <button type="button" class="const-close" aria-label="닫기">×</button>
         </div>
@@ -8302,9 +8341,10 @@ const SeorokPressed = (function () {
           </div>
           <div class="art-a11y" role="group" aria-label="꽃송이 목록">${btns}</div>
         </div>
-        <div class="const-sheet">
-          <div class="const-sheet-body" aria-live="polite"><div class="const-hint">꽃송이를 눌러 그 책의 컬러칩을 만나 보세요.</div></div>
+        <div class="const-sheet is-empty">
+          <div class="const-sheet-body" aria-live="polite"></div>
         </div>
+        <div class="const-legend art-swatches" aria-label="컬러칩 ${n}색">${sw}</div>
         <div class="flip-hint" aria-hidden="true">${_SEOROK_FLIP_ARROW_SVG}</div>
       </div>`;
   }
@@ -8334,8 +8374,9 @@ const SeorokPressed = (function () {
     const stage = ov.querySelector('.art-stage');
     const base = ov.querySelector('.art-canvas');
     const overlay = ov.querySelector('.art-selc');
+    const sheetEl = ov.querySelector('.const-sheet');
     const sheetBody = ov.querySelector('.const-sheet-body');
-    const hintHTML = `<div class="const-hint">꽃송이를 눌러 그 책의 컬러칩을 만나 보세요.</div>`;
+    const hintHTML = '';
     const books = pal.list.map(x => ({ title: x.b.title || '', color: x.hex, pages: Number(x.b.pages) || 0 }));
     const btns = [...ov.querySelectorAll('.art-petal-btn')];
     const swBtns = [...ov.querySelectorAll('.art-swatch')];
@@ -8400,7 +8441,9 @@ const SeorokPressed = (function () {
           bookIndex: p.bookIndex, tex: SeorokPressed.FLOWER_TEX[p.texIndex].key, group: p.zGroup,
           cx: +p.cx.toFixed(1), cy: +p.cy.toFixed(1), D: +p.D.toFixed(1), side: +p.side.toFixed(1),
           rot: +p.rot.toFixed(4), hex: p.hex, tintHex: p.tintHex, pages: p.pages,
-          t: +p.tNorm.toFixed(3), sizeScale: +p.sizeScale.toFixed(3)
+          t: +p.tNorm.toFixed(3), sizeScale: +p.sizeScale.toFixed(3),
+          hexL: +p.hexL.toFixed(3), light: p.light ? 1 : 0,
+          corner: p.cornerPull || '', pull: p.cornerPull ? { dx: +(p.cx - p.cx0).toFixed(2), dy: +(p.cy - p.cy0).toFixed(2), from: [+p.cx0.toFixed(1), +p.cy0.toFixed(1)] } : null
         })),
         greens: m.greens.map(g => ({ id: g.id, kind: g.kind, layer: g.layer, op: g.op, cx: +g.cx.toFixed(1), cy: +g.cy.toFixed(1), side: +g.side.toFixed(1), frac: SeorokPressed.GREEN_TEX[g.texIndex].frac, rot: +g.rot.toFixed(4) }))
       };
@@ -8414,6 +8457,7 @@ const SeorokPressed = (function () {
       btns.forEach(b => b.setAttribute('aria-pressed', 'false'));
       swBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
       sheetBody.innerHTML = hintHTML;
+      if (sheetEl) sheetEl.classList.add('is-empty');
       drawSelection();
     }
 
@@ -8426,6 +8470,7 @@ const SeorokPressed = (function () {
       btns.forEach((b, i) => b.setAttribute('aria-pressed', i === bi ? 'true' : 'false'));
       swBtns.forEach((b, i) => b.setAttribute('aria-pressed', i === bi ? 'true' : 'false'));
       sheetBody.innerHTML = _artCardHTML(item.b, item.hex);
+      if (sheetEl) sheetEl.classList.remove('is-empty');
       drawSelection();
     }
 
