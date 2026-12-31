@@ -7557,6 +7557,14 @@ const SeorokPressed = (function () {
   const SEED = 20261231;
   const PAPER_HEX = '#FBF8F2';
 
+  /* 책 두께(페이지 수) → 꽃 크기 · 파스텔 정도
+     완독 책들 사이 상대 정규화 t (0 = 가장 얇은 책, 1 = 가장 두꺼운 책).
+     꽃 지름 배율 = 0.80×(얇음) ~ 1.20×(두꺼움), 페이지 수가 없거나 0인 책은 t=0.5 → 정확히 1.00×.
+     파스텔은 t 가 높을수록(꽃이 클수록) 강해져 흰/아이보리 쪽으로 최대 PASTEL_MAX(34%) 옅게 섞는다. */
+  const PAGE_SIZE_MIN = 0.80, PAGE_SIZE_MAX = 1.20;
+  const PASTEL_MAX = 0.34;
+  const PASTEL_IVORY = [255, 252, 244];
+
   /* 실사 누름꽃 텍스처 4종 — bw/bh = 1024 캔버스 안 꽃의 바운딩박스(px), 중심 (512,512),
      radial = 중심에서 꽃잎 끝까지 최대 반지름 / (max(bw,bh)/2) */
   const FLOWER_TEX = [
@@ -7593,6 +7601,58 @@ const SeorokPressed = (function () {
     return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
   }
   function rgba(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a === undefined ? 1 : a) + ')'; }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0; const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = (t) => {
+      t = (t % 1 + 1) % 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+  }
+  function rgbToHex(c) { return '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''); }
+
+  /* 페이지 수 정규화 — 완독 책들 안에서 가장 얇은 책 0 ~ 가장 두꺼운 책 1.
+     페이지 수 없음/0 → 0.5(기본 1.00×), 한 권뿐이거나 모든 책의 페이지 수가 같아도 0.5. */
+  function pagesNorm(books) {
+    const ps = books.map(b => { const p = Number(b && b.pages); return (isFinite(p) && p > 0) ? p : 0; });
+    const valid = ps.filter(p => p > 0);
+    const lo = valid.length ? Math.min.apply(null, valid) : 0;
+    const hi = valid.length ? Math.max.apply(null, valid) : 0;
+    const ts = ps.map(p => (p > 0 && hi > lo) ? clamp((p - lo) / (hi - lo), 0, 1) : 0.5);
+    return { ps, ts, lo, hi };
+  }
+  function sizeForT(t) { return PAGE_SIZE_MIN + (PAGE_SIZE_MAX - PAGE_SIZE_MIN) * t; }
+  /* 큰 꽃(t 높음)일수록 여리여리한 파스텔 — 색조(hue)는 그대로 두고
+     명도 ↑ · 채도 ↓ 뒤 흰/아이보리 쪽으로 k(최대 PASTEL_MAX) 만큼 부드럽게 섞는다. */
+  function pastelHex(hex, t) {
+    const tt = clamp(t, 0, 1);
+    const k = PASTEL_MAX * Math.pow(tt, 1.15);
+    if (k < 0.004) return hex;
+    const rgb0 = hexToRgb(hex);
+    const hsl = rgbToHsl(rgb0[0], rgb0[1], rgb0[2]);
+    const f = k / PASTEL_MAX;
+    const l2 = hsl[2] + (1 - hsl[2]) * 0.16 * f;
+    const s2 = hsl[1] * (1 - 0.22 * f);
+    const c = hslToRgb(hsl[0], s2, l2);
+    return rgbToHex([0, 1, 2].map(i => c[i] + (PASTEL_IVORY[i] - c[i]) * k));
+  }
 
   /* ------------------------------------------------------------ assets */
   const AM = 200;               // 알파 맵 · 실루엣 윤곽 해상도
@@ -7856,8 +7916,14 @@ const SeorokPressed = (function () {
     const n = books.length;
     const rng = mulberry32((SEED ^ 0xC011A6) >>> 0);
     const baseD = flowerBaseD(n);
-    const Ds = [];
-    for (let i = 0; i < n; i++) Ds.push(baseD * (0.93 + 0.14 * rng()));
+    const pn = pagesNorm(books);
+    const Ds = [], Ts = [], Scales = [], Pages = [];
+    for (let i = 0; i < n; i++) {
+      const t = pn.ts[i], sc = sizeForT(t);
+      Ts.push(t); Scales.push(sc); Pages.push(pn.ps[i]);
+      /* 페이지 수 비례 배율 × 옅은 자연 지터(±3.5%) — 두꺼운 책이 얇은 책보다 확실히 크게 보이도록 지터를 줄였다 */
+      Ds.push(baseD * sc * (0.965 + 0.07 * rng()));
+    }
     /* ① 단위 정사각형 안에 블루노이즈 표본(최적 후보) — 고르게 퍼진 점 배치 */
     const pts = [];
     function gap(x, y) {
@@ -7913,7 +7979,8 @@ const SeorokPressed = (function () {
       return {
         bookIndex: i, texIndex, slot: i,
         cx: fx.o + q.x * fx.s, cy: fy.o + q.y * fy.s, D: Ds[i],
-        side: Ds[i] / FLOWER_TEX[texIndex].frac, rot: (rng() * 2 - 1) * Math.PI
+        side: Ds[i] / FLOWER_TEX[texIndex].frac, rot: (rng() * 2 - 1) * Math.PI,
+        pages: Pages[i], tNorm: Ts[i], sizeScale: Scales[i]
       };
     });
     /* 위(작은 cy) = 뒤 → 아래 = 앞 으로 그려 자연스러운 겹침; 아래쪽 일부는 '앞 꽃' 그룹 */
@@ -8063,10 +8130,13 @@ const SeorokPressed = (function () {
 
     /* 꽃 배치 + 책별 실시간 자동 염색 */
     const placements = layoutFlowers(books, W, H);
+    const pn = pagesNorm(books);
+    const pageRange = { lo: pn.lo, hi: pn.hi };
     for (const p of placements) {
       const hex = String(books[p.bookIndex].color || '#b3a082').toLowerCase();
-      p.hex = hex;
-      p.sprite = spriteFor(p.texIndex, hex);
+      p.hex = hex;                                       /* 원래 책 컬러칩(스와치·카드 표시용) */
+      p.tintHex = pastelHex(hex, p.tNorm);               /* 꽃 염색에만 쓰는 파스텔 톤 */
+      p.sprite = spriteFor(p.texIndex, p.tintHex);
     }
     let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
     for (const p of placements) {
@@ -8109,7 +8179,7 @@ const SeorokPressed = (function () {
     ctx.setTransform(DS, 0, 0, DS, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
 
-    return { placements, greens, bbox, order, W, H, pxW, pxH };
+    return { placements, greens, bbox, order, W, H, pxW, pxH, pageRange };
   }
 
   /* ------------------------------------------------------------ hit test */
@@ -8148,8 +8218,10 @@ const SeorokPressed = (function () {
     });
   }
 
-  return { load, render, hit, silhouette, tintTexture, layoutFlowers, layoutGreens, greenCountFor, GREENS_ALL, FLOWER_TEX, GREEN_TEX, PAPER_HEX };
+  return { load, render, hit, silhouette, tintTexture, layoutFlowers, layoutGreens, greenCountFor, pagesNorm, sizeForT, pastelHex, GREENS_ALL, FLOWER_TEX, GREEN_TEX, PAPER_HEX, PAGE_SIZE_MIN, PAGE_SIZE_MAX, PASTEL_MAX };
 })();
+
+
 
 
   function _seorokConstCtx(yr, arr) {
@@ -8264,7 +8336,7 @@ const SeorokPressed = (function () {
     const overlay = ov.querySelector('.art-selc');
     const sheetBody = ov.querySelector('.const-sheet-body');
     const hintHTML = `<div class="const-hint">꽃송이를 눌러 그 책의 컬러칩을 만나 보세요.</div>`;
-    const books = pal.list.map(x => ({ title: x.b.title || '', color: x.hex }));
+    const books = pal.list.map(x => ({ title: x.b.title || '', color: x.hex, pages: Number(x.b.pages) || 0 }));
     const btns = [...ov.querySelectorAll('.art-petal-btn')];
     const swBtns = [...ov.querySelectorAll('.art-swatch')];
     const state = { placements: [], sel: null, W: 1080, H: 1080, size: 0, dpr: 0, px: 0, py: 0 };
@@ -8323,10 +8395,12 @@ const SeorokPressed = (function () {
         placements: m.placements,
         hit: (x, y, list) => SeorokPressed.hit(list || state.placements, x, y),
         colors: m.placements.map(p => p.hex), hexes: books.map(b => b.color),
+        pageRange: m.pageRange,
         flowers: m.placements.map(p => ({
           bookIndex: p.bookIndex, tex: SeorokPressed.FLOWER_TEX[p.texIndex].key, group: p.zGroup,
           cx: +p.cx.toFixed(1), cy: +p.cy.toFixed(1), D: +p.D.toFixed(1), side: +p.side.toFixed(1),
-          rot: +p.rot.toFixed(4), hex: p.hex
+          rot: +p.rot.toFixed(4), hex: p.hex, tintHex: p.tintHex, pages: p.pages,
+          t: +p.tNorm.toFixed(3), sizeScale: +p.sizeScale.toFixed(3)
         })),
         greens: m.greens.map(g => ({ id: g.id, kind: g.kind, layer: g.layer, op: g.op, cx: +g.cx.toFixed(1), cy: +g.cy.toFixed(1), side: +g.side.toFixed(1), frac: SeorokPressed.GREEN_TEX[g.texIndex].frac, rot: +g.rot.toFixed(4) }))
       };
