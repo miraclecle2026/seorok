@@ -1156,7 +1156,7 @@
   }
   .year-shelf-toggle:active { opacity: 0.7; }
   .year-shelf-toggle .ys-row1 { font-size: 16px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; display: flex; align-items: baseline; gap: 6px; }
-  .year-shelf-toggle .ys-row2 { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+  .year-shelf-toggle .ys-row2 { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
   .year-shelf-block { margin-bottom: 18px; }
   .year-shelf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .year-shelf-head strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
@@ -1783,7 +1783,7 @@
   .star-btn::after { left: -2.5px; right: -2.5px; top: -9px; bottom: -9px; }
   .plus-btn::after { inset: -6px; }
 
-  /* ── 전체 책장: 연도 요약 줄 아이콘 페어 — A · 울트라 슬림 (정적 1.3px 라인 · 애니메이션·반짝임·글로우·그림자 0) ── */
+  /* ── 전체 책장: 연도 요약 줄 아이콘 페어 — 시안 B · 5각 별 → 5잎 꽃 (1.3px 모노크롬 잉크 · 그림자·글로우 없음) ── */
   .year-shelf-head-row { display: flex; align-items: flex-start; gap: 4px; }
   .year-shelf-head-row > .year-shelf-toggle { flex: 1 1 auto; width: auto; min-width: 0; }
   .shelf-ico-pair { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; margin-top: -3px; }
@@ -1794,52 +1794,25 @@
     color: #5E5E5A; cursor: pointer; border-radius: 10px;
     -webkit-tap-highlight-color: transparent;
   }
-  /* 같은 자리 겹침 크로스페이드: 7.2초마다 별자리 ↔ 국화 B 가 3.6초 ease-in-out 으로 제자리에서 잔잔히 녹아든다 (회전·스케일·이동 없음) */
+  /* 같은 자리 겹침 크로스페이드: 7.2초마다 별 ↔ 5잎 꽃이 3.6초 ease-in-out 으로 포개지며 피어난다 (회전·스케일·이동 없음)
+     꽃 면 안에는 별 선이 55% 농도로 남아 있어, 별이 은은하게 남은 채 꽃잎 5장이 위로 페이드 인/아웃한다. */
   .shelf-ico-flip { position: relative; width: 24px; height: 24px; display: block; }
   .shelf-ico-face { position: absolute; inset: 0; display: block; transition: opacity 3.6s ease-in-out; }
   .shelf-ico-face-const { opacity: 1; }
   .shelf-ico-face-art { opacity: 0; }
   .shelf-ico-pair[data-vis="art"] .shelf-ico-face-const { opacity: 0; }
   .shelf-ico-pair[data-vis="art"] .shelf-ico-face-art { opacity: 1; }
-  /* 과거 연도(현재 연도가 아닌 해) 아이콘: 전환·애니메이션·크로스페이드 없이 별자리 면 고정 정지 */
+  /* 과거 연도(현재 연도가 아닌 해) 아이콘: 전환·크로스페이드 없이 별 면 고정 정지 */
   .shelf-ico-pair.is-static .shelf-ico-face { transition: none; }
-  .shelf-ico-pair.is-static .shelf-const-btn .sc-shim,
-  .shelf-ico-pair.is-static .shelf-const-btn .sc-dot { animation: none; }
   :root[data-theme="dark"] .shelf-const-btn { color: #B5B4AE; }
   .shelf-const-btn::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; }
-  .shelf-const-btn svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; }
+  .shelf-const-btn svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; overflow: visible; }
   .shelf-const-btn:active { opacity: 0.6; }
   .shelf-const-btn:focus-visible { outline: 2px solid var(--line-mid); outline-offset: 0; }
-  /* 앞면 = 오리지널 별자리(은빛 선·shimmer·별 점) / 뒷면 = 국화 B · 도톰한 코스모스 8잎 (시안 색·불투명도·글로우 그대로) */
-  .shelf-ico-face-const svg { overflow: visible; filter: drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 2px rgba(120,132,152,0.85)) drop-shadow(0 0 5px rgba(170,184,206,0.6)); }
-  :root[data-theme="dark"] .shelf-ico-face-const svg { filter: drop-shadow(0 0 1px rgba(255,255,255,0.9)) drop-shadow(0 0 2.5px rgba(196,212,240,0.85)) drop-shadow(0 0 6px rgba(150,170,210,0.6)); }
-  .shelf-ico-face-art svg { overflow: visible; color: #6F7C90; opacity: 0.78; filter: drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 2.2px rgba(120,132,152,0.55)); }
-  :root[data-theme="dark"] .shelf-ico-face-art svg { color: #CBD3E2; opacity: 0.82; filter: drop-shadow(0 0 1.2px rgba(208,226,255,0.55)); }
-  .shelf-const-btn .sc-line { fill: none; stroke: #7C8798; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
-  .shelf-const-btn .sc-shim { fill: none; stroke: #52657F; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20 80; stroke-dashoffset: 20; opacity: 0; animation: scShimmer 5.8s ease-in-out infinite; filter: drop-shadow(0 0 1.5px rgba(255,255,255,0.95)); }
-  :root[data-theme="dark"] .shelf-const-btn .sc-line { stroke: #CBD3E2; opacity: 0.55; }
-  :root[data-theme="dark"] .shelf-const-btn .sc-shim { stroke: #F6F9FF; filter: drop-shadow(0 0 1.8px rgba(208,226,255,0.95)); }
-  .shelf-const-btn .sc-dot { fill: #FAFBFD; stroke: #66748A; stroke-width: 0.6; opacity: 0.82; transform-box: fill-box; transform-origin: center; animation: scTwinkle 5.8s ease-in-out infinite; }
-  :root[data-theme="dark"] .shelf-const-btn .sc-dot { fill: #F7FAFF; stroke: #B4C0D6; stroke-width: 0.45; }
-  .shelf-const-btn .sc-dot.d1 { animation-delay: 0s; }
-  .shelf-const-btn .sc-dot.d2 { animation-delay: -1.45s; }
-  .shelf-const-btn .sc-dot.d3 { animation-delay: -2.9s; }
-  .shelf-const-btn .sc-dot.d4 { animation-delay: -4.35s; }
-  @keyframes scShimmer {
-    0% { stroke-dashoffset: 20; opacity: 0; }
-    10% { opacity: 1; }
-    58% { opacity: 0.9; }
-    78% { stroke-dashoffset: -100; opacity: 0; }
-    100% { stroke-dashoffset: -100; opacity: 0; }
-  }
-  @keyframes scTwinkle {
-    0%, 100% { opacity: 0.68; transform: scale(0.92); }
-    50% { opacity: 1; transform: scale(1.1); }
-  }
+  /* 앞면 = 시안 B · 날카로운 5각 별 / 뒷면 = 시안 B · 5잎 꽃 (둥근 꽃잎 5장 + 별 선 55%, 모노크롬 잉크 currentColor) */
+  .shelf-ico-face svg { overflow: visible; }
   @media (prefers-reduced-motion: reduce) {
     .shelf-ico-face { transition: none; }
-    .shelf-const-btn .sc-shim { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0.7; }
-    .shelf-const-btn .sc-dot { animation: none; opacity: 0.92; transform: none; }
   }
 
   /* ── {연도} 완독 별자리 모달 v2: 밤하늘(성운·십자별·라벨·포커스) ── */
@@ -7223,28 +7196,21 @@
   let _constReturnFocus = null;
   let _seorokModal = null;   // { yr, arr } — 열려 있는 모달의 연도·완독 목록
 
-  /* 아이콘 페어: 별자리 = 오리지널 은빛 선·shimmer·별 점 SVG / 국화 = 시안 B · 도톰한 코스모스 8잎 SVG (시안 원본 그대로) */
-  var _SEOROK_CHRY_B_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="1.70"/><path transform="rotate(0.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/><path transform="rotate(45.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/><path transform="rotate(90.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/><path transform="rotate(135.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/><path transform="rotate(180.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/><path transform="rotate(225.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/><path transform="rotate(270.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/><path transform="rotate(315.00 12 12)" d="M 12.00 10.05 C 14.62 7.59, 14.04 3.49, 13.18 1.85 Q 12.00 2.70, 10.82 1.85 C 9.96 3.49, 9.38 7.59, 12.00 10.05 Z"/></svg>';
+  /* 아이콘 페어: 시안 B — 별 = 날카로운 5각 별(☆, 모노크롬 잉크) / 꽃 = 5각 별 위에 둥근 꽃잎 5장이 포개진 5잎 꽃(별 선은 55% 농도로 은은하게) (geometry.py 시안 B 원본 그대로) */
+  var _SEOROK_STAR_B_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="6" aria-hidden="true" focusable="false"><path d="M12 2.6 L14.175 9.007 L20.94 9.095 L15.519 13.143 L17.525 19.605 L12 15.7 L6.475 19.605 L8.481 13.143 L3.06 9.095 L9.825 9.007 Z"/></svg>';
+  var _SEOROK_FLOWER_B_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="6" aria-hidden="true" focusable="false"><g opacity="0.55"><path d="M12 2.6 L14.175 9.007 L20.94 9.095 L15.519 13.143 L17.525 19.605 L12 15.7 L6.475 19.605 L8.481 13.143 L3.06 9.095 L9.825 9.007 Z"/></g><path d="M12 11 L14.489 7.648 A3.1 3.1 0 1 0 9.511 7.648 Z"/><path d="M12.951 11.691 L16.908 13.022 A3.1 3.1 0 1 0 15.37 8.288 Z"/><path d="M12.588 12.809 L12.544 16.984 A3.1 3.1 0 1 0 16.572 14.058 Z"/><path d="M11.412 12.809 L7.428 14.058 A3.1 3.1 0 1 0 11.456 16.984 Z"/><path d="M11.049 11.691 L8.63 8.288 A3.1 3.1 0 1 0 7.092 13.022 Z"/></svg>';
   function _seorokIcoSVG(kind) {
-    if (kind === 'chry') return _SEOROK_CHRY_B_SVG;
-    const pts = 'M3.6 16.6 L8.2 8.8 L13.9 12.4 L20.2 5.4';
-    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-      '<path class="sc-line" d="' + pts + '"/>' +
-      '<path class="sc-shim" d="' + pts + '" pathLength="100"/>' +
-      '<circle class="sc-dot d1" cx="3.6" cy="16.6" r="1.55"/>' +
-      '<circle class="sc-dot d2" cx="8.2" cy="8.8" r="1.9"/>' +
-      '<circle class="sc-dot d3" cx="13.9" cy="12.4" r="1.65"/>' +
-      '<circle class="sc-dot d4" cx="20.2" cy="5.4" r="2.05"/></svg>';
+    return kind === 'flower' ? _SEOROK_FLOWER_B_SVG : _SEOROK_STAR_B_SVG;
   }
 
   /* 모달 하단 뒤집기 힌트: 시안 3안 · 아주 얇은 테이퍼드 220° 궤도 화살표 (행성 동그라미 없음, 시안 원본 그대로) */
 
-  /* 상단 연도 요약 줄 아이콘(현재 연도만): 같은 자리에서 별자리(앞면) ↔ 국화 B(뒷면)가 7.2초마다 크로스페이드된다.
-     별자리가 더 선명할 때 탭 → 완독 별자리 / 국화 B가 더 선명할 때 탭 → 독서 압화첩.
+  /* 상단 연도 요약 줄 아이콘(현재 연도만): 같은 자리에서 별(앞면) ↔ 5잎 꽃(뒷면)이 7.2초마다 크로스페이드된다.
+     별이 더 선명할 때 탭 → 완독 별자리 / 5잎 꽃이 더 선명할 때 탭 → 독서 압화첩.
      data-vis = 지금 페이드 중인 목표 면(CSS opacity), data-face = 활성 면(탭 판정·aria-label·title).
      3.6s ease-in-out 의 정확히 중간(1.8s)에서 두 면의 opacity 가 0.5 로 교차하는 순간 활성 면을 바꾼다.
      타이머는 하나만 두고 재렌더·백그라운드 전환 때마다 정리 후 다시 시작한다(중복 0건).
-     과거 연도(.is-static) 페어는 이 타이머 대상에서 제외되어 별자리 면 고정 정지 상태다. */
+     과거 연도(.is-static) 페어는 이 타이머 대상에서 제외되어 별 면 고정 정지 상태다. */
   var _seorokIconTimer;       // 7.2초 교대 interval
   var _seorokIconHalfTimer;   // 페이드 중간(0.5 교차) 활성 면 전환 timeout
   var _seorokIconFace;        // 'const' | 'art' — 활성 면 (초기값 없음: renderAll()이 이 블록보다 먼저 실행)
@@ -7316,7 +7282,7 @@
     const face = isCurYr ? _seorokIconFaceNow() : 'const';
     const aria = face === 'art' ? `${yy}년 독서 압화첩 보기` : `${yy}년 완독 별자리 보기`;
     const title = face === 'art' ? '독서 압화첩' : '완독 별자리';
-    return `<span class="shelf-ico-pair${isCurYr ? '' : ' is-static'}" data-ico-kind="${face}" data-face="${face}" data-vis="${face}"><button type="button" class="shelf-const-btn" data-yr="${yy}" aria-label="${aria}" title="${title}"><span class="shelf-ico-flip"><span class="shelf-ico-face shelf-ico-face-const">${_seorokIcoSVG('const')}</span><span class="shelf-ico-face shelf-ico-face-art">${_seorokIcoSVG('chry')}</span></span></button></span>`;
+    return `<span class="shelf-ico-pair${isCurYr ? '' : ' is-static'}" data-ico-kind="${face}" data-face="${face}" data-vis="${face}"><button type="button" class="shelf-const-btn" data-yr="${yy}" aria-label="${aria}" title="${title}"><span class="shelf-ico-flip"><span class="shelf-ico-face shelf-ico-face-const">${_seorokIcoSVG('const')}</span><span class="shelf-ico-face shelf-ico-face-art">${_seorokIcoSVG('flower')}</span></span></button></span>`;
   }
 
   function _constSeed(str) {
