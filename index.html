@@ -4032,7 +4032,7 @@
         const curYrStr = String(new Date().getFullYear());
         const goalPct = (y === curYrStr && annualGoal > 0) ? Math.round((arr.length / annualGoal) * 100) : null;
         const goalLabel = goalPct !== null ? ` (${annualGoal}권 · ${goalPct}%)` : '';
-        const metaParts = [`${yrPages.toLocaleString()}p`];
+        const metaParts = [];
         if (topMLabel) metaParts.push(`많이 읽은 달 ${topMLabel}`);
         if (topG) metaParts.push(`가장 많이 읽은 분야 <span class="shelf-genre-pill">${esc(topG)} · ${topGC}권</span>`);
         const isCurrentYr = (y === curYrStr);
@@ -4128,14 +4128,14 @@
         const headHTML = isCurrentYr
           ? `<div class="year-shelf-head-row">
             <div class="year-shelf-toggle" style="cursor:default;">
-              <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></div>
+              <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권 · ${yrPages.toLocaleString()}p${goalLabel}</span></div>
               <div class="ys-row2">${metaParts.join(' · ')}</div>
             </div>
             ${shelfConstBtnHTML(y)}
           </div>`
           : `<div class="year-shelf-head-row">
             <div class="year-shelf-toggle" role="button" tabindex="0" data-toggle-yr="${y}" aria-expanded="${isOpen ? 'true' : 'false'}">
-              <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:500;">${isOpen ? '접기 ▴' : '펼치기 ▾'}</span></div>
+              <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권 · ${yrPages.toLocaleString()}p${goalLabel}</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:500;">${isOpen ? '접기 ▴' : '펼치기 ▾'}</span></div>
               <div class="ys-row2">${metaParts.join(' · ')}</div>
             </div>
             ${shelfConstBtnHTML(y)}
