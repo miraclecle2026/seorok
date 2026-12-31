@@ -1949,25 +1949,28 @@
     .const-card { animation: none; }
   }
 
-  /* ── 보기 전환 탭 (별자리 ↔ 모네 수채 팔레트) ── */
-  .const-viewtabs { display: flex; justify-content: center; align-items: center; gap: 2px; height: 44px; }
-  .const-vtab {
-    position: relative; height: 44px; min-width: 58px; padding: 0 6px; border: none; background: none; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; font-family: inherit;
+  /* ── 무한 뒤집기 플립 카드: 별자리 ↔ 수채 팔레트 (화면 어디든 탭하면 계속 뒤집힘) ── */
+  .const-flip { width: 100%; max-width: 390px; height: min(88dvh, 680px); perspective: 1600px; animation: popIn 0.18s ease-out; }
+  .const-flip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.22,.61,.36,1); }
+  .const-flip.is-flipped .const-flip-inner { transform: rotateY(180deg); }
+  .const-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; pointer-events: none; }
+  .const-face.const-face-back { transform: rotateY(180deg); }
+  .const-flip:not(.is-flipped) .const-face-front, .const-flip.is-flipped .const-face-back { pointer-events: auto; }
+  .const-face .const-panel { width: 100%; max-width: none; height: 100%; animation: none; }
+  .flip-hint {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 0 11px;
+    font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; line-height: 1; pointer-events: none;
+    -webkit-user-select: none; user-select: none; transform-origin: center; animation: flipHintPulse 2.6s ease-in-out infinite;
   }
-  .const-vtab span {
-    display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; padding: 0 12px; border-radius: 999px;
-    border: 1px solid rgba(190, 206, 240, 0.22); background: rgba(255, 255, 255, 0.035);
-    font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: #C5CFE6;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+  .flip-hint svg { width: 13px; height: 13px; display: block; }
+  .const-panel[data-view="const"] .flip-hint { color: #B9C4DE; }
+  .const-panel[data-view="art"] .flip-hint { color: #7A6E5C; }
+  @keyframes flipHintPulse {
+    0%, 100% { opacity: 0.62; transform: scale(1); }
+    50% { opacity: 0.96; transform: scale(1.06); }
   }
-  .const-vtab svg { width: 14px; height: 14px; display: block; }
-  .const-vtab[aria-selected="true"] span { background: rgba(233, 212, 160, 0.16); border-color: rgba(233, 212, 160, 0.55); color: #F3E6C0; }
-  .const-vtab:active span { transform: scale(0.95); }
-  .const-vtab:focus-visible { outline: none; }
-  .const-vtab:focus-visible span { outline: 2px solid rgba(210, 222, 250, 0.7); outline-offset: 1px; }
 
-  /* ── 액자(04 클로드 모네 · 수채 팔레트): 크림 수채종이 패널 ── */
+  /* ── 액자(수채 팔레트): 크림 수채종이 패널 ── */
   .const-panel[data-view="art"] {
     color: #342E26;
     background:
@@ -1980,9 +1983,6 @@
   .const-panel[data-view="art"] .const-legend { color: #6B604F; }
   .const-panel[data-view="art"] .const-close { color: #4A4237; }
   .const-panel[data-view="art"] .const-close:focus-visible { outline-color: rgba(52, 46, 38, 0.7); }
-  .const-panel[data-view="art"] .const-vtab span { border-color: rgba(74, 62, 46, 0.28); background: rgba(74, 62, 46, 0.035); color: #4A4136; }
-  .const-panel[data-view="art"] .const-vtab[aria-selected="true"] span { background: #342E26; border-color: #342E26; color: #F8F5EC; }
-  .const-panel[data-view="art"] .const-vtab:focus-visible span { outline-color: rgba(52, 46, 38, 0.75); }
   .const-panel[data-view="art"] .const-sheet { background: linear-gradient(180deg, rgba(247, 243, 234, 0) 0%, rgba(243, 238, 227, 0.92) 100%); border-top-color: rgba(90, 76, 56, 0.16); }
   .const-panel[data-view="art"] .const-hint { color: #5E5445; }
   .const-panel[data-view="art"] .const-card-tag { color: #7A5C26; }
@@ -2013,7 +2013,9 @@
   .art-blob:focus-visible .art-sel { opacity: 0.75; }
   @media (prefers-reduced-motion: reduce) {
     .art-blobs .art-blob, .art-blob .art-sel { transition: none; }
-    .const-vtab span { transition: none; }
+    .const-flip { animation: none; }
+    .const-flip-inner { transition: none; }
+    .flip-hint { animation: none; }
   }
 
 </style>
@@ -2212,7 +2214,7 @@
   <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
 </div>
 
-<div class="const-backdrop" id="constOverlay" role="dialog" aria-modal="true" aria-labelledby="constTitle"></div>
+<div class="const-backdrop" id="constOverlay" role="dialog" aria-modal="true" aria-label="완독 별자리 · 수채 팔레트"></div>
 
 <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none">
 <input type="file" id="importMergeInput" accept=".json,.csv,.tsv,text/csv,text/tab-separated-values,application/json" style="display:none">
@@ -7082,7 +7084,7 @@
     if (window.ResizeObserver) { try { new ResizeObserver(set).observe(tb); } catch (e) {} }
   })();
 
-  /* ── 완독 별자리 + 모네 수채 팔레트(컬러칩 갤러리): 연도 요약 줄 아이콘 페어 → 통합 모달 ── */
+  /* ── 완독 별자리 + 수채 팔레트(컬러칩 갤러리): 연도 요약 줄 아이콘 1개 → 플립 카드 모달 ── */
   let _constReturnFocus = null;
   let _seorokModal = null;   // { yr, arr } — 열려 있는 모달의 연도·완독 목록
 
@@ -7102,10 +7104,10 @@
       '<path d="M7.0 15.4 Q12.0 10.6 17.0 15.4" stroke-width="1.1"/></svg>';
   }
 
-  /* 앱을 열 때마다(페이지 첫 렌더) 아이콘 순서를 별자리 ↔ 액자로 번갈아 바꾼다 (localStorage 카운터) */
-  var _seorokOrderCache;   // 초기값 없음 — renderAll()이 이 블록보다 먼저 실행되므로 여기서 null로 덮어쓰지 않는다
-  function _seorokIconOrder() {
-    if (_seorokOrderCache) return _seorokOrderCache;
+  /* 앱을 열 때마다(페이지 첫 렌더) 아이콘 1개를 별자리 ↔ 액자(수채 팔레트)로 번갈아 바꾼다 (localStorage 카운터: 0=별자리, 1=액자, 2=별자리 …) */
+  var _seorokIconCache;   // 초기값 없음 — renderAll()이 이 블록보다 먼저 실행되므로 여기서 undefined로 덮어쓰지 않는다
+  function _seorokIconKind() {
+    if (_seorokIconCache) return _seorokIconCache;
     let n = 0;
     try {
       const raw = localStorage.getItem('readlog_seorok_alt_v1');
@@ -7115,17 +7117,16 @@
     } catch (e) {
       n = Math.floor(Date.now() / 1000) % 2;
     }
-    _seorokOrderCache = (n % 2 === 0) ? ['const', 'art'] : ['art', 'const'];
-    return _seorokOrderCache;
+    _seorokIconCache = (n % 2 === 0) ? 'const' : 'art';
+    return _seorokIconCache;
   }
 
   function shelfConstBtnHTML(y) {
     const yy = esc(String(y));
-    const order = _seorokIconOrder();
-    const btn = k => k === 'const'
-      ? `<button type="button" class="shelf-const-btn" data-const-yr="${yy}" aria-label="${yy}년 완독 별자리 보기" title="완독 별자리">${_seorokIcoSVG('const')}</button>`
-      : `<button type="button" class="shelf-const-btn" data-art-yr="${yy}" aria-label="${yy}년 모네 수채 팔레트 보기" title="모네 수채 팔레트">${_seorokIcoSVG('art')}</button>`;
-    return `<span class="shelf-ico-pair" data-ico-order="${order.join('>')}">${btn(order[0])}${btn(order[1])}</span>`;
+    const kind = _seorokIconKind();
+    return kind === 'const'
+      ? `<span class="shelf-ico-pair" data-ico-kind="const"><button type="button" class="shelf-const-btn" data-const-yr="${yy}" aria-label="${yy}년 완독 별자리 보기" title="완독 별자리">${_seorokIcoSVG('const')}</button></span>`
+      : `<span class="shelf-ico-pair" data-ico-kind="art"><button type="button" class="shelf-const-btn" data-art-yr="${yy}" aria-label="${yy}년 수채 팔레트 보기" title="수채 팔레트">${_seorokIcoSVG('art')}</button></span>`;
   }
 
   function _constSeed(str) {
@@ -7405,7 +7406,7 @@
     return info;
   }
 
-  /* ── 모네 수채 팔레트: 완독 책 컬러칩(arr) → 동적 수채 번짐 팔레트 ── */
+  /* ── 수채 팔레트: 완독 책 컬러칩(arr) → 동적 수채 번짐 팔레트 ── */
   function _artNormHex(c) {
     let h = String(c || '').trim();
     if (/^#[0-9a-fA-F]{3}$/.test(h)) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
@@ -7443,23 +7444,23 @@
   /* 수채 꽃잎 배치 슬롯: [cx, cy, rx, ry, rot, alpha, feather, deform, rim, layer]
      밝은 색(연한 워시)은 큰 부드러운 번짐, 진한 색은 작고 또렷한 방울로 배치된다. */
   const ART_SLOTS = [
-    [150, 82, 62, 52, -0.25, 0.50, 22, 0.085, 0.14, 0],
-    [96, 162, 58, 50, 0.12, 0.44, 20, 0.085, 0.12, 0],
-    [216, 66, 46, 40, 0.28, 0.54, 9, 0.085, 0.18, 0],
-    [266, 112, 34, 29, 0.45, 0.46, 5, 0.085, 0.36, 0],
-    [160, 142, 44, 37, -0.38, 0.58, 5, 0.09, 0.38, 1],
-    [212, 132, 39, 33, 0.34, 0.56, 5, 0.085, 0.38, 1],
-    [236, 160, 24, 21, -0.22, 0.60, 4.5, 0.095, 0.42, 2],
-    [122, 192, 29, 25, -0.15, 0.48, 4, 0.09, 0.36, 2],
-    [180, 186, 27, 23, 0.22, 0.56, 4.5, 0.095, 0.42, 2],
-    [218, 194, 16, 14, 0.40, 0.44, 3.5, 0.09, 0.36, 2],
-    [84, 62, 25, 21, -0.40, 0.46, 4.5, 0.08, 0.36, 2],
-    [262, 70, 22, 18, 0.50, 0.46, 4.5, 0.08, 0.36, 2]
+    [130, 88, 80, 66, -0.25, 0.82, 22, 0.085, 0.56, 0],
+    [112, 196, 66, 58, 0.12, 0.80, 20, 0.085, 0.56, 0],
+    [242, 86, 56, 48, 0.28, 0.84, 9, 0.085, 0.58, 0],
+    [292, 150, 36, 32, 0.45, 0.84, 5, 0.085, 0.60, 0],
+    [162, 160, 56, 46, -0.38, 0.86, 5, 0.09, 0.62, 1],
+    [236, 170, 48, 41, 0.34, 0.86, 5, 0.085, 0.62, 1],
+    [276, 226, 32, 27, -0.22, 0.88, 4.5, 0.095, 0.64, 2],
+    [118, 258, 36, 32, -0.15, 0.84, 4, 0.09, 0.60, 2],
+    [182, 254, 34, 29, 0.22, 0.86, 4.5, 0.095, 0.62, 2],
+    [232, 258, 22, 19, 0.40, 0.82, 3.5, 0.09, 0.60, 2],
+    [64, 62, 30, 25, -0.40, 0.82, 4.5, 0.08, 0.60, 2],
+    [300, 80, 26, 22, 0.50, 0.82, 4.5, 0.08, 0.60, 2]
   ];
   function _artSlot(i) {
     if (i < ART_SLOTS.length) return ART_SLOTS[i];
-    const a = i * 2.39996, r = 128 - (i % 5) * 10;
-    return [180 + Math.cos(a) * r, 132 + Math.sin(a) * r * 0.72, 20, 17, a * 0.3, 0.5, 4.5, 0.09, 0.36, 2];
+    const a = i * 2.39996, r = 142 - (i % 5) * 8;
+    return [180 + Math.cos(a) * r, 150 + Math.sin(a) * r * 0.8, 28, 24, a * 0.3, 0.82, 4.5, 0.09, 0.60, 2];
   }
   /* 유기적 수채 번짐 외곽선(라디얼 하모닉스 + Catmull-Rom 곡선) */
   function _artBlobPath(cx, cy, rx, ry, rot, deform, seed) {
@@ -7496,10 +7497,10 @@
     const blobs = [];
     const drops = [];
     defs.push(
-      '<filter id="artBlurSoft" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="10"/></filter>' +
-      '<filter id="artBlurMid" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="3.6"/></filter>' +
-      '<filter id="artBlurCrisp" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="1.25"/></filter>' +
-      '<filter id="artBlurRim" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="1.05"/></filter>' +
+      '<filter id="artBlurSoft" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+      '<filter id="artBlurMid" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="0.8"/></filter>' +
+      '<filter id="artBlurCrisp" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="0.35"/></filter>' +
+      '<filter id="artBlurRim" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="0.25"/></filter>' +
       '<pattern id="artGrain" patternUnits="userSpaceOnUse" width="96" height="96"><image href="data:image/webp;base64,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" width="96" height="96"/></pattern>'
     );
     const geom = [];
@@ -7525,14 +7526,14 @@
       const selRx = g.rx + 5, selRy = g.ry + 5;
       blobs.push(`<g class="art-blob" data-bid="${esc(g.it.b.id || '')}" data-hex="${g.it.hex}" data-i="${g.i}" tabindex="0" role="button" aria-label="${esc((g.it.b.title || '') + ' · 컬러칩 ' + g.it.hex)}">` +
         `<circle class="art-hit" cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" r="${hitR.toFixed(1)}" fill="transparent"/>` +
-        `<path class="art-bleed" d="${g.d}" fill="${g.it.hex}" opacity="0.16" filter="url(#artBlurMid)" style="mix-blend-mode:multiply"/>` +
+        `<path class="art-bleed" d="${g.d}" fill="${g.it.hex}" opacity="0.06" filter="url(#artBlurMid)" style="mix-blend-mode:multiply"/>` +
         `<path class="art-fill" d="${g.d}" fill="url(#${gid})" opacity="${g.alpha.toFixed(2)}" filter="url(#${g.blur})" style="mix-blend-mode:multiply"/>` +
         `<path class="art-rim" d="${g.d}" fill="none" stroke="${g.dark}" stroke-width="${g.rimW.toFixed(2)}" stroke-linejoin="round" opacity="${g.rimA.toFixed(2)}" filter="url(#artBlurRim)" style="mix-blend-mode:multiply"/>` +
         `<ellipse class="art-sel" cx="${g.cx.toFixed(1)}" cy="${g.cy.toFixed(1)}" rx="${selRx.toFixed(1)}" ry="${selRy.toFixed(1)}" fill="none" stroke="#5A4C3A" stroke-width="1" stroke-dasharray="2.6 2.8" pointer-events="none"/>` +
         `</g>`);
     });
     const light3 = items.slice(0, 3);
-    const washDefs = [[66, 6.5, 168, 252, 0.16], [48, 5, 238, 262, 0.13], [44, 5, 118, 266, 0.12]];
+    const washDefs = [[66, 6.5, 168, 304, 0.16], [48, 5, 238, 310, 0.13], [44, 5, 118, 314, 0.12]];
     washDefs.forEach((w, i) => {
       const it = light3[i % Math.max(1, light3.length)];
       if (!it) return;
@@ -7541,9 +7542,9 @@
     const rng = _constRng(_constSeed('seorok-art-drops|' + yr + '|' + items.map(x => x.b.id).join('|')));
     for (let i = 0; i < 30; i++) {
       const ang = rng() * Math.PI * 2;
-      const rad = 90 + rng() * 86;
+      const rad = 124 + rng() * 82;
       const x = 180 + Math.cos(ang) * rad * 0.98;
-      const y = 136 + Math.sin(ang) * rad * 0.78;
+      const y = 148 + Math.sin(ang) * rad * 0.80;
       const r = 0.9 + Math.pow(rng(), 1.6) * 2.6;
       const it = items[Math.floor(rng() * n)];
       const op = 0.24 + rng() * 0.34;
@@ -7557,11 +7558,6 @@
       `<g class="art-blobs">${blobs.join('')}</g>` +
       `<g class="art-drops" aria-hidden="true" pointer-events="none">${drops.join('')}</g>` +
       `<text class="art-foot" x="180" y="334" text-anchor="middle" aria-hidden="true">${n} BOOKS, ONE WATERCOLOUR GARDEN</text>`;
-  }
-
-  function _seorokTabsHTML(view) {
-    const tab = (k, label) => `<button type="button" class="const-vtab" role="tab" data-sview="${k}" aria-selected="${view === k ? 'true' : 'false'}" tabindex="${view === k ? '0' : '-1'}"><span>${_seorokIcoSVG(k)}${label}</span></button>`;
-    return `<div class="const-viewtabs" role="tablist" aria-label="보기 전환">${tab('const', '별자리')}${tab('art', '모네 팔레트')}</div>`;
   }
 
   function _seorokConstCtx(yr, arr) {
@@ -7583,11 +7579,11 @@
     return `<div class="const-panel" role="document" data-view="const" data-cmode="all">
         <div class="const-head">
           <div class="const-head-text">
-            <h2 class="const-title" id="constTitle">${esc(yr)} 완독 별자리</h2>
+            <h2 class="const-title">${esc(yr)} 완독 별자리</h2>
             <div class="const-sub">${count}권의 완독이 별이 되었어요</div>
             <div class="const-legend" aria-label="별자리 묶음"></div>
           </div>
-          <button type="button" class="const-close" id="constClose" aria-label="닫기">×</button>
+          <button type="button" class="const-close" aria-label="닫기">×</button>
         </div>
         <div class="const-sky">
           <svg class="const-svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${esc(yr)}년 완독 별자리, 완독 ${count}권">
@@ -7609,15 +7605,15 @@
             <g class="const-labels" aria-hidden="true"></g>
           </svg>
         </div>
-        <div class="const-sheet" id="constSheet">
-          ${_seorokTabsHTML('const')}
+        <div class="const-sheet">
           <div class="const-filters" role="group" aria-label="별자리 기준">
             <button type="button" class="const-chip" data-cmode="all" aria-pressed="true"><span>전체</span></button>
             <button type="button" class="const-chip" data-cmode="genre" aria-pressed="false"><span>장르별</span></button>
             <button type="button" class="const-chip" data-cmode="club" aria-pressed="false"><span>북클럽별</span></button>
           </div>
-          <div class="const-sheet-body" id="constSheetBody" aria-live="polite"><div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div></div>
+          <div class="const-sheet-body" aria-live="polite"><div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div></div>
         </div>
+        <div class="flip-hint" aria-hidden="true">${_seorokIcoSVG('art')}<span>탭하면 뒤집혀요</span></div>
       </div>`;
   }
 
@@ -7628,22 +7624,22 @@
     return `<div class="const-panel" role="document" data-view="art" data-raw-count="${pal.raw}" data-uniq-count="${n}">
         <div class="const-head">
           <div class="const-head-text">
-            <h2 class="const-title" id="constTitle">${esc(yr)} 수채 팔레트</h2>
+            <h2 class="const-title">${esc(yr)} 수채 팔레트</h2>
             <div class="const-sub">${esc(sub)}</div>
             <div class="const-legend art-swatches" aria-label="컬러칩 ${n}색">${sw}</div>
           </div>
-          <button type="button" class="const-close" id="constClose" aria-label="닫기">×</button>
+          <button type="button" class="const-close" aria-label="닫기">×</button>
         </div>
         <div class="const-sky">
-          <svg class="const-svg art-svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${esc(yr)}년 모네 수채 팔레트, 컬러칩 ${n}권">
+          <svg class="const-svg art-svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${esc(yr)}년 수채 팔레트, 컬러칩 ${n}권">
             ${_artSvgHTML(pal, yr)}
           </svg>
         </div>
-        <div class="const-sheet" id="constSheet">
-          ${_seorokTabsHTML('art')}
-          <div class="art-caption" aria-hidden="true">CLAUDE MONET · READING PALETTE</div>
-          <div class="const-sheet-body" id="constSheetBody" aria-live="polite"><div class="const-hint">수채 방울을 눌러 그 책의 컬러칩을 만나 보세요.</div></div>
+        <div class="const-sheet">
+          <div class="art-caption" aria-hidden="true">WATERCOLOUR · READING PALETTE</div>
+          <div class="const-sheet-body" aria-live="polite"><div class="const-hint">수채 방울을 눌러 그 책의 컬러칩을 만나 보세요.</div></div>
         </div>
+        <div class="flip-hint" aria-hidden="true">${_seorokIcoSVG('const')}<span>탭하면 뒤집혀요</span></div>
       </div>`;
   }
 
@@ -7659,7 +7655,7 @@
     return `<div class="const-card">
         <div class="const-card-cover">${cover}</div>
         <div class="const-card-body">
-          <div class="const-card-tag">모네 수채 팔레트 · <span class="art-chip-dot" style="background:${esc(hex)};"></span> ${esc(hex.toUpperCase())}</div>
+          <div class="const-card-tag">수채 팔레트 · <span class="art-chip-dot" style="background:${esc(hex)};"></span> ${esc(hex.toUpperCase())}</div>
           <div class="const-card-title">${esc(b.title)}</div>
           ${b.author ? `<div class="const-card-author">${esc(authorOnly(b.author))}</div>` : ''}
           <div class="const-card-meta">${rate}<span class="const-card-sep" aria-hidden="true">·</span><span class="const-card-date">${esc(_constDateLabel(b.date))} 완독</span></div>
@@ -7670,7 +7666,7 @@
 
   function _bindArtView(ov, yr, pal) {
     const svgEl = ov.querySelector('.art-svg');
-    const sheetBody = ov.querySelector('#constSheetBody');
+    const sheetBody = ov.querySelector('.const-sheet-body');
     const blobsLayer = ov.querySelector('.art-blobs');
     const blobEls = [...ov.querySelectorAll('.art-blob')];
     const hintHTML = `<div class="const-hint">수채 방울을 눌러 그 책의 컬러칩을 만나 보세요.</div>`;
@@ -7705,7 +7701,7 @@
     const { metas, lay0, starHTML } = cctx;
     const panel = ov.querySelector('.const-panel');
     const svgEl = ov.querySelector('.const-svg');
-    const sheetBody = ov.querySelector('#constSheetBody');
+    const sheetBody = ov.querySelector('.const-sheet-body');
     const nebLayer = ov.querySelector('.const-nebula');
     const linesLayer = ov.querySelector('.const-lines');
     const labelsLayer = ov.querySelector('.const-labels');
@@ -7867,36 +7863,38 @@
     applyMode('all', true);
   }
 
-  function _renderSeorokModal(ov, view, focusTab) {
+  function _renderSeorokModal(ov, view) {
     const st = _seorokModal;
     if (!st) return;
     const yr = st.yr, arr = st.arr;
-    let pal = null, cctx = null;
-    if (view === 'art') {
-      pal = _artPalette(arr);
-      ov.innerHTML = _seorokArtHTML(yr, pal);
-    } else {
-      cctx = _seorokConstCtx(yr, arr);
-      ov.innerHTML = _seorokConstHTML(yr, cctx);
-    }
-    ov.onclick = (e) => { if (e.target === ov) closeConstellation(); };
-    ov.querySelector('#constClose').onclick = closeConstellation;
-    ov.querySelectorAll('.const-vtab').forEach(tb => {
-      tb.addEventListener('click', () => {
-        const next = tb.dataset.sview === 'art' ? 'art' : 'const';
-        if (next === view) return;
-        _renderSeorokModal(ov, next, true);
-      });
-    });
-    if (view === 'art') _bindArtView(ov, yr, pal);
-    else _bindConstView(ov, yr, cctx);
-    if (focusTab) {
-      const tb = ov.querySelector(`.const-vtab[data-sview="${view}"]`);
-      if (tb) { try { tb.focus({ preventScroll: true }); } catch (e) { tb.focus(); } }
-    } else {
-      const cb = ov.querySelector('#constClose');
-      if (cb) { try { cb.focus({ preventScroll: true }); } catch (e) { cb.focus(); } }
-    }
+    const pal = _artPalette(arr);
+    const cctx = _seorokConstCtx(yr, arr);
+    const front = view === 'art' ? 'art' : 'const';
+    const back = front === 'art' ? 'const' : 'art';
+    const faceHTML = k => k === 'art' ? _seorokArtHTML(yr, pal) : _seorokConstHTML(yr, cctx);
+    ov.innerHTML = `<div class="const-flip" data-front="${front}" data-flip="0">
+        <div class="const-flip-inner">
+          <div class="const-face const-face-front">${faceHTML(front)}</div>
+          <div class="const-face const-face-back">${faceHTML(back)}</div>
+        </div>
+      </div>`;
+    ov.onclick = (e) => {
+      const t = e.target;
+      if (t === ov) { closeConstellation(); return; }
+      // 예외: 닫기 버튼·필터 칩·개별 별·꽃/방울·상세 카드 내부 링크/버튼은 해당 동작만
+      if (t && t.closest && t.closest('.const-close, .const-chip, .const-star, .art-blob, .const-card a, .const-card button')) return;
+      const fl = ov.querySelector('.const-flip');
+      if (!fl) return;
+      fl.classList.toggle('is-flipped');
+      fl.dataset.flip = fl.classList.contains('is-flipped') ? '1' : '0';
+    };
+    ov.querySelectorAll('.const-close').forEach(b => { b.onclick = closeConstellation; });
+    const frontFace = ov.querySelector('.const-face-front');
+    const backFace = ov.querySelector('.const-face-back');
+    if (front === 'art') _bindArtView(frontFace, yr, pal); else _bindConstView(frontFace, yr, cctx);
+    if (back === 'art') _bindArtView(backFace, yr, pal); else _bindConstView(backFace, yr, cctx);
+    const cb = frontFace.querySelector('.const-close');
+    if (cb) { try { cb.focus({ preventScroll: true }); } catch (e) { cb.focus(); } }
   }
 
   function openConstellation(year, view) {
@@ -7909,7 +7907,7 @@
     if (!ov) {
       ov = document.createElement('div');
       ov.id = 'constOverlay'; ov.className = 'const-backdrop';
-      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'constTitle');
+      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '완독 별자리 · 수채 팔레트');
       document.body.appendChild(ov);
     }
     if (!ov.classList.contains('open')) {
@@ -7919,7 +7917,7 @@
     _seorokModal = { yr, arr };
     document.body.style.overflow = 'hidden';
     ov.classList.add('open');
-    _renderSeorokModal(ov, view === 'art' ? 'art' : 'const', false);
+    _renderSeorokModal(ov, view === 'art' ? 'art' : 'const');
   }
 
   function closeConstellation() {
