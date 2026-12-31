@@ -1886,25 +1886,9 @@
   .const-group-lines.is-focus .const-line.is-club { opacity: 0.92; stroke-width: 1.5; }
   .const-group-lines.is-focus .const-line-shim { opacity: 0.5; animation-duration: 6.5s; }
 
-  /* 월별 시간축: 하단 은빛 기준선·미니 눈금 라벨·옅은 세로 점선 (월별 모드에서만 표시) */
-  .const-axis { opacity: 0; transition: opacity 0.22s ease; pointer-events: none; }
-  .const-panel[data-cmode="month"] .const-axis { opacity: 1; }
-  .const-axis-base { stroke: #C9D6F5; stroke-width: 0.7; opacity: 0.5; stroke-linecap: round; }
-  .const-axis-grid { fill: none; stroke: #C9D6F5; stroke-width: 0.6; stroke-dasharray: 1 3.4; opacity: 0.08; }
-  .const-axis-tick { stroke: #C9D6F5; stroke-width: 0.7; opacity: 0.5; stroke-linecap: round; }
-  .const-axis-lbl { font-family: 'Hahmlet', 'Noto Serif KR', Georgia, serif; font-size: 9.8px; font-weight: 500; letter-spacing: 0.03em; fill: #F4F7FF; opacity: 0.52; }
-  /* 월별 완독 궤적: 완독일 시간 순서대로 잇는 은빛 곡선 1줄 */
-  .const-trail-g { transition: opacity 0.3s ease; }
-  .const-line.const-trail { stroke: #DCE4F7; stroke-width: 1.1; opacity: 0.46; }
-  .const-trail-shim { stroke-dasharray: 5 95; }
-
   /* 별: 별빛 위계 (5점·베스트·인생작 = 금빛 십자별 / 4점 = 미니 십자별 / 3점 이하 = 잔별) */
   .const-star { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: transform 0.55s cubic-bezier(0.22, 0.7, 0.25, 1), opacity 0.3s ease; }
   .const-star.is-dim { opacity: 0.24; }
-
-  .const-panel[data-cmode="month"] .const-star.is-undated { opacity: 0.58; }
-  .const-panel[data-cmode="month"] .const-star.is-undated.is-dim { opacity: 0.24; }
-  .const-panel[data-cmode="month"] .const-star.is-undated.selected { opacity: 1; }
   .const-star .cs-core { animation: constStarTwinkle var(--tw-dur, 5.4s) ease-in-out infinite; animation-delay: var(--tw-delay, 0s); transform-box: fill-box; transform-origin: center; }
   .const-star .cs-halo { opacity: var(--halo-max, 0.72); animation: constStarShimmer calc(var(--tw-dur, 5.4s) * 1.25) ease-in-out infinite; animation-delay: var(--tw-delay, 0s); }
   .const-star .cs-glow { transition: opacity 0.3s ease; }
@@ -1940,13 +1924,13 @@
     background: linear-gradient(180deg, rgba(10, 16, 38, 0.10) 0%, rgba(5, 8, 20, 0.82) 100%);
     border-top: 1px solid rgba(170, 190, 240, 0.13);
   }
-  .const-filters { display: flex; justify-content: center; align-items: center; gap: 1px; height: 44px; }
+  .const-filters { display: flex; justify-content: center; align-items: center; gap: 2px; height: 44px; }
   .const-chip {
     position: relative; height: 44px; min-width: 58px; padding: 0 6px; border: none; background: none; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
   }
   .const-chip span {
-    display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border-radius: 999px; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 13px; border-radius: 999px;
     border: 1px solid rgba(190, 206, 240, 0.22); background: rgba(255, 255, 255, 0.035);
     font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: #C5CFE6;
     transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
@@ -1980,7 +1964,6 @@
   @media (prefers-reduced-motion: reduce) {
     .const-panel { animation: none; }
     .const-nebula, .const-lines, .const-labels { transition: none; }
-    .const-axis, .const-trail-g { transition: none; }
     .const-line-shim { animation: none; opacity: 0; }
     .const-group-lines { transition: none; }
     .const-star { transition: none; }
@@ -7108,15 +7091,6 @@
   }
   function _constBuildGroups(arr, mode) {
     const gmap = new Map();
-    if (mode === 'month') {
-      arr.forEach(b => {
-        const ed = _constEffDate(b);
-        const key = ed ? 'month:' + ed.mo : 'month:none';
-        if (!gmap.has(key)) gmap.set(key, { key, label: ed ? ed.mo + '월' : '날짜 없음', kind: ed ? 'month' : 'none', items: [], mo: ed ? ed.mo : 99 });
-        gmap.get(key).items.push(b);
-      });
-      return [...gmap.values()].sort((a, b) => a.mo - b.mo);
-    }
     arr.forEach(b => {
       const info = _constInfoOf(b, mode);
       if (!info) return;
@@ -7168,156 +7142,9 @@
     return edges;
   }
 
-  /* ── 월별 모드: 완독일(date→startDate)로 X=1~12월 선형 매핑 ── */
-  function _constEffDate(b) {
-    const m = String((b && (b.date || b.startDate)) || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (!m) return null;
-    const mo = Math.max(1, Math.min(12, +m[2])), d = Math.max(1, Math.min(31, +m[3]));
-    return { y: +m[1], mo, d, s: `${m[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
-  }
-  function _constMonthX(mo, d, X0, X1) {
-    const t = (mo - 1) + (d - 1) / 31;
-    return X0 + (t / 12) * (X1 - X0);
-  }
-  /* 시간축 가이드: 하단 기준선(y=316) + 1·3·6·9·12월 미니 눈금 라벨 + 옅은 세로 점선 */
-  function _constAxisHTML() {
-    const X0 = 32, X1 = 328, YB = 316;
-    let grid = '';
-    for (let m = 2; m <= 12; m++) {
-      const gx = (X0 + ((m - 1) / 12) * (X1 - X0)).toFixed(1);
-      grid += `M${gx} 44 L${gx} ${YB} `;
-    }
-    let ticks = '';
-    [1, 3, 6, 9, 12].forEach(m => {
-      const tx = _constMonthX(m, 16, X0, X1).toFixed(1);
-      ticks += `<line class="const-axis-tick" x1="${tx}" y1="${YB}" x2="${tx}" y2="${YB + 3.6}"/>` +
-        `<text class="const-axis-lbl" x="${tx}" y="${YB + 13}" text-anchor="middle">${m}월</text>`;
-    });
-    return `<path class="const-axis-grid" d="${grid.trim()}"/>` +
-      `<line class="const-axis-base" x1="${X0}" y1="${YB}" x2="${X1}" y2="${YB}"/>` + ticks;
-  }
-  /* 월별 배치: X = 완독일 선형(32~328), Y = 별점 위계(5★·베스트·인생작 상단 / 4★ 중상단 / 3★ 이하·무별점 중하단)
-     + 시드 기반 미세 분산·최소 거리 확보(겹치면 Y로 밀어내고, 한 날짜에 여러 권이면 같은 날 안에서만 X를 살짝 펼친다 — 다른 날짜와의 시간 순서는 그대로).
-     완독일이 없으면 중앙~끝에 은은히. */
-  function _constMonthLayout(arr, groups, yr) {
-    const X0 = 32, X1 = 328;
-    const rng = _constRng(_constSeed('seorok-const-month|' + yr + '|' + arr.length + '|' + arr.map(b => b.id).join('|')));
-    const clusters = groups.map(g => ({ key: g.key, label: g.label, kind: g.kind, items: g.items }));
-    const BAND = {
-      five: { base: 82, span: 46, yMin: 48, yMax: 286 },
-      four: { base: 168, span: 36, yMin: 110, yMax: 286 },
-      small: { base: 248, span: 36, yMin: 150, yMax: 286 },
-    };
-    const order = arr.slice().sort((a, b) => {
-      const da = _constEffDate(a), db = _constEffDate(b);
-      return (da ? da.s : '9999-99-99').localeCompare(db ? db.s : '9999-99-99') || String(a.id).localeCompare(String(b.id));
-    });
-    const eds = order.map(b => _constEffDate(b));
-    const xByI = new Array(order.length).fill(null);
-    const dayIdx = new Map();
-    eds.forEach((e, i) => { if (!e) return; if (!dayIdx.has(e.s)) dayIdx.set(e.s, []); dayIdx.get(e.s).push(i); });
-    const anchors = [...new Set(eds.filter(Boolean).map(e => +_constMonthX(e.mo, e.d, X0, X1).toFixed(3)))].sort((a, b) => a - b);
-    [...dayIdx.keys()].sort().forEach(ds => {
-      const idxs = dayIdx.get(ds);
-      const e0 = eds[idxs[0]];
-      const xd = _constMonthX(e0.mo, e0.d, X0, X1);
-      if (idxs.length === 1) { xByI[idxs[0]] = xd; return; }
-      const ai = anchors.indexOf(+xd.toFixed(3));
-      const gp = ai <= 0 ? 30 : xd - anchors[ai - 1];
-      const gn = (ai < 0 || ai === anchors.length - 1) ? 30 : anchors[ai + 1] - xd;
-      const loX = Math.max(X0, xd - Math.min(12, gp * 0.42));
-      const hiX = Math.min(X1, xd + Math.min(12, gn * 0.42));
-      const n = idxs.length;
-      const slots = [];
-      for (let k = 0; k < n; k++) slots.push(loX + ((k + 0.5) / n) * (hiX - loX) - xd);
-      for (let k = n - 1; k > 0; k--) {
-        const j = Math.floor(rng() * (k + 1));
-        const tmp = slots[k]; slots[k] = slots[j]; slots[j] = tmp;
-      }
-      const jr = (hiX - loX) / 2;
-      idxs.forEach((i, k) => {
-        xByI[i] = Math.max(X0, Math.min(X1, xd + slots[k] + (rng() * 2 - 1) * jr / n * 0.4));
-      });
-    });
-    const seeds = order.map((b, i) => {
-      const meta = _constStarMeta(b);
-      const band = BAND[meta.tier] || BAND.small;
-      const y0 = Math.max(band.yMin, Math.min(band.yMax, band.base + (rng() * 2 - 1) * band.span / 2));
-      const x = xByI[i] != null ? xByI[i] : 196 + rng() * 104;
-      return { b, meta, band, x, y0 };
-    });
-    const sepOf = (a, b, s) => {
-      const ga = _constGeomOf(a), gb = _constGeomOf(b);
-      const pad = (a.tier === 'five' || b.tier === 'five') ? 24 : (a.tier === 'four' || b.tier === 'four') ? 20 : 15;
-      return Math.max(ga.R, 2.4) + Math.max(gb.R, 2.4) + pad * s;
-    };
-    const overlapCount = (ys, s) => {
-      let bad = 0;
-      for (let i = 0; i < seeds.length; i++) for (let j = i + 1; j < seeds.length; j++) {
-        const dx = Math.abs(seeds[i].x - seeds[j].x);
-        const need = sepOf(seeds[i].meta, seeds[j].meta, s);
-        if (dx >= need) continue;
-        const nd = Math.sqrt(need * need - dx * dx);
-        if (Math.abs(ys[i] - ys[j]) < nd - 0.01) bad++;
-      }
-      return bad;
-    };
-    const tryPlace = (s) => {
-      const ys = seeds.map(sd => sd.y0);
-      const n = seeds.length;
-      for (let it = 0; it < 400; it++) {
-        let moved = false;
-        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-          const A = seeds[i], B = seeds[j];
-          const dx = Math.abs(A.x - B.x);
-          const need = sepOf(A.meta, B.meta, s);
-          if (dx >= need) continue;
-          const nd = Math.sqrt(need * need - dx * dx);
-          const dy = ys[j] - ys[i], ady = Math.abs(dy);
-          if (ady >= nd - 0.001) continue;
-          const sign = dy === 0 ? ((_constSeed(A.b.id) & 1) ? 1 : -1) : (dy > 0 ? 1 : -1);
-          const push = (nd - ady) / 2 + 0.05;
-          ys[j] = Math.max(B.band.yMin, Math.min(B.band.yMax, ys[j] + sign * push));
-          ys[i] = Math.max(A.band.yMin, Math.min(A.band.yMax, ys[i] - sign * push));
-          moved = true;
-        }
-        if (!moved) break;
-      }
-      return { ys, bad: overlapCount(ys, s) };
-    };
-    let res = null;
-    const scales = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.3, 0.25];
-    for (const s of scales) { res = tryPlace(s); if (!res.bad) break; }
-    const pos = new Map();
-    seeds.forEach((sd, i) => pos.set(sd.b.id, { x: sd.x, y: res.ys[i] }));
-    return { clusters, pos };
-  }
-  /* 완독일 시간 순 궤적: 별을 부드러운 은빛 곡선 1줄(중점 2차 베지어)로 잇는다 — 튀어나옴 없이. 같은 날 책은 위→아래로 */
-  function _constTrailHTML(arr, pos) {
-    const dated = arr.filter(b => _constEffDate(b) && pos.get(b.id))
-      .slice().sort((a, b) => {
-        const da = _constEffDate(a), db = _constEffDate(b);
-        return da.s.localeCompare(db.s) || (pos.get(a.id).y - pos.get(b.id).y) || String(a.id).localeCompare(String(b.id));
-      });
-    const pts = dated.map(b => pos.get(b.id));
-    if (pts.length < 2) return '';
-    let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    for (let i = 1; i < pts.length - 1; i++) {
-      const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
-      d += ` Q${pts[i].x.toFixed(1)} ${pts[i].y.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`;
-    }
-    const pl = pts[pts.length - 1];
-    d += ` L${pl.x.toFixed(1)} ${pl.y.toFixed(1)}`;
-    return `<g class="const-trail-g" data-points="${pts.length}" data-edges="${pts.length - 1}">` +
-      `<path class="const-line const-trail" d="${d}"/>` +
-      `<path class="const-line-shim const-trail-shim" d="${d}" pathLength="100"/>` +
-      `</g>`;
-  }
-
   /* 별 배치: 같은 해 완독 목록 → 고른 간격의 별점(blue-noise) → 무리별로 가까운 별을 모아
      배치한다. 배치 서명(무리 구성)이 같으면 항상 같은 밤하늘이 나온다(전체·장르별은 같은 배치). */
   function _constLayout(arr, groups, yr) {
-    if (groups.length && groups.every(g => g.kind === 'month' || g.kind === 'none')) return _constMonthLayout(arr, groups, yr);
     const N = arr.length;
     const clusters = groups.map(g => ({ key: g.key, label: g.label, kind: g.kind, items: g.items }));
     const inGroup = new Set();
@@ -7406,8 +7233,7 @@
       inner += `<circle class="cs-core cs-tiny" r="${g.R.toFixed(2)}" fill="#EAF0FF"/>`;
       inner += `<circle class="cs-select" r="${(g.R + 7).toFixed(1)}" fill="none" stroke="#F7E9BC" stroke-width="1.05" opacity="0"/>`;
     }
-    const undated = !_constEffDate(m.b);
-    return `<g class="const-star tier-${m.tier}${m.special ? ' is-special' : ''}${undated ? ' is-undated' : ''}" data-bid="${esc(m.b.id)}" data-tier="${m.tier}" data-gkey="${esc(gkey || '')}" tabindex="0" role="button" aria-label="${esc(label)}" style="transform:translate(${x.toFixed(1)}px, ${y.toFixed(1)}px);--tw-dur:${dur.toFixed(2)}s;--tw-delay:${delay.toFixed(2)}s">${inner}</g>`;
+    return `<g class="const-star tier-${m.tier}${m.special ? ' is-special' : ''}" data-bid="${esc(m.b.id)}" data-tier="${m.tier}" data-gkey="${esc(gkey || '')}" tabindex="0" role="button" aria-label="${esc(label)}" style="transform:translate(${x.toFixed(1)}px, ${y.toFixed(1)}px);--tw-dur:${dur.toFixed(2)}s;--tw-delay:${delay.toFixed(2)}s">${inner}</g>`;
   }
 
   /* 먼 잔별(장식용, 결정적 PRNG): 56개 · 반지름 0.5~1.4 · 불투명도 0.18~0.55 */
@@ -7526,7 +7352,6 @@
       return _constStarHTML(m, i, yr, p.x, p.y, key0[m.b.id] || '');
     }).join('');
     const dust = _constDust(yr, count);
-    const axisHTML = _constAxisHTML();
     const prevFocus = document.activeElement;
     const rmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const reduced = !!(rmQuery && rmQuery.matches);
@@ -7555,7 +7380,6 @@
             </defs>
             <g class="const-nebula" aria-hidden="true"></g>
             <g class="const-dust" aria-hidden="true">${dust}</g>
-            <g class="const-axis" aria-hidden="true">${axisHTML}</g>
             <g class="const-lines" aria-hidden="true"></g>
             <g class="const-stars">${starHTML}</g>
             <g class="const-labels" aria-hidden="true"></g>
@@ -7566,7 +7390,6 @@
             <button type="button" class="const-chip" data-cmode="all" aria-pressed="true"><span>전체</span></button>
             <button type="button" class="const-chip" data-cmode="genre" aria-pressed="false"><span>장르별</span></button>
             <button type="button" class="const-chip" data-cmode="club" aria-pressed="false"><span>북클럽별</span></button>
-            <button type="button" class="const-chip" data-cmode="month" aria-pressed="false"><span>월별</span></button>
           </div>
           <div class="const-sheet-body" id="constSheetBody" aria-live="polite"><div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div></div>
         </div>
@@ -7603,13 +7426,7 @@
       sheetBody.innerHTML = hintHTML;
     };
 
-    function renderFx(clusters, pos, mode) {
-      if (mode === 'month') {
-        nebLayer.innerHTML = '';
-        linesLayer.innerHTML = _constTrailHTML(arr, pos);
-        labelsLayer.innerHTML = '';
-        return;
-      }
+    function renderFx(clusters, pos) {
       let neb = '';
       let ni = 0;
       clusters.forEach(c => {
@@ -7649,7 +7466,7 @@
       chips.forEach(ch => ch.setAttribute('aria-pressed', ch.dataset.cmode === nextMode ? 'true' : 'false'));
       const groups = _constBuildGroups(arr, nextMode);
       const legend = groups.length > 1
-        ? groups.map(g => `<span class="const-lg-i${(g.items.length >= 2 && g.kind !== 'month' && g.kind !== 'none') ? '' : ' is-solo'}${g.kind === 'club' ? ' is-club' : ''}">${esc(g.label)} <span class="const-lg-n">${g.items.length}</span></span>`).join('')
+        ? groups.map(g => `<span class="const-lg-i${g.items.length >= 2 ? '' : ' is-solo'}${g.kind === 'club' ? ' is-club' : ''}">${esc(g.label)} <span class="const-lg-n">${g.items.length}</span></span>`).join('')
         : '';
       legendEl.innerHTML = legend;
       const lay = _constLayout(arr, groups, yr);
@@ -7664,7 +7481,7 @@
         g.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
       });
       curClusters = lay.clusters;
-      const draw = () => renderFx(lay.clusters, lay.pos, nextMode);
+      const draw = () => renderFx(lay.clusters, lay.pos);
       if (instant || reduced) {
         draw();
         setLayerOpacity(1);
@@ -7678,7 +7495,7 @@
     function renderCard(s) {
       const b = s.b;
       const g = s.gkey ? curClusters.find(c => c.key === s.gkey && !c.hidden) : null;
-      const tag = b.yearBest ? '올해 베스트' : (b.favorite ? '인생작' : (g ? (g.kind === 'club' ? (g.label === '독서모임' ? '독서모임 도서' : g.label + ' 북클럽') : (g.kind === 'month' ? g.label + ' 완독' : (g.kind === 'none' ? '완독일 없음' : g.label))) : '내 서재'));
+      const tag = b.yearBest ? '올해 베스트' : (b.favorite ? '인생작' : (g ? (g.kind === 'club' ? (g.label === '독서모임' ? '독서모임 도서' : g.label + ' 북클럽') : g.label) : '내 서재'));
       const rate = s.rt
         ? `<span class="const-card-stars" aria-label="별점 ${s.rt}점">${'★'.repeat(s.rt)}<span class="off">${'☆'.repeat(5 - s.rt)}</span></span>`
         : `<span class="const-card-norate">별점 없음</span>`;
@@ -7727,20 +7544,9 @@
     chips.forEach(ch => { ch.addEventListener('click', () => { if (ch.dataset.cmode !== curMode) applyMode(ch.dataset.cmode, false); }); });
     ov.onclick = (e) => { if (e.target === ov) closeConstellation(); };
     ov.querySelector('#constClose').onclick = closeConstellation;
-    const pickMonthStar = (e) => {
-      if (curMode !== 'month') return null;
-      const r = svgEl.getBoundingClientRect();
-      if (!r.width || !r.height) return null;
-      const k = Math.min(r.width / 360, r.height / 360);
-      const ox = r.left + (r.width - 360 * k) / 2, oy = r.top + (r.height - 360 * k) / 2;
-      const px = (e.clientX - ox) / k, py = (e.clientY - oy) / k;
-      let best = null, bd = Infinity;
-      metas.forEach(m => { const d = Math.hypot(m.x - px, m.y - py); if (d < bd) { bd = d; best = m.b.id; } });
-      return bd <= 21 ? best : null;
-    };
     svgEl.addEventListener('click', (e) => {
       const g = e.target.closest ? e.target.closest('.const-star') : null;
-      if (g) { selectStar(pickMonthStar(e) || g.dataset.bid); return; }
+      if (g) { selectStar(g.dataset.bid); return; }
       if (selId != null) clearSel();
     });
     svgEl.addEventListener('keydown', (e) => {
