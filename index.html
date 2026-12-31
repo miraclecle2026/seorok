@@ -1782,6 +1782,192 @@
   .modal-close::after { inset: -6px; }
   .star-btn::after { left: -2.5px; right: -2.5px; top: -9px; bottom: -9px; }
   .plus-btn::after { inset: -6px; }
+
+  /* ── 전체 책장: 연도 요약 줄 별자리 아이콘 (은은한 shimmer) ── */
+  .year-shelf-head-row { display: flex; align-items: flex-start; gap: 4px; }
+  .year-shelf-head-row > .year-shelf-toggle { flex: 1 1 auto; width: auto; min-width: 0; }
+  .shelf-const-btn {
+    position: relative; flex: 0 0 auto; margin-top: 3px;
+    width: 30px; height: 30px; padding: 0; border: none; background: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-sub); cursor: pointer; border-radius: 50%;
+  }
+  .shelf-const-btn::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+  .shelf-const-btn svg { width: 26px; height: 26px; display: block; overflow: visible; }
+  .shelf-const-btn:active { transform: scale(0.93); opacity: 0.8; }
+  .shelf-const-btn:focus-visible { outline: 2px solid var(--line-mid); outline-offset: 1px; }
+  .shelf-const-btn .sc-line { fill: none; stroke: currentColor; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; opacity: 0.4; }
+  .shelf-const-btn .sc-shim { fill: none; stroke: #B0893F; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16 84; stroke-dashoffset: 16; opacity: 0; animation: scShimmer 5.8s ease-in-out infinite; }
+  :root[data-theme="dark"] .shelf-const-btn .sc-shim { stroke: #EAD79E; }
+  .shelf-const-btn .sc-dot { fill: currentColor; opacity: 0.62; animation: scTwinkle 5.8s ease-in-out infinite; }
+  .shelf-const-btn .sc-dot.d1 { animation-delay: 0s; }
+  .shelf-const-btn .sc-dot.d2 { animation-delay: -1.45s; }
+  .shelf-const-btn .sc-dot.d3 { animation-delay: -2.9s; }
+  .shelf-const-btn .sc-dot.d4 { animation-delay: -4.35s; }
+  @keyframes scShimmer {
+    0% { stroke-dashoffset: 16; opacity: 0; }
+    12% { opacity: 0.95; }
+    52% { opacity: 0.8; }
+    72% { stroke-dashoffset: -100; opacity: 0; }
+    100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  @keyframes scTwinkle {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 0.95; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shelf-const-btn .sc-shim { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; stroke: currentColor; opacity: 0.55; }
+    .shelf-const-btn .sc-dot { animation: none; opacity: 0.78; }
+  }
+
+  /* ── {연도} 완독 별자리 모달 v2: 밤하늘(성운·십자별·라벨·포커스) ── */
+  .const-backdrop {
+    position: fixed; inset: 0; z-index: 450; display: none; align-items: center; justify-content: center;
+    padding: max(14px, env(safe-area-inset-top, 0px)) 12px max(14px, env(safe-area-inset-bottom, 0px));
+    background: rgba(3, 6, 14, 0.68);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    overscroll-behavior: contain;
+  }
+  .const-backdrop.open { display: flex; }
+  .const-panel {
+    position: relative; width: 100%; max-width: 390px; height: min(88dvh, 680px);
+    display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 20px; color: #EEF1F8;
+    background:
+      radial-gradient(120% 68% at 20% 4%, rgba(74, 102, 170, 0.38) 0%, rgba(40, 58, 108, 0) 58%),
+      radial-gradient(110% 78% at 88% 92%, rgba(88, 72, 140, 0.26) 0%, rgba(30, 34, 70, 0) 62%),
+      linear-gradient(180deg, #16213F 0%, #111A33 46%, #0B1224 100%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(178, 196, 238, 0.13);
+    animation: popIn 0.18s ease-out;
+  }
+  .const-head { position: relative; z-index: 2; flex-shrink: 0; display: flex; align-items: flex-start; gap: 8px; padding: 18px 12px 4px 20px; }
+  .const-head-text { flex: 1; min-width: 0; }
+  .const-title { margin: 0; font-family: 'Hahmlet', var(--font-serif); font-size: 19px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.3; color: #F5F1E6; }
+  .const-sub { margin-top: 4px; font-size: 11.5px; line-height: 1.45; color: #D3DAEE; }
+  .const-legend { margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; font-size: 10.5px; line-height: 1.4; color: #C6CFE6; }
+  .const-lg-i { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .const-lg-i::before { content: ''; width: 12px; height: 1px; background: #C9D6F5; opacity: 0.55; }
+  .const-lg-i.is-club::before { background: #EAD6A4; opacity: 0.6; }
+  .const-lg-i.is-solo::before { width: 4px; height: 4px; border-radius: 50%; background: #EFE9D6; opacity: 0.8; }
+  .const-lg-i .const-lg-n { opacity: 0.85; }
+  .const-close {
+    position: relative; flex-shrink: 0; width: 34px; height: 34px; margin: -6px -2px 0 0; border: none; background: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 300; line-height: 1; color: #DDE3F2; border-radius: 50%; cursor: pointer;
+  }
+  .const-close::after { content: ''; position: absolute; inset: -5px; }
+  .const-close:active { opacity: 0.6; }
+  .const-close:focus-visible { outline: 2px solid rgba(210, 222, 250, 0.7); outline-offset: 0; }
+
+  .const-sky { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; }
+  .const-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .const-nebula, .const-dust, .const-lines, .const-labels { pointer-events: none; }
+  .const-nebula, .const-lines, .const-labels { transition: opacity 0.22s ease; }
+
+  /* 연결선: 장르 = 은빛, 북클럽 = 금빛 반투명 */
+  .const-group-lines { transition: opacity 0.3s ease; }
+  .const-line { fill: none; stroke: #C9D6F5; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; opacity: 0.34; transition: opacity 0.3s ease, stroke-width 0.3s ease; }
+  .const-line.is-club { stroke: #EAD6A4; opacity: 0.44; }
+  .const-line-shim { fill: none; stroke: #FFFFFF; stroke-width: 1.05; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 93; stroke-dashoffset: 7; opacity: 0; animation: constLineShim 9.5s ease-in-out infinite; }
+  @keyframes constLineShim {
+    0% { stroke-dashoffset: 7; opacity: 0; }
+    12% { opacity: 0.4; }
+    48% { opacity: 0.3; }
+    64% { stroke-dashoffset: -100; opacity: 0; }
+    100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  .const-group-lines.is-dim { opacity: 0.24; }
+  .const-group-lines.is-focus .const-line { opacity: 0.86; stroke-width: 1.45; }
+  .const-group-lines.is-focus .const-line.is-club { opacity: 0.92; stroke-width: 1.5; }
+  .const-group-lines.is-focus .const-line-shim { opacity: 0.5; animation-duration: 6.5s; }
+
+  /* 별: 별빛 위계 (5점·베스트·인생작 = 금빛 십자별 / 4점 = 미니 십자별 / 3점 이하 = 잔별) */
+  .const-star { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: transform 0.55s cubic-bezier(0.22, 0.7, 0.25, 1), opacity 0.3s ease; }
+  .const-star.is-dim { opacity: 0.24; }
+  .const-star .cs-core { animation: constStarTwinkle var(--tw-dur, 5.4s) ease-in-out infinite; animation-delay: var(--tw-delay, 0s); transform-box: fill-box; transform-origin: center; }
+  .const-star .cs-halo { opacity: var(--halo-max, 0.72); animation: constStarShimmer calc(var(--tw-dur, 5.4s) * 1.25) ease-in-out infinite; animation-delay: var(--tw-delay, 0s); }
+  .const-star .cs-glow { transition: opacity 0.3s ease; }
+  .const-star.is-neighbor .cs-glow { opacity: 1; }
+  .const-star.is-neighbor .cs-halo { --halo-max: 0.95; }
+  @keyframes constStarTwinkle {
+    0%, 100% { opacity: 0.72; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.04); }
+  }
+  @keyframes constStarShimmer {
+    0%, 100% { opacity: calc(var(--halo-max, 0.72) * 0.55); }
+    50% { opacity: var(--halo-max, 0.72); }
+  }
+  .const-star:active .cs-core { opacity: 1; }
+  .const-star:focus-visible .cs-select { opacity: 0.75; stroke-dasharray: 2 2.4; }
+  .const-star.selected .cs-select { opacity: 0.95; }
+  .const-star.selected { opacity: 1; }
+
+  /* 별자리 이름 라벨 */
+  .const-label {
+    font-family: 'Hahmlet', 'Noto Serif KR', Georgia, serif; font-size: 10.6px; font-weight: 500; letter-spacing: 0.05em;
+    fill: #C7D2EA; opacity: 0.92; transition: opacity 0.3s ease, fill 0.3s ease;
+  }
+  .const-label.is-club { fill: #E2CFA0; }
+  .const-label.is-dim { opacity: 0.24; }
+  .const-label.is-focus { opacity: 1; fill: #F6E8C2; }
+
+  /* 하단 시트: 필터 칩 + 안내/책 카드 */
+  .const-sheet {
+    position: relative; z-index: 2; flex-shrink: 0;
+    display: flex; flex-direction: column;
+    padding: 5px 18px 12px;
+    background: linear-gradient(180deg, rgba(10, 16, 38, 0.10) 0%, rgba(5, 8, 20, 0.82) 100%);
+    border-top: 1px solid rgba(170, 190, 240, 0.13);
+  }
+  .const-filters { display: flex; justify-content: center; align-items: center; gap: 2px; height: 44px; }
+  .const-chip {
+    position: relative; height: 44px; min-width: 58px; padding: 0 6px; border: none; background: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+  }
+  .const-chip span {
+    display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 13px; border-radius: 999px;
+    border: 1px solid rgba(190, 206, 240, 0.22); background: rgba(255, 255, 255, 0.035);
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: #C5CFE6;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+  }
+  .const-chip[aria-pressed="true"] span { background: rgba(233, 212, 160, 0.16); border-color: rgba(233, 212, 160, 0.55); color: #F3E6C0; }
+  .const-chip:active span { transform: scale(0.95); }
+  .const-chip:focus-visible { outline: none; }
+  .const-chip:focus-visible span { outline: 2px solid rgba(210, 222, 250, 0.7); outline-offset: 1px; }
+  .const-sheet-body { height: 122px; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .const-hint { text-align: center; font-size: 12.5px; line-height: 1.6; color: #A9B4CE; }
+
+  .const-card { display: flex; align-items: center; gap: 12px; min-width: 0; max-height: 122px; overflow: hidden; animation: constCardIn 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes constCardIn {
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: none; }
+  }
+  .const-card-cover { flex: 0 0 auto; width: 46px; height: 68px; border-radius: 3px; overflow: hidden; background: #1B2545; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.10); }
+  .const-card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .const-card-cover-fb { width: 100%; height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 5px 4px; text-align: center; font-family: 'Hahmlet', var(--font-serif); font-size: 8px; font-weight: 600; line-height: 1.25; word-break: keep-all; overflow: hidden; }
+  .const-card-body { flex: 1 1 auto; min-width: 0; }
+  .const-card-tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; line-height: 1.3; color: #C9B587; }
+  .const-card-title { margin-top: 2px; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.28; color: #F7F4EA; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .const-card-author { margin-top: 1px; font-size: 11.5px; line-height: 1.4; color: #B3BDD6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .const-card-meta { margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.4; color: #C7CFE3; }
+  .const-card-stars { color: #EBCB78; letter-spacing: 1.4px; font-size: 12px; }
+  .const-card-stars .off { opacity: 0.5; }
+  .const-card-norate { color: #A9B4CE; }
+  .const-card-sep { opacity: 0.55; }
+  .const-card-oneline { margin-top: 4px; font-family: 'Hahmlet', var(--font-serif); font-size: 11.5px; line-height: 1.5; color: #DCE2F0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .const-panel { animation: none; }
+    .const-nebula, .const-lines, .const-labels { transition: none; }
+    .const-line-shim { animation: none; opacity: 0; }
+    .const-group-lines { transition: none; }
+    .const-star { transition: none; }
+    .const-star .cs-core { animation: none; opacity: 1; transform: none; }
+    .const-star .cs-halo { animation: none; opacity: var(--halo-max, 0.72); }
+    .const-label { transition: none; }
+    .const-chip span { transition: none; }
+    .const-card { animation: none; }
+  }
 </style>
 <style id="src-css">:root{--src:"srw-dc8a6bd841dcc42c";}</style>
 </head>
@@ -1977,6 +2163,8 @@
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
 </div>
+
+<div class="const-backdrop" id="constOverlay" role="dialog" aria-modal="true" aria-labelledby="constTitle"></div>
 
 <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none">
 <input type="file" id="importMergeInput" accept=".json,.csv,.tsv,text/csv,text/tab-separated-values,application/json" style="display:none">
@@ -3778,14 +3966,20 @@
           return `<button type="button" class="spine${isLatinSpine ? ' is-latin' : ''}${tc}${isLifted(b) ? ' lifted' : ''}" data-book-id="${esc(b.id)}" style="width:${w}px;height:${h}px;padding:${spPad};background:${esc(b.color)};color:${fg};position:relative;"><span class="spine-title" data-base-fs="${tFs}" style="font-size:${tFs};max-width:100%;white-space:nowrap;">${esc(b.title)}</span><span class="spine-author" data-base-fs="${aFs}" style="font-size:${aFs};max-width:100%;white-space:nowrap;">${esc(authorOnly(b.author))}</span><span class="spine-seal" aria-hidden="true" style="width:${slW}px;height:${slH}px;font-size:${slFs}px;"><span>書</span><span>錄</span></span>${badge}</button>`;
         }).join('');
         const headHTML = isCurrentYr
-          ? `<div class="year-shelf-toggle" style="cursor:default;">
-            <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></div>
-            <div class="ys-row2">${metaParts.join(' · ')}</div>
+          ? `<div class="year-shelf-head-row">
+            <div class="year-shelf-toggle" style="cursor:default;">
+              <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span></div>
+              <div class="ys-row2">${metaParts.join(' · ')}</div>
+            </div>
+            ${shelfConstBtnHTML(y)}
           </div>`
-          : `<button type="button" class="year-shelf-toggle" data-toggle-yr="${y}" aria-expanded="${isOpen ? 'true' : 'false'}">
-            <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:500;">${isOpen ? '접기 ▴' : '펼치기 ▾'}</span></div>
-            <div class="ys-row2">${metaParts.join(' · ')}</div>
-          </button>`;
+          : `<div class="year-shelf-head-row">
+            <div class="year-shelf-toggle" role="button" tabindex="0" data-toggle-yr="${y}" aria-expanded="${isOpen ? 'true' : 'false'}">
+              <div class="ys-row1">${y} <span style="font-size:13px;font-weight:600;color:var(--text-sub);">${arr.length}권${goalLabel}</span><span style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:500;">${isOpen ? '접기 ▴' : '펼치기 ▾'}</span></div>
+              <div class="ys-row2">${metaParts.join(' · ')}</div>
+            </div>
+            ${shelfConstBtnHTML(y)}
+          </div>`;
         return `<div class="year-shelf-block">
           ${headHTML}
           ${isOpen ? `
@@ -3880,12 +4074,17 @@
         });
       }
       box.querySelectorAll('[data-toggle-yr]').forEach(btn => {
-        btn.onclick = () => {
+        const toggleYr = () => {
           const yr = btn.dataset.toggleYr;
           if (window._expandedShelfYears.has(yr)) window._expandedShelfYears.delete(yr);
           else window._expandedShelfYears.add(yr);
           renderTower();
         };
+        btn.onclick = toggleYr;
+        btn.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleYr(); } };
+      });
+      box.querySelectorAll('[data-const-yr]').forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); openConstellation(btn.dataset.constYr); };
       });
       box.querySelectorAll('[data-jump-yr]').forEach(btn => {
         btn.onclick = (e) => {
@@ -6831,6 +7030,548 @@
     if (document.fonts && document.fonts.ready) { try { document.fonts.ready.then(set).catch(() => {}); } catch (e) {} }
     if (window.ResizeObserver) { try { new ResizeObserver(set).observe(tb); } catch (e) {} }
   })();
+
+  /* ── 완독 별자리 지도 v2: 전체 책장 연도 요약 줄 별자리 아이콘 → 밤하늘 모달 ── */
+  let _constReturnFocus = null;
+
+  function shelfConstBtnHTML(y) {
+    const yy = esc(String(y));
+    const pts = 'M3.6 16.6 L8.2 8.8 L13.9 12.4 L20.2 5.4';
+    return `<button type="button" class="shelf-const-btn" data-const-yr="${yy}" aria-label="${yy}년 완독 별자리 보기" title="완독 별자리">` +
+      `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">` +
+      `<path class="sc-line" d="${pts}"/>` +
+      `<path class="sc-shim" d="${pts}" pathLength="100"/>` +
+      `<circle class="sc-dot d1" cx="3.6" cy="16.6" r="1.55"/><circle class="sc-dot d2" cx="8.2" cy="8.8" r="1.9"/>` +
+      `<circle class="sc-dot d3" cx="13.9" cy="12.4" r="1.65"/><circle class="sc-dot d4" cx="20.2" cy="5.4" r="2.05"/>` +
+      `</svg></button>`;
+  }
+
+  function _constSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function _constRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function _constDateLabel(d) {
+    const m = String(d || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    return m ? `${m[1]}. ${Number(m[2])}. ${Number(m[3])}.` : String(d || '');
+  }
+
+  /* ── 묶음 기준: 전체 = 북클럽(이름 있는 모임) 우선 + 장르 보조 / 장르별 = 장르만 / 북클럽별 = 북클럽(모임)만 ── */
+  function _constGenreOf(b) {
+    const g = String(b.genre || '').split(/[,·/]/)[0].trim();
+    return g ? { key: 'genre:' + g, label: g, kind: 'genre' } : { key: 'genre:기타', label: '기타', kind: 'genre' };
+  }
+  function _constNamedClubOf(b) {
+    const club = b.isBookClub ? String(b.clubName || '').trim() : '';
+    return club ? { key: 'club:' + club, label: club, kind: 'club' } : null;
+  }
+  function _constClubOf(b) {
+    if (!b.isBookClub) return null;
+    const name = String(b.clubName || '').trim() || '독서모임';
+    return { key: 'club:' + name, label: name, kind: 'club' };
+  }
+  function _constInfoOf(b, mode) {
+    if (mode === 'genre') return _constGenreOf(b);
+    if (mode === 'club') return _constClubOf(b);
+    return _constNamedClubOf(b) || _constGenreOf(b);
+  }
+  function _constBuildGroups(arr, mode) {
+    const gmap = new Map();
+    arr.forEach(b => {
+      const info = _constInfoOf(b, mode);
+      if (!info) return;
+      if (!gmap.has(info.key)) gmap.set(info.key, { key: info.key, label: info.label, kind: info.kind, items: [] });
+      gmap.get(info.key).items.push(b);
+    });
+    return [...gmap.values()].sort((a, b) => b.items.length - a.items.length);
+  }
+
+  function _constCrossPath(R) {
+    const n = v => String(+v.toFixed(2));
+    const c = R * 0.09;
+    return `M0 ${n(-R)} C0 ${n(-c)} ${n(c)} 0 ${n(R)} 0 C${n(c)} 0 0 ${n(c)} 0 ${n(R)} C0 ${n(c)} ${n(-c)} 0 ${n(-R)} 0 C${n(-c)} 0 0 ${n(-c)} 0 ${n(-R)} Z`;
+  }
+  function _constStarMeta(b) {
+    const rt = Math.max(0, Math.min(5, Number(b.rating) || 0));
+    const special = !!(b.yearBest || b.favorite);
+    const tier = (special || rt >= 5) ? 'five' : (rt === 4 ? 'four' : 'small');
+    return { rt, special, tier };
+  }
+  function _constGeomOf(m) {
+    if (m.tier === 'five') { const R = m.special ? 11.2 : 9.0; return { R, haloR: R * 3.4, glowR: R * 2.0 }; }
+    if (m.tier === 'four') { const R = 6.4; return { R, haloR: R * 3.0, glowR: R * 2.4 }; }
+    const R = 1.7 + m.rt * 0.4; return { R, haloR: 0, glowR: R * 3.6 };
+  }
+  function _constVisRadius(m) { const g = _constGeomOf(m); return Math.max(21, g.haloR) + 2.5; }
+
+  /* 최소 신장 트리(프림) — 무리 별들을 가장 가까운 이웃끼리 이어 별자리 선을 만든다 */
+  function _constMstEdges(pts) {
+    const n = pts.length;
+    if (n < 2) return [];
+    const used = new Array(n).fill(false);
+    used[0] = true;
+    const edges = [];
+    for (let k = 1; k < n; k++) {
+      let best = null;
+      for (let i = 0; i < n; i++) {
+        if (!used[i]) continue;
+        for (let j = 0; j < n; j++) {
+          if (used[j]) continue;
+          const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+          if (!best || d < best.d) best = { i, j, d };
+        }
+      }
+      if (!best) break;
+      used[best.j] = true;
+      edges.push(best);
+    }
+    return edges;
+  }
+
+  /* 별 배치: 같은 해 완독 목록 → 고른 간격의 별점(blue-noise) → 무리별로 가까운 별을 모아
+     배치한다. 배치 서명(무리 구성)이 같으면 항상 같은 밤하늘이 나온다(전체·장르별은 같은 배치). */
+  function _constLayout(arr, groups, yr) {
+    const N = arr.length;
+    const clusters = groups.map(g => ({ key: g.key, label: g.label, kind: g.kind, items: g.items }));
+    const inGroup = new Set();
+    clusters.forEach(c => c.items.forEach(b => inGroup.add(b.id)));
+    arr.forEach(b => { if (!inGroup.has(b.id)) clusters.push({ key: 'solo:' + b.id, label: '', kind: 'none', items: [b], hidden: true }); });
+    const sig = clusters.map(c => c.items.map(b => b.id).join(',')).join(';');
+    const rng = _constRng(_constSeed('seorok-const|' + yr + '|' + N + '|' + arr.map(b => b.id).join('|') + '|' + sig));
+    const X0 = 34, X1 = 326, Y0 = 38, Y1 = 312;
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      let best = null, bestD = -1;
+      const K = pts.length ? 44 : 1;
+      for (let k = 0; k < K; k++) {
+        const p = { x: X0 + rng() * (X1 - X0), y: Y0 + rng() * (Y1 - Y0), bid: null };
+        let d = Infinity;
+        for (const q of pts) { const dd = Math.hypot(p.x - q.x, p.y - q.y); if (dd < d) d = dd; }
+        if (d > bestD) { bestD = d; best = p; }
+      }
+      pts.push(best);
+    }
+    const taken = new Set();
+    const free = () => pts.filter(p => !taken.has(p));
+    clusters.forEach((c, gi) => {
+      const pool = free();
+      if (!pool.length) { c.pts = []; return; }
+      let seedPt = pool[0];
+      if (gi === 0) {
+        const tx = X0 + rng() * (X1 - X0), ty = Y0 + rng() * (Y1 - Y0);
+        let bd = Infinity;
+        pool.forEach(p => { const d = Math.hypot(p.x - tx, p.y - ty); if (d < bd) { bd = d; seedPt = p; } });
+      } else {
+        let bd = -1;
+        pool.forEach(p => {
+          let m = Infinity;
+          taken.forEach(q => { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < m) m = d; });
+          if (m > bd) { bd = m; seedPt = p; }
+        });
+      }
+      const chosen = [seedPt];
+      seedPt.bid = c.items[0].id; taken.add(seedPt);
+      while (chosen.length < c.items.length) {
+        const left = free();
+        if (!left.length) break;
+        const cx = chosen.reduce((s, p) => s + p.x, 0) / chosen.length;
+        const cy = chosen.reduce((s, p) => s + p.y, 0) / chosen.length;
+        let best = null, bs = Infinity;
+        left.forEach(p => {
+          const dc = Math.hypot(p.x - cx, p.y - cy);
+          let dn = Infinity;
+          chosen.forEach(ch => { const d = Math.hypot(p.x - ch.x, p.y - ch.y); if (d < dn) dn = d; });
+          const sc = dc * 0.55 + dn * 0.45 + rng() * 9;
+          if (sc < bs) { bs = sc; best = p; }
+        });
+        best.bid = c.items[chosen.length].id; taken.add(best); chosen.push(best);
+      }
+      c.pts = chosen;
+    });
+    const pos = new Map();
+    clusters.forEach(c => { c.items.forEach((b, i) => { const p = c.pts[i]; if (p) pos.set(b.id, { x: p.x, y: p.y }); }); });
+    return { clusters, pos };
+  }
+
+  /* 별 빛 조각: 별점 5점·베스트·인생작 = 금빛 4각 십자별(+고리), 4점 = 미니 십자별, 3점 이하 = 잔별 */
+  function _constStarHTML(m, i, yr, x, y, gkey) {
+    const rt = m.rt;
+    const label = `${m.b.title} · ${rt ? '별점 ' + rt + '점' : '별점 없음'}${m.b.yearBest ? ' · 올해 베스트' : (m.b.favorite ? ' · 인생작' : '')}`;
+    const h = _constSeed(m.b.id + '|' + yr);
+    const frac = (h % 997) / 997;
+    const dur = 4.6 + frac * 2.2;
+    const delay = -(((i * 1.293) + frac * 3.1) % dur);
+    const g = _constGeomOf(m);
+    let inner = `<circle class="cs-hit" r="21" fill="transparent"/>`;
+    if (m.tier === 'five') {
+      inner += `<circle class="cs-halo" r="${g.haloR.toFixed(1)}" fill="url(#constHaloGold)" style="--halo-max:${m.special ? 0.98 : 0.72}"/>`;
+      inner += `<circle class="cs-glow" r="${g.glowR.toFixed(1)}" fill="url(#constGlowGrad)" opacity="${m.special ? 0.85 : 0.66}"/>`;
+      if (m.special) inner += `<circle class="cs-ring" r="${(g.R + 4.6).toFixed(1)}" fill="none" stroke="#F1DFB0" stroke-width="0.75" opacity="0.72"/>`;
+      inner += `<path class="cs-core cs-cross" d="${_constCrossPath(g.R)}" fill="url(#constGoldCore)"/>`;
+      inner += `<circle class="cs-select" r="${(g.R + 7.4).toFixed(1)}" fill="none" stroke="#F7E9BC" stroke-width="1.05" opacity="0"/>`;
+    } else if (m.tier === 'four') {
+      inner += `<circle class="cs-halo" r="${g.haloR.toFixed(1)}" fill="url(#constHaloWhite)" style="--halo-max:0.55"/>`;
+      inner += `<circle class="cs-glow" r="${g.glowR.toFixed(1)}" fill="url(#constGlowWhite)" opacity="0.5"/>`;
+      inner += `<path class="cs-core cs-cross is-mini" d="${_constCrossPath(g.R)}" fill="url(#constWhiteCore)"/>`;
+      inner += `<circle class="cs-select" r="${(g.R + 7).toFixed(1)}" fill="none" stroke="#F7E9BC" stroke-width="1.05" opacity="0"/>`;
+    } else {
+      inner += `<circle class="cs-glow" r="${g.glowR.toFixed(1)}" fill="url(#constGlowWhite)" opacity="${(0.35 + rt * 0.1).toFixed(2)}"/>`;
+      inner += `<circle class="cs-core cs-tiny" r="${g.R.toFixed(2)}" fill="#EAF0FF"/>`;
+      inner += `<circle class="cs-select" r="${(g.R + 7).toFixed(1)}" fill="none" stroke="#F7E9BC" stroke-width="1.05" opacity="0"/>`;
+    }
+    return `<g class="const-star tier-${m.tier}${m.special ? ' is-special' : ''}" data-bid="${esc(m.b.id)}" data-tier="${m.tier}" data-gkey="${esc(gkey || '')}" tabindex="0" role="button" aria-label="${esc(label)}" style="transform:translate(${x.toFixed(1)}px, ${y.toFixed(1)}px);--tw-dur:${dur.toFixed(2)}s;--tw-delay:${delay.toFixed(2)}s">${inner}</g>`;
+  }
+
+  /* 먼 잔별(장식용, 결정적 PRNG): 56개 · 반지름 0.5~1.4 · 불투명도 0.18~0.55 */
+  function _constDust(yr, N) {
+    const rng = _constRng(_constSeed('seorok-const-dust|' + yr + '|' + N));
+    let out = '';
+    const COUNT = 56;
+    for (let i = 0; i < COUNT; i++) {
+      const cx = (6 + rng() * 348).toFixed(1);
+      const cy = (6 + rng() * 348).toFixed(1);
+      const r = (0.5 + rng() * 0.9).toFixed(2);
+      const op = (0.18 + rng() * 0.37).toFixed(2);
+      out += `<circle class="const-far" cx="${cx}" cy="${cy}" r="${r}" fill="#DCE6FF" opacity="${op}"/>`;
+    }
+    return out;
+  }
+
+  /* 별자리 이름 라벨 배치: 별(후광·히트박스 포함)과 이미 놓인 라벨을 피해 겹침 0이 되는 자리를 고른다 */
+  function _constPlaceLabels(labelsLayer, clusters, pos, visR) {
+    labelsLayer.innerHTML = '';
+    const placed = [];
+    const starList = [];
+    pos.forEach((p, bid) => starList.push({ bid, x: p.x, y: p.y, r: visR.get(bid) || 23.5 }));
+    const info = [];
+    clusters.forEach(c => {
+      if (c.hidden || !c.label || !c.items.length) return;
+      const pts = c.items.map(b => pos.get(b.id)).filter(Boolean);
+      if (!pts.length) return;
+      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('class', 'const-label is-' + c.kind);
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('dominant-baseline', 'central');
+      t.setAttribute('data-gkey', c.key);
+      t.setAttribute('data-kind', c.kind);
+      t.setAttribute('x', '0'); t.setAttribute('y', '0');
+      t.textContent = c.label;
+      labelsLayer.appendChild(t);
+      let w = c.label.length * 7.2, h = 13;
+      try { const bb = t.getBBox(); if (bb.width > 0 && bb.height > 0) { w = bb.width; h = bb.height; } } catch (e) {}
+      const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+      const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+      const cands = [];
+      [18, 28, 40, 54, 70].forEach(rad => {
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2 - Math.PI / 2;
+          cands.push({ x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad });
+        }
+      });
+      cands.push({ x: (minX + maxX) / 2, y: minY - 12 - h / 2 });
+      cands.push({ x: (minX + maxX) / 2, y: maxY + 12 + h / 2 });
+      cands.push({ x: minX - 10 - w / 2, y: cy });
+      cands.push({ x: maxX + 10 + w / 2, y: cy });
+      cands.push({ x: minX - 8 - w / 2, y: minY - 6 - h / 2 });
+      cands.push({ x: maxX + 8 + w / 2, y: maxY + 6 + h / 2 });
+      pts.forEach(p => {
+        const rr = (visR.get(c.items[pts.indexOf(p)].id) || 23.5) + 11;
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          cands.push({ x: p.x + Math.cos(a) * (rr + w * 0.18), y: p.y + Math.sin(a) * rr });
+        }
+      });
+      let best = null;
+      cands.forEach(cd => {
+        const box = { l: cd.x - w / 2, r: cd.x + w / 2, t: cd.y - h / 2, b: cd.y + h / 2 };
+        let pen = 0;
+        const m = 5;
+        if (box.l < m) pen += (m - box.l) * 500;
+        if (box.r > 360 - m) pen += (box.r - (360 - m)) * 500;
+        if (box.t < m) pen += (m - box.t) * 500;
+        if (box.b > 360 - m) pen += (box.b - (360 - m)) * 500;
+        starList.forEach(s => {
+          const nx = Math.max(box.l, Math.min(box.r, s.x));
+          const ny = Math.max(box.t, Math.min(box.b, s.y));
+          const d = Math.hypot(s.x - nx, s.y - ny);
+          if (d < s.r + 1.5) pen += (s.r + 1.5 - d) * 800;
+        });
+        placed.forEach(q => {
+          const ow = Math.min(box.r, q.r) - Math.max(box.l, q.l);
+          const oh = Math.min(box.b, q.b) - Math.max(box.t, q.t);
+          if (ow > -5 && oh > -5) pen += (Math.max(0, ow) + 5) * (Math.max(0, oh) + 5) * 400 + 900;
+        });
+        pen += Math.hypot(cd.x - cx, cd.y - cy) * 0.5;
+        if (!best || pen < best.pen) best = { pen, x: cd.x, y: cd.y, box };
+      });
+      t.setAttribute('x', best.x.toFixed(1));
+      t.setAttribute('y', best.y.toFixed(1));
+      placed.push({ ...best.box, gkey: c.key });
+      info.push({ gkey: c.key, label: c.label, kind: c.kind, pen: +best.pen.toFixed(1), x: +best.x.toFixed(1), y: +best.y.toFixed(1), w: +w.toFixed(1), h: +h.toFixed(1) });
+    });
+    return info;
+  }
+
+  function openConstellation(year) {
+    const yr = String(year);
+    const curYr = String(new Date().getFullYear());
+    const arr = books.filter(b => b.status === 'done' && String(String(b.date || '').slice(0, 4) || curYr) === yr)
+      .slice().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || String(a.title || '').localeCompare(String(b.title || '')));
+    if (!arr.length) { showToast(`${yr}년에 완독한 책이 아직 없어요.`); return; }
+    let ov = document.getElementById('constOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'constOverlay'; ov.className = 'const-backdrop';
+      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'constTitle');
+      document.body.appendChild(ov);
+    }
+    const count = arr.length;
+    const metas = arr.map(b => Object.assign({ b }, _constStarMeta(b)));
+    const groups0 = _constBuildGroups(arr, 'all');
+    const lay0 = _constLayout(arr, groups0, yr);
+    const key0 = {};
+    lay0.clusters.forEach(c => c.items.forEach(b => { key0[b.id] = c.hidden ? null : c.key; }));
+    const starHTML = metas.map((m, i) => {
+      const p = lay0.pos.get(m.b.id);
+      return _constStarHTML(m, i, yr, p.x, p.y, key0[m.b.id] || '');
+    }).join('');
+    const dust = _constDust(yr, count);
+    const prevFocus = document.activeElement;
+    const rmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const reduced = !!(rmQuery && rmQuery.matches);
+
+    ov.innerHTML = `<div class="const-panel" role="document" data-cmode="all">
+        <div class="const-head">
+          <div class="const-head-text">
+            <h2 class="const-title" id="constTitle">${esc(yr)} 완독 별자리</h2>
+            <div class="const-sub">${count}권의 완독이 별이 되었어요</div>
+            <div class="const-legend" aria-label="별자리 묶음"></div>
+          </div>
+          <button type="button" class="const-close" id="constClose" aria-label="닫기">×</button>
+        </div>
+        <div class="const-sky">
+          <svg class="const-svg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet" role="group" aria-label="${esc(yr)}년 완독 별자리, 완독 ${count}권">
+            <defs>
+              <radialGradient id="constGlowGrad"><stop offset="0%" stop-color="#FFF6E0" stop-opacity="0.85"/><stop offset="40%" stop-color="#F7E6BE" stop-opacity="0.36"/><stop offset="100%" stop-color="#F7E6BE" stop-opacity="0"/></radialGradient>
+              <radialGradient id="constGlowWhite"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.8"/><stop offset="38%" stop-color="#E9EFFF" stop-opacity="0.34"/><stop offset="100%" stop-color="#E9EFFF" stop-opacity="0"/></radialGradient>
+              <radialGradient id="constHaloGold"><stop offset="0%" stop-color="#F7DC94" stop-opacity="0.62"/><stop offset="42%" stop-color="#E4C275" stop-opacity="0.26"/><stop offset="100%" stop-color="#E4C275" stop-opacity="0"/></radialGradient>
+              <radialGradient id="constHaloWhite"><stop offset="0%" stop-color="#E6EDFF" stop-opacity="0.5"/><stop offset="45%" stop-color="#C9D6F5" stop-opacity="0.2"/><stop offset="100%" stop-color="#C9D6F5" stop-opacity="0"/></radialGradient>
+              <radialGradient id="constGoldCore"><stop offset="0%" stop-color="#FFF4D6"/><stop offset="46%" stop-color="#F6D583"/><stop offset="100%" stop-color="#D9A548"/></radialGradient>
+              <radialGradient id="constWhiteCore"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="60%" stop-color="#E9EFFF"/><stop offset="100%" stop-color="#C3CEEA"/></radialGradient>
+              <radialGradient id="constNebIndigo"><stop offset="0%" stop-color="#6C8BE8" stop-opacity="1"/><stop offset="46%" stop-color="#4C63B0" stop-opacity="0.55"/><stop offset="100%" stop-color="#2E3D74" stop-opacity="0"/></radialGradient>
+              <radialGradient id="constNebGold"><stop offset="0%" stop-color="#E3C27C" stop-opacity="1"/><stop offset="46%" stop-color="#B08D4E" stop-opacity="0.5"/><stop offset="100%" stop-color="#7A5E2F" stop-opacity="0"/></radialGradient>
+              <radialGradient id="constNebSilver"><stop offset="0%" stop-color="#B9C9F2" stop-opacity="1"/><stop offset="46%" stop-color="#7E90C2" stop-opacity="0.5"/><stop offset="100%" stop-color="#4A5880" stop-opacity="0"/></radialGradient>
+            </defs>
+            <g class="const-nebula" aria-hidden="true"></g>
+            <g class="const-dust" aria-hidden="true">${dust}</g>
+            <g class="const-lines" aria-hidden="true"></g>
+            <g class="const-stars">${starHTML}</g>
+            <g class="const-labels" aria-hidden="true"></g>
+          </svg>
+        </div>
+        <div class="const-sheet" id="constSheet">
+          <div class="const-filters" role="group" aria-label="별자리 기준">
+            <button type="button" class="const-chip" data-cmode="all" aria-pressed="true"><span>전체</span></button>
+            <button type="button" class="const-chip" data-cmode="genre" aria-pressed="false"><span>장르별</span></button>
+            <button type="button" class="const-chip" data-cmode="club" aria-pressed="false"><span>북클럽별</span></button>
+          </div>
+          <div class="const-sheet-body" id="constSheetBody" aria-live="polite"><div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div></div>
+        </div>
+      </div>`;
+
+    const panel = ov.querySelector('.const-panel');
+    const svgEl = ov.querySelector('.const-svg');
+    const sheetBody = ov.querySelector('#constSheetBody');
+    const nebLayer = ov.querySelector('.const-nebula');
+    const linesLayer = ov.querySelector('.const-lines');
+    const labelsLayer = ov.querySelector('.const-labels');
+    const legendEl = ov.querySelector('.const-legend');
+    const chips = [...ov.querySelectorAll('.const-chip')];
+    const starEls = new Map([...ov.querySelectorAll('.const-star')].map(g => [g.dataset.bid, g]));
+    const hintHTML = `<div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div>`;
+    const visR = new Map(metas.map(m => [m.b.id, _constVisRadius(m)]));
+
+    let curMode = 'all';
+    let selId = null;
+    let curClusters = lay0.clusters;
+    let timers = [];
+    const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+    const setLayerOpacity = (v) => { [nebLayer, linesLayer, labelsLayer].forEach(l => { l.style.opacity = v; }); };
+
+    const resetSelection = () => {
+      selId = null;
+      svgEl.querySelectorAll('.const-star.is-dim, .const-star.is-neighbor, .const-star.selected').forEach(el => el.classList.remove('is-dim', 'is-neighbor', 'selected'));
+      linesLayer.querySelectorAll('.is-dim, .is-focus').forEach(el => el.classList.remove('is-dim', 'is-focus'));
+      labelsLayer.querySelectorAll('.is-dim, .is-focus').forEach(el => el.classList.remove('is-dim', 'is-focus'));
+    };
+    const clearSel = () => {
+      if (selId == null) return;
+      resetSelection();
+      sheetBody.innerHTML = hintHTML;
+    };
+
+    function renderFx(clusters, pos) {
+      let neb = '';
+      let ni = 0;
+      clusters.forEach(c => {
+        if (c.items.length < 2) return;
+        const pts = c.items.map(b => pos.get(b.id)).filter(Boolean);
+        const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+        const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+        const spread = Math.max(...pts.map(p => Math.hypot(p.x - cx, p.y - cy)));
+        const r = Math.max(62, Math.min(98, spread + 28));
+        const fills = c.kind === 'club' ? ['constNebGold', 'constNebGold', 'constNebSilver', 'constNebGold'] : ['constNebIndigo', 'constNebSilver', 'constNebIndigo', 'constNebSilver'];
+        const ops = c.kind === 'club' ? [0.16, 0.13, 0.12, 0.14] : [0.15, 0.12, 0.14, 0.11];
+        neb += `<circle class="const-neb" data-gkey="${esc(c.key)}" data-kind="${c.kind}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#${fills[ni % fills.length]})" opacity="${ops[ni % ops.length]}"/>`;
+        ni++;
+      });
+      nebLayer.innerHTML = neb;
+
+      let lines = '';
+      clusters.forEach((c, ci) => {
+        if (c.items.length < 2) return;
+        const pts = c.items.map(b => pos.get(b.id)).filter(Boolean);
+        const edges = _constMstEdges(pts);
+        const d = edges.map(e => `M${pts[e.i].x.toFixed(1)} ${pts[e.i].y.toFixed(1)} L${pts[e.j].x.toFixed(1)} ${pts[e.j].y.toFixed(1)}`).join(' ');
+        lines += `<g class="const-group-lines is-${c.kind}" data-gkey="${esc(c.key)}" data-kind="${c.kind}" data-edges="${edges.length}">` +
+          `<path class="const-line is-${c.kind}" d="${d}"/>` +
+          `<path class="const-line-shim is-${c.kind}" d="${d}" pathLength="100" style="animation-delay:${(-ci * 2.3).toFixed(1)}s"/>` +
+          `</g>`;
+      });
+      linesLayer.innerHTML = lines;
+      _constPlaceLabels(labelsLayer, clusters, pos, visR);
+    }
+
+    function applyMode(nextMode, instant) {
+      clearTimers();
+      if (selId != null) { resetSelection(); sheetBody.innerHTML = hintHTML; }
+      curMode = nextMode;
+      panel.setAttribute('data-cmode', nextMode);
+      chips.forEach(ch => ch.setAttribute('aria-pressed', ch.dataset.cmode === nextMode ? 'true' : 'false'));
+      const groups = _constBuildGroups(arr, nextMode);
+      const legend = groups.length > 1
+        ? groups.map(g => `<span class="const-lg-i${g.items.length >= 2 ? '' : ' is-solo'}${g.kind === 'club' ? ' is-club' : ''}">${esc(g.label)} <span class="const-lg-n">${g.items.length}</span></span>`).join('')
+        : '';
+      legendEl.innerHTML = legend;
+      const lay = _constLayout(arr, groups, yr);
+      const keyByBid = {};
+      lay.clusters.forEach(c => c.items.forEach(b => { keyByBid[b.id] = c.hidden ? null : c.key; }));
+      metas.forEach(m => {
+        const p = lay.pos.get(m.b.id);
+        m.x = p.x; m.y = p.y;
+        m.gkey = keyByBid[m.b.id] || null;
+        const g = starEls.get(m.b.id);
+        g.dataset.gkey = m.gkey || '';
+        g.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      });
+      curClusters = lay.clusters;
+      const draw = () => renderFx(lay.clusters, lay.pos);
+      if (instant || reduced) {
+        draw();
+        setLayerOpacity(1);
+        return;
+      }
+      setLayerOpacity(0);
+      timers.push(setTimeout(draw, 240));
+      timers.push(setTimeout(() => setLayerOpacity(1), 520));
+    }
+
+    function renderCard(s) {
+      const b = s.b;
+      const g = s.gkey ? curClusters.find(c => c.key === s.gkey && !c.hidden) : null;
+      const tag = b.yearBest ? '올해 베스트' : (b.favorite ? '인생작' : (g ? (g.kind === 'club' ? (g.label === '독서모임' ? '독서모임 도서' : g.label + ' 북클럽') : g.label) : '내 서재'));
+      const rate = s.rt
+        ? `<span class="const-card-stars" aria-label="별점 ${s.rt}점">${'★'.repeat(s.rt)}<span class="off">${'☆'.repeat(5 - s.rt)}</span></span>`
+        : `<span class="const-card-norate">별점 없음</span>`;
+      const fg = b.color ? (isLightHex(b.color) ? '#181818' : '#FFFFFF') : '#F4F1E8';
+      const cover = b.cover
+        ? `<img class="const-card-cover-img" src="${esc(b.cover)}" alt="" draggable="false">`
+        : `<div class="const-card-cover-fb" style="background:${esc(b.color || '#33415E')};color:${fg};">${esc(b.title)}</div>`;
+      sheetBody.innerHTML = `<div class="const-card">
+          <div class="const-card-cover">${cover}</div>
+          <div class="const-card-body">
+            <div class="const-card-tag">${esc(tag)}</div>
+            <div class="const-card-title">${esc(b.title)}</div>
+            ${b.author ? `<div class="const-card-author">${esc(authorOnly(b.author))}</div>` : ''}
+            <div class="const-card-meta">${rate}<span class="const-card-sep" aria-hidden="true">·</span><span class="const-card-date">${esc(_constDateLabel(b.date))} 완독</span></div>
+            ${b.oneLine ? `<div class="const-card-oneline">${esc(b.oneLine)}</div>` : ''}
+          </div>
+        </div>`;
+    }
+
+    function selectStar(bid) {
+      const s = metas.find(x => x.b.id === bid);
+      if (!s) return;
+      if (selId === bid) { clearSel(); return; }
+      selId = bid;
+      const gkey = s.gkey;
+      svgEl.querySelectorAll('.const-star').forEach(el => {
+        const on = el.dataset.bid === bid;
+        const inGrp = on || (!!gkey && el.dataset.gkey === gkey);
+        el.classList.toggle('selected', on);
+        el.classList.toggle('is-dim', !inGrp);
+        el.classList.toggle('is-neighbor', inGrp && !on);
+      });
+      linesLayer.querySelectorAll('.const-group-lines').forEach(el => {
+        const on = !!gkey && el.dataset.gkey === gkey;
+        el.classList.toggle('is-focus', on);
+        el.classList.toggle('is-dim', !on);
+      });
+      labelsLayer.querySelectorAll('.const-label').forEach(el => {
+        const on = !!gkey && el.dataset.gkey === gkey;
+        el.classList.toggle('is-focus', on);
+        el.classList.toggle('is-dim', !on);
+      });
+      renderCard(s);
+    }
+
+    chips.forEach(ch => { ch.addEventListener('click', () => { if (ch.dataset.cmode !== curMode) applyMode(ch.dataset.cmode, false); }); });
+    ov.onclick = (e) => { if (e.target === ov) closeConstellation(); };
+    ov.querySelector('#constClose').onclick = closeConstellation;
+    svgEl.addEventListener('click', (e) => {
+      const g = e.target.closest ? e.target.closest('.const-star') : null;
+      if (g) { selectStar(g.dataset.bid); return; }
+      if (selId != null) clearSel();
+    });
+    svgEl.addEventListener('keydown', (e) => {
+      const g = e.target.closest ? e.target.closest('.const-star') : null;
+      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectStar(g.dataset.bid); }
+    });
+
+    _constReturnFocus = prevFocus && prevFocus.focus ? prevFocus : null;
+    document.body.style.overflow = 'hidden';
+    ov.classList.add('open');
+    applyMode('all', true);
+    const cb = ov.querySelector('#constClose');
+    if (cb) { try { cb.focus({ preventScroll: true }); } catch (e) { cb.focus(); } }
+  }
+
+  function closeConstellation() {
+    const ov = document.getElementById('constOverlay');
+    if (!ov || !ov.classList.contains('open')) return;
+    ov.classList.remove('open');
+    ov.innerHTML = '';
+    document.body.style.overflow = '';
+    if (_constReturnFocus && _constReturnFocus.focus) { try { _constReturnFocus.focus({ preventScroll: true }); } catch (e) {} }
+    _constReturnFocus = null;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const ov = document.getElementById('constOverlay');
+    if (ov && ov.classList.contains('open')) { e.preventDefault(); closeConstellation(); }
+  });
 
   renderAll();
   (function checkUrlImport() {
