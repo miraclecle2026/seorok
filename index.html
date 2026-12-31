@@ -2045,6 +2045,30 @@
     box-shadow: inset 0 0 0 2px #FBF8F2, inset 0 0 0 3.5px #342E26, 0 2px 6px rgba(52, 46, 38, 0.30);
   }
 
+  /* ── 독서 압화첩 풀-블리드 꽉 채움: 책 카드 시트(.const-sheet)는 하단 7px 색 띠 바로 위 오버레이 ──
+     빈 상태(꽃 미선택 .is-empty)에는 자리를 0으로 비워(visibility hidden·pointer-events none) 압화 캔버스가
+     부제 바로 아래부터 바닥 색 띠 바로 위까지 100% 꽉 찬다. 꽃·컬러칩 탭 시 반투명 크림 종이 시트가 아래에서 올라온다. */
+  .const-panel[data-view="art"] .const-sheet {
+    position: absolute; left: 0; right: 0; bottom: 7px; z-index: 4; flex: none;
+    pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(16px);
+    border-top-color: transparent; background: none; box-shadow: none;
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(.2,.7,.2,1), visibility 0s linear 0.26s;
+  }
+  .const-panel[data-view="art"] .const-sheet:not(.is-empty) {
+    pointer-events: auto; opacity: 1; visibility: visible; transform: none;
+    background: linear-gradient(180deg, rgba(249,245,238,0) 0%, rgba(248,244,236,0.90) 14px, rgba(246,241,232,0.955) 44px, rgba(244,239,229,0.975) 100%);
+    border-top-color: rgba(90, 76, 56, 0.18);
+    box-shadow: 0 -12px 24px rgba(90, 72, 48, 0.10);
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(.2,.7,.2,1), visibility 0s;
+  }
+  /* 엽서 덱: 도트 바(.art-decknav)가 바닥 7px 색 띠 바로 위 → 책 카드 시트는 그 위(bottom 37px) 오버레이 */
+  .const-panel[data-view="art"][data-art-layout="deck"] .const-sheet { bottom: 37px; }
+  /* 1장 평면 압화첩: 캔버스가 바닥 7px 색 띠 바로 위까지 (띠 높이 7px 만큼만 비움) */
+  .const-panel[data-view="art"]:not([data-art-layout="deck"]) .const-sky { margin-bottom: 7px; }
+  @media (prefers-reduced-motion: reduce) {
+    .const-panel[data-view="art"] .const-sheet, .const-panel[data-view="art"] .const-sheet:not(.is-empty) { transition: none; }
+  }
+
   /* ── 완독 별자리 3D 천구의(지구본) — CONST_GLOBE_MIN(1)권 이상 자동 ──
      캔버스가 밤하늘 패널 위에 구체를 그린다. 끌기=무한 회전, 핀치/휠=줌 0.65×~2.1×, 우하단 '가운데로' */
   .const-globe-canvas {
@@ -2077,17 +2101,17 @@
      좌우 스와이프로 장을 넘기고, 카드 아래 도트·쪽수, 카드 하단 '書錄 · 연도' 각인. n<=20 은 기존 1장 그대로. */
   .const-sky.art-sky-deck { padding: 0; }
   .art-deck {
-    position: absolute; inset: 0; padding: 9px 13px 0;
+    position: absolute; inset: 0; padding: 8px 10px 0;
     touch-action: none; -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent; cursor: grab;
   }
   .art-deck.dragging { cursor: grabbing; }
   /* 카드 그림자는 클립 밖(패널 종이 위)에 보이도록 클립 뒤에 따로 깐다 */
   .art-card-shadow {
-    position: absolute; left: 13px; right: 13px; top: 9px; bottom: 0; z-index: 0; border-radius: 9px; pointer-events: none;
+    position: absolute; left: 10px; right: 10px; top: 8px; bottom: 0; z-index: 0; border-radius: 9px; pointer-events: none;
     box-shadow: 0 12px 28px rgba(90, 72, 48, 0.20), 0 2px 6px rgba(90, 72, 48, 0.14), 0 0 0 1px rgba(120, 104, 80, 0.17);
   }
-  .art-deck-clip { position: absolute; left: 13px; right: 13px; top: 9px; bottom: 0; z-index: 1; overflow: hidden; border-radius: 9px; }
+  .art-deck-clip { position: absolute; left: 10px; right: 10px; top: 8px; bottom: 0; z-index: 1; overflow: hidden; border-radius: 9px; }
   .art-deck-track { display: flex; width: 100%; height: 100%; will-change: transform; }
   .art-card {
     position: relative; flex: 0 0 100%; width: 100%; height: 100%; border-radius: 9px; overflow: hidden;
@@ -2100,7 +2124,7 @@
     font-family: 'Hahmlet', var(--font-serif); font-size: 10px; font-weight: 500; letter-spacing: 0.36em; text-indent: 0.36em;
     color: #6B5F4D; opacity: 0.84; line-height: 1; pointer-events: none;
   }
-  .art-decknav { position: relative; z-index: 2; flex: 0 0 30px; display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .art-decknav { position: relative; z-index: 2; flex: 0 0 37px; padding-bottom: 7px; display: flex; align-items: center; justify-content: center; gap: 9px; }
   .art-dots { display: flex; align-items: center; gap: 5px; }
   .art-dots i { display: block; width: 5px; height: 5px; border-radius: 50%; background: rgba(52, 46, 38, 0.22); transition: width 0.2s ease, background-color 0.2s ease; }
   .art-dots i.on { width: 16px; border-radius: 3px; background: #342E26; opacity: 0.84; }
@@ -7617,6 +7641,10 @@ const SeorokPressed = (function () {
      파스텔은 t 가 높을수록(꽃이 클수록) 강해져 흰/아이보리 쪽으로 최대 PASTEL_MAX(34%) 옅게 섞는다. */
   const CORNER_PULL = 40.0;   /* 논리 좌표(폭 1080) — 위쪽 코너 꽃을 가운데로 당기는 거리 */
   const EUC_BACK_LIFT = 0.055;   /* 왼쪽 위 코너 꽃을 당겼을 때 뒤쪽 유칼립투스(back)를 올리는 비율(bbox 높이 대비) */
+  /* 풀-블리드 꽉 채움: 캔버스 가장자리 안전 여백(논리 px · 논리 폭 1080 → 390 화면 약 10px)까지 꽃·잎을 확장하고,
+     늘어난 면적에 맞춰 꽃 크기 +15% · 초록 소재는 바운딩 면적의 기하평균(제곱근) × 1.10 스케일로 +15% 내외. */
+  const FULLBLEED_EDGE = 30;
+  const FULLBLEED_FLOWER_SCALE = 1.15;
   const PAGE_SIZE_MIN = 0.80, PAGE_SIZE_MAX = 1.20;
   const PASTEL_MAX = 0.34;
   const PASTEL_IVORY = [255, 252, 244];
@@ -7979,7 +8007,7 @@ const SeorokPressed = (function () {
   function layoutFlowers(books, W, H) {
     const n = books.length;
     const rng = mulberry32((SEED ^ 0xC011A6) >>> 0);
-    const baseD = flowerBaseD(n);
+    const baseD = flowerBaseD(n) * FULLBLEED_FLOWER_SCALE;
     const pn = pagesNorm(books);
     const Ds = [], Ts = [], Scales = [], Pages = [];
     for (let i = 0; i < n; i++) {
@@ -8015,15 +8043,14 @@ const SeorokPressed = (function () {
         pts.push({ x: bx, y: by });
       }
     }
-    /* ② 꽃 원(지름 D)의 바운딩박스가 목표 영역(권수별 채움 비율)에 가운데 정렬되게 비등방 스케일 */
-    const PADX = 26, PADY = 22;
-    const FILL = n <= 2 ? 0.66 : (n === 3 ? 0.68 : n === 4 ? 0.74 : n === 5 ? 0.80 : n === 6 ? 0.85 : n === 7 ? 0.90 : 0.96);
+    /* ② 꽃 원(지름 D)의 바운딩박스가 캔버스 가장자리 안전 여백(EDGE)만 남기고 가득 차게 가운데 정렬 — 안쪽 여백 0(풀-블리드) */
+    const EDGE = FULLBLEED_EDGE;
     function fit(axis, size, pad) {
       const P = pts.map(q => q[axis]);
       const D = Ds;
       const lo = Math.min.apply(null, P), hi = Math.max.apply(null, P);
       if (hi - lo < 1e-9) return { s: 0, o: size / 2 };
-      const box = size * FILL;
+      const box = size;   /* FILL 1 — 가장자리 안전 여백(pad) 말고는 안쪽 여백 없음 */
       const f = (s) => {
         let mn = Infinity, mx = -Infinity;
         for (let i = 0; i < n; i++) { mn = Math.min(mn, P[i] * s - D[i] / 2); mx = Math.max(mx, P[i] * s + D[i] / 2); }
@@ -8037,7 +8064,7 @@ const SeorokPressed = (function () {
       const o = (size - (mx + mn)) / 2;
       return { s: S, o };
     }
-    const fx = fit('x', W, PADX), fy = fit('y', H, PADY);
+    const fx = fit('x', W, EDGE), fy = fit('y', H, EDGE);
     const items = pts.map((q, i) => {
       const texIndex = i % FLOWER_TEX.length;
       return {
@@ -8064,6 +8091,19 @@ const SeorokPressed = (function () {
       if (cL) { pullIn(cL); cL.cornerPull = 'L'; }
       if (cR) { pullIn(cR); cR.cornerPull = 'R'; }
     }
+    /* 풀-블리드: 위쪽 코너 꽃을 당긴 뒤에도 꽃다발이 캔버스 가장자리 안전 여백(EDGE)에 다시 닿도록 비등방 재맞춤 */
+    (function refitEdge() {
+      const axis = (get, set, size) => {
+        let mn = Infinity, mx = -Infinity;
+        for (const it of items) { mn = Math.min(mn, get(it) - it.D / 2); mx = Math.max(mx, get(it) + it.D / 2); }
+        const span = mx - mn, target = size - 2 * EDGE;
+        if (!(span > 1) || span >= target - 0.5) return;
+        const mid = (mx + mn) / 2, k = target / span;
+        for (const it of items) set(it, size / 2 + (get(it) - mid) * k);
+      };
+      axis(it => it.cx, (it, v) => { it.cx = v; }, W);
+      axis(it => it.cy, (it, v) => { it.cy = v; }, H);
+    })();
     /* 위(작은 cy) = 뒤 → 아래 = 앞 으로 그려 자연스러운 겹침; 아래쪽 일부는 '앞 꽃' 그룹 */
     items.sort((a, b) => a.cy - b.cy);
     const frontCount = n <= 2 ? n : Math.max(1, Math.round(n * 0.42));
@@ -8139,7 +8179,8 @@ const SeorokPressed = (function () {
   }
   function layoutGreens(bbox, W, H, n, placements) {
     const bw = bbox.x1 - bbox.x0, bh = bbox.y1 - bbox.y0;
-    const span = Math.max(bw, bh);
+    /* 풀-블리드로 길어진 바운딩에서 잎 크기는 면적의 기하평균(제곱근) × 1.10 — 기존 대비 +15% 내외 */
+    const span = Math.sqrt(Math.max(1, bw * bh)) * 1.10;
     const list = GREENS_ALL.slice(0, greenCountFor(n));
     const facePts = placements ? _facePointsForGreens(placements) : [];
     /* 위쪽 코너 꽃을 안쪽으로 당겼을 때(L)는 뒤쪽 유칼립투스 끝을 살짝 올려 그 꽃 아래를 은은하게 스치게 한다 */
@@ -8338,7 +8379,7 @@ const SeorokPressed = (function () {
       }
       pts.push({ x: bx, y: by });
     }
-    const PADX = 24, PADY = 22, FILL = 0.95;
+    const PADX = 16, PADY = 16, FILL = 0.985;
     function fit(axis, size, pad) {
       const P = pts.map(q => q[axis]);
       const lo = Math.min.apply(null, P), hi = Math.max.apply(null, P);
@@ -8382,8 +8423,8 @@ const SeorokPressed = (function () {
         }
       }
       for (const p of items) {
-        p.cx = clamp(p.cx, p.D / 2 + 10, W - p.D / 2 - 10);
-        p.cy = clamp(p.cy, p.D / 2 + 10, H - p.D / 2 - 10);
+        p.cx = clamp(p.cx, p.D / 2 + 20, W - p.D / 2 - 20);
+        p.cy = clamp(p.cy, p.D / 2 + 20, H - p.D / 2 - 20);
       }
       if (!moved) break;
     }
