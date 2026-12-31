@@ -2262,7 +2262,7 @@
   <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
 </div>
 
-<div class="const-backdrop" id="constOverlay" role="dialog" aria-modal="true" aria-label="완독 별자리 · 수채 팔레트"></div>
+<div class="const-backdrop" id="constOverlay" role="dialog" aria-modal="true" aria-label="완독 별자리 · 독서 압화첩"></div>
 
 <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none">
 <input type="file" id="importMergeInput" accept=".json,.csv,.tsv,text/csv,text/tab-separated-values,application/json" style="display:none">
@@ -7209,7 +7209,7 @@
     const kind = _seorokIconKind();
     return kind === 'const'
       ? `<span class="shelf-ico-pair" data-ico-kind="const"><button type="button" class="shelf-const-btn" data-const-yr="${yy}" aria-label="${yy}년 완독 별자리 보기" title="완독 별자리">${_seorokIcoSVG('const')}</button></span>`
-      : `<span class="shelf-ico-pair" data-ico-kind="art"><button type="button" class="shelf-const-btn" data-art-yr="${yy}" aria-label="${yy}년 수채 팔레트 보기" title="수채 팔레트">${_seorokIcoSVG('art')}</button></span>`;
+      : `<span class="shelf-ico-pair" data-ico-kind="art"><button type="button" class="shelf-const-btn" data-art-yr="${yy}" aria-label="${yy}년 독서 압화첩 보기" title="독서 압화첩">${_seorokIcoSVG('art')}</button></span>`;
   }
 
   function _constSeed(str) {
@@ -8049,7 +8049,7 @@ const SeorokPressed = (function () {
     return `<div class="const-panel" role="document" data-view="art" data-raw-count="${pal.raw}" data-uniq-count="${n}">
         <div class="const-head">
           <div class="const-head-text">
-            <h2 class="const-title">${esc(yr)} 수채 팔레트</h2>
+            <h2 class="const-title">${esc(yr)} 독서 압화첩</h2>
             <div class="const-sub">${esc(sub)}</div>
             <div class="const-legend art-swatches" aria-label="컬러칩 ${n}색">${sw}</div>
           </div>
@@ -8063,7 +8063,6 @@ const SeorokPressed = (function () {
           <div class="art-a11y" role="group" aria-label="꽃송이 목록">${btns}</div>
         </div>
         <div class="const-sheet">
-          <div class="art-caption" aria-hidden="true">WATERCOLOUR · READING PALETTE</div>
           <div class="const-sheet-body" aria-live="polite"><div class="const-hint">꽃송이를 눌러 그 책의 컬러칩을 만나 보세요.</div></div>
         </div>
         <div class="flip-hint" aria-hidden="true">${_seorokIcoSVG('const')}<span>탭하면 뒤집혀요</span></div>
@@ -8082,7 +8081,7 @@ const SeorokPressed = (function () {
     return `<div class="const-card">
         <div class="const-card-cover">${cover}</div>
         <div class="const-card-body">
-          <div class="const-card-tag">수채 팔레트 · <span class="art-chip-dot" style="background:${esc(hex)};"></span> ${esc(hex.toUpperCase())}</div>
+          <div class="const-card-tag">독서 압화첩 · <span class="art-chip-dot" style="background:${esc(hex)};"></span> ${esc(hex.toUpperCase())}</div>
           <div class="const-card-title">${esc(b.title)}</div>
           ${b.author ? `<div class="const-card-author">${esc(authorOnly(b.author))}</div>` : ''}
           <div class="const-card-meta">${rate}<span class="const-card-sep" aria-hidden="true">·</span><span class="const-card-date">${esc(_constDateLabel(b.date))} 완독</span></div>
@@ -8427,7 +8426,7 @@ const SeorokPressed = (function () {
     if (!ov) {
       ov = document.createElement('div');
       ov.id = 'constOverlay'; ov.className = 'const-backdrop';
-      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '완독 별자리 · 수채 팔레트');
+      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '완독 별자리 · 독서 압화첩');
       document.body.appendChild(ov);
     }
     if (!ov.classList.contains('open')) {
