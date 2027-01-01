@@ -1931,6 +1931,32 @@
   .const-sheet-body { height: 122px; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
   .const-hint { text-align: center; font-size: 12.5px; line-height: 1.6; color: #A9B4CE; }
 
+  /* ── 완독 별자리 기본 안내: 별 크기·모양 / 배치·고리 2단 미니 카드 (시안 B) ──
+     별을 누르지 않은 안내 문구 상태에만 나오는 정적 범례. 책 카드(.const-card)·독서 압화첩 뷰는 그대로. */
+  .const-lcard {
+    margin-top: 6.6px; width: 100%; display: flex; align-items: stretch;
+    padding: 9.9px 12px 10.3px 12px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .const-lcol { display: flex; flex-direction: column; min-width: 0; }
+  .const-lleft { flex: 0 0 49%; }
+  .const-lright { flex: 1 1 auto; padding-left: 11.5px; }
+  .const-ldiv { flex: 0 0 1px; width: 1px; background: rgba(255, 255, 255, 0.075); margin: 1px 0; }
+  .const-lcap { margin-bottom: 4.5px; font-size: 8.7px; font-weight: 600; line-height: 1.2; letter-spacing: 0.06em; color: #7F8CA9; white-space: nowrap; }
+  .const-litem { display: flex; align-items: center; gap: 3.3px; font-size: 10.1px; font-weight: 400; line-height: 1.2; color: #AEB9D2; white-space: nowrap; }
+  .const-litem + .const-litem { margin-top: 4.5px; }
+  .const-litem .const-lgold { color: #E8D6A4; }
+  .const-lic { display: block; flex: 0 0 auto; }
+  @media (max-width: 374px) {
+    .const-lcard { padding: 9.5px 10px 10px 10px; }
+    .const-lleft { flex-basis: 44%; }
+    .const-lright { padding-left: 8px; }
+    .const-litem { gap: 2.6px; font-size: 9.4px; }
+    .const-litem + .const-litem { margin-top: 4px; }
+  }
+  /* 안내 문구 + 2단 카드가 위아래 여유 있게 들어가는 높이(별자리 뷰 전용 — 압화첩 시트 높이는 그대로) */
+  .const-panel[data-view="const"] .const-sheet-body { height: 134px; }
+
   .const-card { display: flex; align-items: center; gap: 12px; min-width: 0; max-height: 122px; overflow: hidden; animation: constCardIn 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   @keyframes constCardIn {
     0% { opacity: 0; transform: translateY(8px); }
@@ -9385,7 +9411,7 @@ const SeorokPressed = (function () {
     const legendEl = faceEl.querySelector('.const-legend');
     const resetBtn = faceEl.querySelector('.const-globe-reset');
     const chips = [...faceEl.querySelectorAll('.const-chip')];
-    const hintHTML = `<div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div>`;
+    const hintHTML = _constHintHTML();
     const metas = cctx.metas;
     const arr = metas.map(m => m.b);
     let curMode = 'all';
@@ -9458,6 +9484,35 @@ const SeorokPressed = (function () {
     ctl.draw();
   }
 
+  /* 완독 별자리 기본 안내(시안 B · 2단 미니 카드): 별 미선택 상태의 공통 hintHTML.
+     왼쪽 '크기·모양'(금빛 십자 5점·인생작 / 은빛 십자 4점 / 흰 잔별 3점↓), 오른쪽 '배치·고리'(연결선 / 안쪽 고리(모임) / 바깥 고리(베스트·인생작)). */
+  function _constHintHTML() {
+    return `<div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div>` +
+      `<div class="const-lcard">` +
+        `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>` +
+          `<radialGradient id="cl5glow"><stop offset="0" stop-color="#FFECB4" stop-opacity=".62"/><stop offset=".32" stop-color="#F3CD7A" stop-opacity=".30"/><stop offset=".7" stop-color="#E3C27C" stop-opacity=".09"/><stop offset="1" stop-color="#E3C27C" stop-opacity="0"/></radialGradient>` +
+          `<radialGradient id="cl5core"><stop offset="0" stop-color="#FFFBF0"/><stop offset=".35" stop-color="#FFE9AE"/><stop offset=".75" stop-color="#F1C877"/><stop offset="1" stop-color="#DDA94F"/></radialGradient>` +
+          `<radialGradient id="cl5hot"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#FFF8E1" stop-opacity=".85"/><stop offset="1" stop-color="#FFF0C8" stop-opacity="0"/></radialGradient>` +
+          `<radialGradient id="cl4glow"><stop offset="0" stop-color="#E2ECFF" stop-opacity=".50"/><stop offset=".4" stop-color="#BED0F5" stop-opacity=".18"/><stop offset="1" stop-color="#BED0F5" stop-opacity="0"/></radialGradient>` +
+          `<radialGradient id="cl4core"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#EDF2FF"/><stop offset="1" stop-color="#BFD0F2"/></radialGradient>` +
+          `<radialGradient id="cl3glow"><stop offset="0" stop-color="#E8F0FF" stop-opacity=".55"/><stop offset=".45" stop-color="#BED0F5" stop-opacity=".18"/><stop offset="1" stop-color="#BED0F5" stop-opacity="0"/></radialGradient>` +
+        `</defs></svg>` +
+        `<div class="const-lcol const-lleft">` +
+          `<div class="const-lcap">크기·모양</div>` +
+          `<div class="const-litem"><svg class="const-lic" viewBox="0 0 32 32" width="11.6" height="11.6" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="15.6" fill="url(#cl5glow)"/><path d="M16 4.5 Q16.77 15.23 27.5 16 Q16.77 16.77 16 27.5 Q15.23 16.77 4.5 16 Q15.23 15.23 16 4.5 Z" fill="url(#cl5core)"/><path d="M19.9 12.1 L21.4 10.6 M12.1 12.1 L10.6 10.6 M19.9 19.9 L21.4 21.4 M12.1 19.9 L10.6 21.4" stroke="#FFECB4" stroke-opacity=".6" stroke-width=".85" stroke-linecap="round" fill="none"/><circle cx="16" cy="16" r="2.7" fill="url(#cl5hot)"/></svg><span class="const-lgold">5점·인생작</span></div>` +
+          `<div class="const-litem"><svg class="const-lic" viewBox="0 0 30 30" width="10.7" height="10.7" aria-hidden="true" focusable="false"><circle cx="15" cy="15" r="14.4" fill="url(#cl4glow)"/><path d="M15 7 Q15.54 14.46 22 15 Q15.54 15.54 15 23 Q14.46 15.54 8 15 Q14.46 14.46 15 7 Z" fill="url(#cl4core)"/><circle cx="15" cy="15" r="1.9" fill="url(#cl5hot)"/></svg><span>4점</span></div>` +
+          `<div class="const-litem"><svg class="const-lic" viewBox="0 0 24 24" width="9.1" height="9.1" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="url(#cl3glow)"/><circle cx="12" cy="12" r="2.9" fill="#EAF0FF"/></svg><span>3점↓</span></div>` +
+        `</div>` +
+        `<div class="const-ldiv" aria-hidden="true"></div>` +
+        `<div class="const-lcol const-lright">` +
+          `<div class="const-lcap">배치·고리</div>` +
+          `<div class="const-litem"><svg class="const-lic" viewBox="0 0 36 24" width="13.2" height="8.8" aria-hidden="true" focusable="false"><path d="M4.5 12 H18" stroke="#E3C27C" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round"/><path d="M18 12 H31.5" stroke="#B9C9EA" stroke-opacity=".82" stroke-width="1.4" stroke-linecap="round"/><circle cx="4.5" cy="12" r="2.6" fill="#F3D48E"/><circle cx="31.5" cy="12" r="2.3" fill="#DCE6FA"/></svg><span>장르·북클럽 무리별 연결</span></div>` +
+          `<div class="const-litem"><svg class="const-lic" viewBox="0 0 30 30" width="11.6" height="11.6" aria-hidden="true" focusable="false"><circle cx="15" cy="15" r="14.4" fill="url(#cl5glow)"/><circle cx="15" cy="15" r="8.6" fill="none" stroke="#E3C27C" stroke-opacity=".95" stroke-width="2.2"/><circle cx="15" cy="15" r="2.1" fill="#FFE9AE"/></svg><span>안쪽 고리(모임)</span></div>` +
+          `<div class="const-litem"><svg class="const-lic" viewBox="0 0 30 30" width="11.6" height="11.6" aria-hidden="true" focusable="false"><circle cx="15" cy="15" r="14.2" fill="url(#cl5glow)"/><circle cx="15" cy="15" r="11.4" fill="none" stroke="#F1DFB0" stroke-opacity=".88" stroke-width="1.35"/><circle cx="15" cy="15" r="2.0" fill="#FFE9AE"/></svg><span>바깥 고리(베스트·인생작)</span></div>` +
+        `</div>` +
+      `</div>`;
+  }
+
   const CONST_GLOBE_MIN = 1;
   function _seorokConstCtx(yr, arr) {
     const metas = arr.map(b => Object.assign({ b }, _constStarMeta(b)));
@@ -9517,7 +9572,7 @@ const SeorokPressed = (function () {
             <button type="button" class="const-chip" data-cmode="genre" aria-pressed="false"><span>장르별</span></button>
             <button type="button" class="const-chip" data-cmode="club" aria-pressed="false"><span>북클럽별</span></button>
           </div>
-          <div class="const-sheet-body" aria-live="polite"><div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div></div>
+          <div class="const-sheet-body" aria-live="polite">${_constHintHTML()}</div>
         </div>
       </div>`;
   }
@@ -9971,7 +10026,7 @@ const SeorokPressed = (function () {
     const legendEl = ov.querySelector('.const-legend');
     const chips = [...ov.querySelectorAll('.const-chip')];
     const starEls = new Map([...ov.querySelectorAll('.const-star')].map(g => [g.dataset.bid, g]));
-    const hintHTML = `<div class="const-hint">별을 눌러 그해 읽은 책을 만나 보세요.</div>`;
+    const hintHTML = _constHintHTML();
     const visR = new Map(metas.map(m => [m.b.id, _constVisRadius(m)]));
     const rmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const reduced = !!(rmQuery && rmQuery.matches);
